@@ -383,20 +383,22 @@ html {
 
     .adm-brand {
       align-self: center;
-      margin-right: 2.75rem;
+      margin-right: 1.5rem;
       padding: 0;
       font-size: 1.625rem;
     }
 
+    /* Eight tabs fit beside the account from 90rem; narrower desktops get
+       tighter tabs and, below about 80rem, scroll them sideways like phones
+       (shell.js keeps the current one in view). */
     .adm-tabs {
       padding: 0;
-      overflow: visible;
     }
 
     .adm-tab {
       height: auto;
-      padding: 0 1.25rem;
-      font-size: 1.1875rem;
+      padding: 0 0.8125rem;
+      font-size: 1.0625rem;
     }
 
     .adm-account {
@@ -414,6 +416,21 @@ html {
       width: 2.5rem;
       height: 2.5rem;
       font-size: 1rem;
+    }
+  }
+
+  @media (min-width: 90rem) {
+    .adm-brand {
+      margin-right: 2.75rem;
+    }
+
+    .adm-tabs {
+      overflow: visible;
+    }
+
+    .adm-tab {
+      padding: 0 1.25rem;
+      font-size: 1.1875rem;
     }
   }
 
@@ -948,15 +965,105 @@ html {
     color: var(--muted);
   }
 
-  .adm-choice {
-    display: flex;
-    align-items: baseline;
-    gap: 0.5rem;
+  /* Selects share the field look; the native arrow is replaced by a drawn chevron. */
+  select.adm-field {
+    appearance: none;
+    padding-right: 2.5rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2399a1af' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.875rem center;
+    background-size: 1rem;
     cursor: pointer;
   }
 
-  .adm-choice input {
-    translate: 0 0.125em;
+  select.adm-field option {
+    background: var(--ground);
+    color: var(--ink);
+  }
+
+  /* Segmented control: a radio group drawn as one framed strip of condensed
+     tabs; the chosen one fills green, like the active nav tab. The radios stay
+     real inputs (keyboard arrows, form values), only visually hidden. */
+  .adm-seg {
+    display: inline-flex;
+    max-width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 1.5px solid var(--edge);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .adm-seg label {
+    position: relative;
+    display: flex;
+    flex: 1 1 auto;
+  }
+
+  .adm-seg label + label {
+    border-left: 1px solid var(--line);
+  }
+
+  .adm-seg input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .adm-seg span {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 1rem;
+    color: var(--soft);
+    font: 700 0.9375rem/1 var(--cond);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    transition:
+      background-color 160ms var(--ease),
+      color 160ms var(--ease);
+  }
+
+  .adm-seg input:checked + span {
+    background: var(--go);
+    color: var(--go-ink);
+  }
+
+  .adm-seg input:focus-visible + span {
+    outline: 3px solid var(--go-hi);
+    outline-offset: -3px;
+  }
+
+  .adm-seg input:disabled + span {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .adm-seg input:not(:checked):not(:disabled):hover + span {
+      background: var(--hover);
+      color: var(--ink);
+    }
+  }
+
+  /* A strip that would overflow a phone fills the width instead. */
+  @media (max-width: 40rem) {
+    .adm-seg {
+      display: flex;
+      width: 100%;
+    }
+  }
+
+  .adm-seg-note {
+    margin-top: 0.375rem;
+    font-size: 0.8125rem;
+    color: var(--muted);
   }
 
   /* ---- Status: pills, notices, live lines ---- */
@@ -3439,6 +3546,655 @@ html {
 
     .pub-read:hover .pub-read-arrow {
       translate: none;
+    }
+  }
+}
+
+/*
+ * ===========================================================================
+ * Chat and secrets (templates/chat/*, admin/chat*.html, admin/secrets.html,
+ * secret.html). The chat client is the same markup in the admin (`.adm`)
+ * and on the public guest page (`.pub`), so these rules use only the
+ * custom properties both scopes define (ground, pit, line, edge, ink, soft,
+ * muted, go, mark, red, the three faces and the ease). Buttons and fields
+ * are each world's own (`adm-btn`/`pub-btn`, `adm-field`/`pub-field`).
+ * Messages read like the admin's change log: a roundel with the sender's
+ * initials (dashed for guests), the name and time, then the message.
+ * ===========================================================================
+ */
+@layer components {
+  .chat-vh {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .chat {
+    display: grid;
+    gap: 2rem;
+  }
+
+  .chat-main {
+    min-width: 0;
+  }
+
+  /* Phones: who is here comes first, as a compact list. */
+  .chat-side {
+    order: -1;
+  }
+
+  @media (min-width: 64rem) {
+    .chat {
+      grid-template-columns: minmax(0, 1fr) 22.5rem;
+      gap: 3.5rem;
+      align-items: start;
+    }
+
+    .chat-side {
+      order: 0;
+    }
+  }
+
+  .chat-hd {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid var(--edge);
+  }
+
+  .chat-h {
+    font: 800 1.5rem/1 var(--cond);
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+
+  .chat-state {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+
+  .chat-state::before {
+    content: "";
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+  }
+
+  .chat-state[data-tone="ok"] {
+    color: var(--go);
+  }
+
+  .chat-state[data-tone="ok"]::before {
+    background: currentColor;
+  }
+
+  .chat-state[data-tone="bad"] {
+    color: var(--red);
+  }
+
+  .chat-count {
+    font: 800 1.5rem/1 var(--cond);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .chat-alert {
+    margin-bottom: 1.5rem;
+    padding: 0.75rem 1rem;
+    border: 2px solid var(--red);
+    border-radius: 6px;
+    color: var(--red);
+    font-weight: 500;
+  }
+
+  .chat-alert code {
+    font-family: var(--mono);
+  }
+
+  .chat-hint {
+    margin-top: 0.375rem;
+    font-size: 0.8125rem;
+    color: var(--muted);
+  }
+
+  /* ---- The message log ---- */
+  .chat-scroll {
+    height: 52vh;
+    min-height: 16rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .chat-scroll:focus-visible {
+    outline-offset: -3px;
+  }
+
+  @media (min-width: 64rem) {
+    .chat-scroll {
+      height: min(56vh, 38rem);
+    }
+
+    .chat-h {
+      font-size: 1.875rem;
+    }
+  }
+
+  .chat-empty {
+    max-width: 40rem;
+    padding: 1.25rem 0;
+    color: var(--muted);
+  }
+
+  .chat-msg {
+    display: grid;
+    grid-template-columns: 2.625rem minmax(0, 1fr);
+    align-items: start;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .chat-rn {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    padding-top: 1px;
+    border: 2px solid var(--mark);
+    border-radius: 50%;
+    background: var(--ground);
+    color: var(--mark);
+    font: 800 0.875rem/1 var(--cond);
+    letter-spacing: 0.02em;
+  }
+
+  /* Guests wear a dashed, quieter roundel. */
+  [data-kind="guest"] > .chat-rn {
+    border-style: dashed;
+    border-color: var(--muted);
+    color: var(--soft);
+  }
+
+  .chat-msg-hd {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.5rem;
+    line-height: 1.25;
+  }
+
+  .chat-msg-hd b {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .chat-msg-hd time {
+    font-size: 0.8125rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .chat-tag {
+    padding: 0.1875rem 0.5rem 0.125rem;
+    border: 1.5px solid var(--edge);
+    border-radius: 999px;
+    font: 700 0.6875rem/1 var(--cond);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .chat-text {
+    margin-top: 0.25rem;
+    color: var(--soft);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .chat-bad {
+    margin-top: 0.25rem;
+    font-size: 0.875rem;
+    color: var(--red);
+  }
+
+  .chat-sys {
+    padding: 0.375rem 0 0.375rem 2.625rem;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.8125rem;
+    color: var(--muted);
+  }
+
+  .chat-code {
+    margin-top: 0.5rem;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--pit);
+  }
+
+  .chat-code-hd {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.375rem 0.375rem 0.375rem 0.875rem;
+    border-bottom: 1px solid var(--line);
+    font: 400 0.75rem/1 var(--mono);
+    color: var(--muted);
+  }
+
+  .chat-code pre {
+    max-height: 24rem;
+    margin: 0;
+    padding: 0.75rem 0.875rem;
+    overflow: auto;
+    font: 400 0.8125rem/1.6 var(--mono);
+    font-variant-ligatures: none;
+    color: var(--ink);
+  }
+
+  .chat-code pre:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .chat-img {
+    display: block;
+    max-width: min(100%, 26rem);
+    max-height: 18rem;
+    margin-top: 0.5rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--pit);
+    object-fit: contain;
+  }
+
+  .chat-chip {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem 0.75rem;
+    max-width: 100%;
+    margin-top: 0.5rem;
+    padding: 0.375rem 0.375rem 0.375rem 0.75rem;
+    border: 1.5px solid var(--edge);
+    border-radius: 6px;
+    background: var(--pit);
+  }
+
+  .chat-chip-name {
+    min-width: 0;
+    max-width: 18rem;
+    overflow: hidden;
+    font: 500 0.8125rem/1.3 var(--mono);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .chat-chip-size {
+    font-size: 0.8125rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .chat-secret {
+    display: grid;
+    justify-items: start;
+    gap: 0.375rem;
+    max-width: 36rem;
+    margin-top: 0.5rem;
+    padding: 0.75rem 0.875rem;
+    border: 1.5px solid var(--edge);
+    border-radius: 6px;
+    background: var(--pit);
+  }
+
+  .chat-secret-label {
+    font: 700 0.9375rem/1 var(--cond);
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+  }
+
+  .chat-secret-url {
+    max-width: 100%;
+    font: 400 0.8125rem/1.4 var(--mono);
+    color: var(--ink);
+    overflow-wrap: anywhere;
+    text-decoration: underline;
+    text-decoration-color: var(--go);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+  }
+
+  .chat-secret-hint {
+    font-size: 0.8125rem;
+    color: var(--muted);
+  }
+
+  /* ---- Composer ---- */
+  .chat-compose {
+    display: grid;
+    gap: 0.75rem;
+    margin-top: 1rem;
+  }
+
+  .chat-input {
+    min-height: 2.75rem;
+    resize: vertical;
+  }
+
+  .chat-mono {
+    font-family: var(--mono);
+    font-size: 0.875rem;
+    font-variant-ligatures: none;
+    font-feature-settings: "calt" 0, "liga" 0;
+  }
+
+  /* A dragged file outlines the box it will be added to. */
+  .chat-box {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .chat[data-dropping] .chat-input {
+    outline: 3px dashed var(--go);
+    outline-offset: 2px;
+  }
+
+  .chat-attached {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .chat-attached .chat-chip {
+    margin-top: 0;
+  }
+
+  .chat-chip-remove {
+    width: 1.75rem;
+    height: 1.75rem;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 1.125rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .chat-chip-remove:focus-visible {
+    outline: 3px solid var(--go);
+    outline-offset: 1px;
+  }
+
+  /* One row: Attach, the secret switch, then Send at the right. Status lines
+     wrap onto their own row underneath so they never push Send around. */
+  .chat-send {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.25rem;
+  }
+
+  .chat-send > [data-chat-send] {
+    margin-left: auto;
+  }
+
+  .chat-secret-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-height: 2.75rem;
+    font: 700 0.9375rem/1 var(--cond);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--soft);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  /* The checkbox drawn as a switch: track + knob, green when on. */
+  .chat-secret-toggle input {
+    appearance: none;
+    position: relative;
+    flex: none;
+    width: 2.5rem;
+    height: 1.375rem;
+    margin: 0;
+    border: 1px solid var(--edge);
+    border-radius: 999px;
+    background: var(--pit);
+    cursor: pointer;
+    transition: background-color 160ms var(--ease), border-color 160ms var(--ease);
+  }
+
+  .chat-secret-toggle input::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: calc(1.375rem - 8px);
+    height: calc(1.375rem - 8px);
+    border-radius: 50%;
+    background: var(--muted);
+    transition: transform 160ms var(--ease), background-color 160ms var(--ease);
+  }
+
+  .chat-secret-toggle input:checked {
+    border-color: var(--go);
+    background: var(--go);
+  }
+
+  .chat-secret-toggle input:checked::after {
+    background: var(--go-ink);
+    transform: translateX(1.125rem);
+  }
+
+  .chat-secret-toggle input:focus-visible {
+    outline: 3px solid var(--go);
+    outline-offset: 2px;
+  }
+
+  .chat-secret-toggle:has(input:checked) {
+    color: var(--go);
+  }
+
+  .chat-secret-toggle:has(input:disabled) {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .chat-secret-toggle input::after {
+      transition: background-color 160ms var(--ease);
+    }
+  }
+
+  /* What Send will do: "Sends as code + 1 file". */
+  .chat-detected {
+    flex-basis: 100%;
+    order: 10;
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+
+  .chat-detected[data-tone="warn"] {
+    color: var(--red);
+  }
+
+  .chat-detected:empty {
+    display: none;
+  }
+
+  .chat-compose-status {
+    flex-basis: 100%;
+    order: 11;
+    font-size: 0.9375rem;
+    color: var(--soft);
+  }
+
+  .chat-compose-status:empty {
+    display: none;
+  }
+
+  /* Phones: Attach and the switch share a row; Send is a full-width thumb target. */
+  @media (max-width: 40rem) {
+    .chat-send > [data-chat-send] {
+      flex-basis: 100%;
+      margin-left: 0;
+      justify-content: center;
+    }
+  }
+
+  /* ---- Who is here ---- */
+  .chat-person {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .chat-person-name {
+    min-width: 0;
+    overflow: hidden;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .chat-side-note {
+    margin-top: 0.75rem;
+  }
+
+  /* Phones: people side by side. */
+  @media (max-width: 63.999rem) {
+    .chat-roster {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 1.25rem;
+    }
+
+    .chat-person {
+      border-bottom: 0;
+    }
+
+    .chat-side-note {
+      margin-top: 0.25rem;
+    }
+  }
+
+  /* Small buttons on the public page (the admin has adm-btn-sm). */
+  .chat-btn-sm {
+    min-height: 2.25rem;
+    padding: 0.25rem 0.75rem;
+    font-size: 0.9375rem;
+  }
+
+  @media (pointer: coarse) {
+    .chat-btn-sm {
+      min-height: 2.75rem;
+    }
+  }
+
+  /* ---- Admin pages around the client ---- */
+  .chat-guest-panel {
+    margin-bottom: 2rem;
+  }
+
+  .chat-how > li {
+    display: grid;
+    grid-template-columns: 2.625rem minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .chat-how p {
+    color: var(--soft);
+  }
+
+  .chat-how b {
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  /* ---- Guest join ---- */
+  .chat-join {
+    max-width: 36rem;
+  }
+
+  .chat-join-row {
+    display: flex;
+    gap: 0.75rem;
+    margin-top: 1rem;
+  }
+
+  .chat-join-row .pub-field {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .chat-join .chat-compose-status {
+    margin-top: 0.75rem;
+  }
+
+  /* ---- Secrets ---- */
+  /* Two segmented controls side by side, wrapping under each other when narrow. */
+  .secret-opts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.25rem 2rem;
+  }
+
+  .secret-opts > fieldset {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .secret-note {
+    margin: 1.25rem 0;
+  }
+
+  .secret-plate {
+    display: grid;
+    gap: 1rem;
+    max-width: 44rem;
+  }
+
+  .secret-act {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1rem;
+  }
+
+  .secret-shown-hd {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .secret-text {
+    min-height: 10rem;
+    resize: vertical;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .chat-secret-url:hover,
+    .chat-chip-remove:hover {
+      color: var(--go);
     }
   }
 }

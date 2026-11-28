@@ -4,6 +4,7 @@ pub mod feed;
 pub mod metadata;
 pub mod newsletter;
 pub mod posts;
+pub mod secret;
 pub mod short;
 pub mod sitemap;
 pub mod upload;

@@ -66,13 +66,13 @@
   <h2 id="invite-heading" class="adm-h2">Invite someone</h2>
   <p class="adm-lede">A one-time link that expires in 48 hours. Editors can manage posts and upload assets only.</p>
   <form id="invite-form" method="post" action="/admin/users/invites" class="mt-4 flex flex-wrap items-end gap-3">
-    <div>
-      <label for="role" class="adm-label">Role</label>
-      <select id="role" name="role" class="adm-field">
-        <option value="editor" selected>Editor</option>
-        <option value="owner">Owner</option>
-      </select>
-    </div>
+    <fieldset>
+      <legend class="adm-label">Role</legend>
+      <div class="adm-seg">
+        <label><input type="radio" name="role" value="editor" checked><span>Editor</span></label>
+        <label><input type="radio" name="role" value="owner"><span>Owner</span></label>
+      </div>
+    </fieldset>
     <button type="submit" class="adm-btn adm-btn-primary">{% call ui::icon("link", "") %}Create invite link</button>
   </form>
 

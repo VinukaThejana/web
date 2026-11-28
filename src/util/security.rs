@@ -20,6 +20,9 @@ const ORIGIN_SECRET_HEADER: &str = "x-origin-secret";
 /// reports on the live site (Cloudflare features can inject scripts) before
 /// enforcing it. `style-src 'unsafe-inline'` stays because KaTeX and htmx add
 /// inline styles; `cdn.jsdelivr.net` serves KaTeX and its fonts.
+/// `connect-src 'self'` also covers the chat's same-origin WebSocket
+/// (`wss://` on an `https://` page, `ws://` on `http://`): CSP Level 3 lets
+/// `'self'` match the WebSocket scheme of the page's own host.
 pub const CONTENT_SECURITY_POLICY: &str = concat!(
     "default-src 'self'; ",
     "script-src 'self' https://challenges.cloudflare.com https://cdn.jsdelivr.net https://static.cloudflareinsights.com; ",

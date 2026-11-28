@@ -3,11 +3,12 @@ use axum::extract::Path;
 use axum::http::Uri;
 use axum::middleware;
 use axum::response::Redirect;
-use axum::routing::{MethodRouter, get};
+use axum::routing::{MethodRouter, get, post};
 
+use crate::admin::csrf;
 use crate::config::state::AppState;
 use crate::handler::{feed, sitemap};
-use crate::pages::{about, blog, index, key, post, resume, tags};
+use crate::pages::{about, blog, chat, index, key, post, resume, secret, tags};
 use crate::util::cache_control;
 
 /// Every page route: the [`public`] ones merged with the uncached rest.
@@ -63,13 +64,25 @@ async fn strip_trailing_slash(uri: Uri) -> Redirect {
 }
 
 /// Short-link redirects (they count views), the resume download (fetched
-/// live) and the old admin pages' addresses. These keep the global
-/// `no-store` default.
+/// live), the chat guest and secret pages, and the old admin pages'
+/// addresses. These keep the global `no-store` default.
 fn private() -> Router<AppState> {
     Router::new()
         .route("/{key}", get(key::render))
         .route("/get-resume", get(resume::render))
+        .merge(shared())
         .merge(retired_admin_pages())
+}
+
+/// Pages reached through a link someone shared: a chat guest link (and the
+/// guest's ticket request) and a one-time secret. Never cached anywhere,
+/// and the guest ticket refuses cross-site requests like the admin.
+fn shared() -> Router<AppState> {
+    Router::new()
+        .route("/chat/{room}/join/{token}", get(chat::join))
+        .route("/chat/{room}/join/{token}/ticket", post(chat::guest_ticket))
+        .route("/s/{id}", get(secret::reveal))
+        .layer(middleware::from_fn(csrf::reject_cross_site))
 }
 
 /// The pre-`/admin` admin pages, permanently redirected (308) to their

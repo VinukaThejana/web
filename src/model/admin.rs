@@ -13,7 +13,7 @@ use webauthn_rs::prelude::Passkey;
 pub enum Role {
     /// Everything, including users and the cache.
     Owner,
-    /// Posts and asset uploads only.
+    /// Posts, asset uploads, chat and secrets.
     Editor,
 }
 
@@ -27,14 +27,22 @@ pub enum Section {
     Experience,
     Users,
     Cache,
+    /// Ephemeral chat rooms and their guest links.
+    Chat,
+    /// One-time secret links.
+    Secrets,
 }
 
 impl Role {
-    /// Whether this role may use `section`: owners everything, editors posts and assets.
+    /// Whether this role may use `section`: owners everything, editors posts,
+    /// assets, chat and secrets.
     pub fn can(self, section: Section) -> bool {
         match self {
             Self::Owner => true,
-            Self::Editor => matches!(section, Section::Posts | Section::Assets),
+            Self::Editor => matches!(
+                section,
+                Section::Posts | Section::Assets | Section::Chat | Section::Secrets
+            ),
         }
     }
 
@@ -86,12 +94,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn editors_only_reach_posts_and_assets() {
+    fn editors_reach_posts_assets_chat_and_secrets() {
         use Section::*;
-        let all = [Posts, Assets, Links, Projects, Experience, Users, Cache];
+        let all = [
+            Posts, Assets, Links, Projects, Experience, Users, Cache, Chat, Secrets,
+        ];
         assert!(all.iter().all(|&s| Role::Owner.can(s)));
 
         let allowed: Vec<_> = all.into_iter().filter(|&s| Role::Editor.can(s)).collect();
-        assert_eq!(allowed, [Posts, Assets]);
+        assert_eq!(allowed, [Posts, Assets, Chat, Secrets]);
     }
 }

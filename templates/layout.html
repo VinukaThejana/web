@@ -20,7 +20,11 @@
   {% block head %}
   {% endblock %}
 
+  {#- Pages whose URL fragment carries a key (chat guest links, secrets)
+      empty this block: no third-party script runs beside the key. #}
+  {% block analytics %}
   <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ab1e463645054084b4440a90c8918aaa"}'></script>
+  {% endblock %}
 </head>
 
 {#- The public site's "night livery" (`.pub` in global.css): a card-navy bar

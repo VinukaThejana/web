@@ -1,6 +1,7 @@
 pub mod admin;
 pub mod app;
 pub mod cache;
+pub mod chat;
 pub mod config;
 pub mod database;
 pub mod error;
@@ -8,4 +9,5 @@ pub mod handler;
 pub mod model;
 pub mod pages;
 pub mod routes;
+pub mod secret;
 pub mod util;

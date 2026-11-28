@@ -1,0 +1,57 @@
+{#- The guest join page (`pages::chat::join`) in the public livery: a name
+    prompt, then the shared chat client (chat/client.html). Never indexed or
+    cached; no analytics, because the room key is in the URL fragment. When
+    the link is unknown, expired or revoked (`chat` is `None`) it says so,
+    with status 404. #}
+{% extends "layout.html" %}
+
+{% block head %}
+<title>Join a chat | vinuka.dev</title>
+<meta name="robots" content="noindex, nofollow">
+{% if chat.is_some() %}
+{% include "components/scripts/actions.html" %}
+<script defer src="/assets/js/e2e.js?v={{ crate::util::ASSET_VERSION }}"></script>
+<script defer src="/assets/js/chat.js?v={{ crate::util::ASSET_VERSION }}"></script>
+{% endif %}
+{% endblock %}
+
+{% block analytics %}{% endblock %}
+
+{% block content %}
+<div class="pub-band">
+  <div class="pub-in pub-band-in">
+    <div>
+      {% if chat.is_some() %}
+      <h1 class="pub-h1">Join the chat</h1>
+      <p class="pub-band-sub">You were invited to a private, end-to-end encrypted chat. Nothing is stored: you see messages sent while you are here, and they are gone when you leave.</p>
+      {% else %}
+      <h1 class="pub-h1">Link expired</h1>
+      <p class="pub-band-sub">This guest link is invalid, has expired or was revoked. Ask the person who sent it for a new one.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="pub-in pub-body">
+  {% if let Some(chat) = chat %}
+  {% if !enabled %}
+  <p role="alert" class="chat-alert">Chat is turned off on this site right now, so the room can't be opened.</p>
+  {% endif %}
+  <form data-chat-join class="pub-plate chat-join">
+    <h2 class="pub-h3">Your name</h2>
+    <p class="chat-hint">Shown to everyone in the room, next to what you send.</p>
+    <div class="chat-join-row">
+      <label for="guest-name" class="chat-vh">Your name</label>
+      <input id="guest-name" name="name" type="text" required maxlength="40" autocomplete="name" placeholder="e.g. Amaya" class="pub-field">
+      <button type="submit" class="pub-btn pub-btn-go" {% if !enabled %}disabled{% endif %}>Join</button>
+    </div>
+    <p data-chat-join-status role="status" aria-live="polite" class="chat-compose-status"></p>
+  </form>
+  <div data-chat-room hidden>
+    {% include "chat/client.html" %}
+  </div>
+  {% else %}
+  <a href="/" class="pub-btn pub-btn-go pub-btn-lg">{{ crate::util::icon::HOUSE.svg("")|safe }} Go to vinuka.dev</a>
+  {% endif %}
+</div>
+{% endblock %}

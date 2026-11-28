@@ -4,7 +4,7 @@
 
 {#- A decorative stroke icon (24px grid, drawn in currentColor), one family
     for the whole admin: pen, link, upload, key, copy, chev-r, chev-d,
-    arrow-l, check, alert. `class` is added after `adm-icon`. #}
+    arrow-l, check, alert, plus, lock, user-plus. `class` is added after `adm-icon`. #}
 {% macro icon(name, class) %}
 <svg class="adm-icon {{ class }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 {%- if name == "pen" %}<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>
@@ -17,6 +17,9 @@
 {%- else if name == "arrow-l" %}<path d="M19 12H5M11 6l-6 6 6 6"/>
 {%- else if name == "check" %}<path d="M5 12.5l4.5 4.5L19 7"/>
 {%- else if name == "alert" %}<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/>
+{%- else if name == "plus" %}<path d="M12 5v14M5 12h14"/>
+{%- else if name == "lock" %}<rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>
+{%- else if name == "user-plus" %}<circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0M18 8v6M15 11h6"/>
 {%- endif -%}
 </svg>
 {% endmacro %}

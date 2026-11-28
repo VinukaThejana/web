@@ -1,0 +1,54 @@
+{#- The chat client, shared by the admin room page and the public guest join
+    page; public/assets/js/chat.js drives it. Needs `chat: pages::chat::ChatView`.
+    Controls take the page's livery classes from `chat.kit`; chat.js reads
+    them from the `data-kit-*` attributes for the elements it adds. Messages
+    exist only in this page: nothing is fetched from or saved to a server. #}
+<div class="chat" data-chat data-room="{{ chat.room }}" data-ticket-url="{{ chat.ticket_url }}"
+  {%- if let Some(guests) = chat.guests_url %} data-guests-url="{{ guests }}"{% endif %}
+  data-kit-btn="{{ chat.kit.btn }}">
+  <p data-chat-nokey hidden role="alert" class="chat-alert">This link is missing its key (the part after <code>#k=</code>), so the room can't be opened. Ask for the full link again.</p>
+
+  <section class="chat-main" aria-labelledby="chat-log-heading">
+    <div class="chat-hd">
+      <h2 id="chat-log-heading" class="chat-h">Messages</h2>
+      <p data-chat-state role="status" aria-live="polite" class="chat-state" data-tone="wait">Connecting…</p>
+    </div>
+    <div class="chat-scroll" data-chat-scroll tabindex="0" aria-label="Messages">
+      <p data-chat-empty class="chat-empty">Nothing here yet. Messages go only to the people in the room when they are sent, and nothing is kept: whoever joins later starts with an empty room.</p>
+      <ol data-chat-log class="chat-log" aria-live="polite" aria-relevant="additions"></ol>
+    </div>
+
+    {#- One box for everything: chat.js decides what a message is (text, code,
+        or a secret link) and sends dropped, pasted or attached files as files. #}
+    <form data-chat-compose class="chat-compose" novalidate>
+      <div class="chat-box">
+        <label for="chat-text" class="chat-vh">Message</label>
+        <textarea id="chat-text" name="text" rows="3" maxlength="20000" spellcheck="true" autocomplete="off" placeholder="Write a message, paste code, or drop a file. Enter sends, Shift+Enter adds a line." class="{{ chat.kit.field }} chat-input" aria-describedby="chat-compose-hint"></textarea>
+        <ul data-chat-attached class="chat-attached" aria-label="Files to send" hidden></ul>
+      </div>
+      <input id="chat-file" name="file" type="file" multiple hidden data-chat-file>
+
+      <div class="chat-send">
+        <button type="button" data-chat-attach class="{{ chat.kit.btn }}">Attach file</button>
+        {% if chat.is_member() %}
+        <label class="chat-secret-toggle"><input type="checkbox" role="switch" name="secret" data-chat-secret><span>Secret link</span></label>
+        {% endif %}
+        <p data-chat-detected aria-live="polite" class="chat-detected"></p>
+        <p data-chat-compose-status role="status" aria-live="polite" class="chat-compose-status"></p>
+        <button type="submit" data-chat-send disabled class="{{ chat.kit.primary }}">Send</button>
+      </div>
+      <p id="chat-compose-hint" class="chat-hint">Files up to 2 MB, never stored.
+        {%- if chat.is_member() %} Secret links open once and expire in 24 hours; they switch on by themselves for keys and passwords.
+        {%- else %} Only signed-in members can send secret links.{% endif %}</p>
+    </form>
+  </section>
+
+  <section class="chat-side" aria-labelledby="chat-people-heading">
+    <div class="chat-hd">
+      <h2 id="chat-people-heading" class="chat-h">Here now</h2>
+      <span data-chat-count class="chat-count">0</span>
+    </div>
+    <ul data-chat-roster class="chat-roster"></ul>
+    <p class="chat-hint chat-side-note">Only people in this list receive what you send.</p>
+  </section>
+</div>

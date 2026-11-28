@@ -1,0 +1,59 @@
+{#- The chat lobby (`pages::admin::chat::lobby`): start a room (its id and
+    key are made in the browser by public/assets/js/chat.js) or open a room
+    link someone sent. Nothing is listed because nothing is stored. #}
+{% extends "admin/layout.html" %}
+{% import "admin/macros.html" as ui %}
+
+{% block title %}Chat{% endblock %}
+
+{% block head %}
+<script defer src="/assets/js/e2e.js?v={{ crate::util::ASSET_VERSION }}"></script>
+<script defer src="/assets/js/chat.js?v={{ crate::util::ASSET_VERSION }}"></script>
+{% endblock %}
+
+{% block band %}
+<div>
+  <h1 class="adm-h1">Chat</h1>
+  <p class="adm-band-sub">End-to-end encrypted rooms. Nothing is stored, and a room is gone once everyone leaves.</p>
+</div>
+<div class="adm-acts">
+  <button type="button" data-new-room class="adm-act adm-act-pri" {% if !enabled %}disabled{% endif %}>{% call ui::icon("plus", "") %}<span><b>New room</b><small>Opens a private room</small></span></button>
+</div>
+{% endblock %}
+
+{% block content %}
+{% if !enabled %}
+<p role="alert" class="adm-alert">{% call ui::icon("alert", "") %}<span>Chat is turned off: the server has no chat ticket key (<code class="adm-mono">CHAT_TICKET_KEY</code>). Rooms can't be opened until it is set.</span></p>
+{% endif %}
+
+<div class="adm-split">
+  <section aria-labelledby="join-heading">
+    <div class="adm-hd"><h2 id="join-heading" class="adm-h2">Open a room link</h2></div>
+    <p class="adm-lede">Paste a room link someone sent you. It has to include the part after <code class="adm-mono">#</code>: that is the room's key.</p>
+    <form data-open-room class="mt-4 flex flex-wrap gap-3">
+      <label for="room-link" class="adm-label w-full">Room link</label>
+      <input id="room-link" name="link" type="url" required autocomplete="off" spellcheck="false" placeholder="https://vinuka.dev/admin/chat/…#k=…" class="adm-field adm-mono min-w-0 flex-1">
+      <button type="submit" class="adm-btn adm-btn-navy">Open</button>
+      <p data-open-status role="status" aria-live="polite" class="adm-status w-full"></p>
+    </form>
+
+    <div class="adm-hd adm-section"><h2 class="adm-h2">How rooms work</h2></div>
+    <ol class="adm-rows chat-how">
+      <li><span class="adm-rn" aria-hidden="true">1</span><p><b>Your browser makes the room.</b> New room picks a random room name and a key. The key lives only in the link, after <code class="adm-mono">#</code>, which browsers never send to a server.</p></li>
+      <li><span class="adm-rn" aria-hidden="true">2</span><p><b>Messages are encrypted before they leave.</b> The relay passes them to whoever is in the room right then and keeps nothing. Someone who joins later sees nothing from before.</p></li>
+      <li><span class="adm-rn" aria-hidden="true">3</span><p><b>Guests get a link for 12 hours.</b> Share guest link in a room lets people without an account join that one room. You can revoke it; anyone already in stays until they leave.</p></li>
+    </ol>
+  </section>
+
+  <aside class="adm-board adm-record" aria-label="What is kept">
+    <div class="adm-record-in">
+      <div class="adm-record-num"><b>0</b><span>Messages kept</span></div>
+      <dl>
+        <div><dt>Encryption</dt><dd>AES-256-GCM in each browser, with the key from the link</dd></div>
+        <div><dt>Server sees</dt><dd>Who is in a room and ciphertext passing through. Never the key.</dd></div>
+        <div><dt>Files</dt><dd>Up to 2 MB, sent only to people in the room at that moment</dd></div>
+      </dl>
+    </div>
+  </aside>
+</div>
+{% endblock %}

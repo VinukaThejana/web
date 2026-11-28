@@ -711,3 +711,238 @@ async fn api_needs_only_the_bearer_token(db: PgPool) {
     let response = call("/api/metadata/social", true, social).await.unwrap();
     assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
 }
+
+/// A same-origin JSON `POST path` with no session.
+fn post_json(path: &str, body: serde_json::Value) -> Request<Body> {
+    Request::post(path)
+        .header("cf-connecting-ip", "192.0.2.1")
+        .header("sec-fetch-site", "same-origin")
+        .header(header::CONTENT_TYPE, "application/json")
+        .body(Body::from(body.to_string()))
+        .unwrap()
+}
+
+async fn json_of(response: Response<Body>) -> serde_json::Value {
+    serde_json::from_str(&body_text(response).await).unwrap()
+}
+
+/// The payload of a chat ticket, after checking its signature with the
+/// configured key.
+fn ticket_payload(ticket: &str) -> serde_json::Value {
+    use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
+    use hmac::{Hmac, KeyInit, Mac};
+
+    let (payload, signature) = ticket.split_once('.').unwrap();
+    let key = ENV
+        .chat_ticket_key
+        .as_deref()
+        .expect("CHAT_TICKET_KEY is set in tests/test.env");
+    let mut mac = Hmac::<sha2::Sha256>::new_from_slice(key.as_bytes()).unwrap();
+    mac.update(payload.as_bytes());
+    mac.verify_slice(&URL_SAFE_NO_PAD.decode(signature).unwrap())
+        .expect("ticket signature");
+    serde_json::from_slice(&URL_SAFE_NO_PAD.decode(payload).unwrap()).unwrap()
+}
+
+/// Member tickets need a session; guest tickets need a live guest link for
+/// that same room, which stops working once revoked. Nothing here is cached.
+#[sqlx::test(migrations = "./migrations")]
+#[ignore = "needs Postgres and Redis: see tests/test.env"]
+async fn chat_tickets_need_a_session_or_a_room_bound_guest_link(db: PgPool) {
+    let state = state(db.clone());
+    let app = router(state.clone());
+    let room = "AAAAAAAAAAAAAAAAAAAAAA";
+    let other = "BBBBBBBBBBBBBBBBBBBBBB";
+    let ticket_path = format!("/admin/chat/{room}/ticket");
+
+    let response = send(
+        &app,
+        Request::post(&ticket_path).header("sec-fetch-site", "same-origin"),
+    )
+    .await;
+    assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+
+    let (_, cookie) = signed_in(&state, &db, "editor").await;
+    let response = app
+        .clone()
+        .oneshot(post_as(
+            &ticket_path,
+            &cookie,
+            "application/json",
+            String::new(),
+        ))
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(header_of(&response, "cache-control"), "no-store");
+    let issued = json_of(response).await;
+    assert_eq!(issued["ws"], format!("/chat/ws/{room}"));
+    let payload = ticket_payload(issued["ticket"].as_str().unwrap());
+    assert_eq!(payload["room"], room);
+    assert_eq!(payload["name"], "Tester");
+    assert_eq!(payload["kind"], "member");
+    let exp = payload["exp"].as_i64().unwrap() - chrono::Utc::now().timestamp();
+    assert!((55..=60).contains(&exp), "{exp}");
+
+    let bad_room = post_as(
+        "/admin/chat/short/ticket",
+        &cookie,
+        "application/json",
+        String::new(),
+    );
+    assert_eq!(
+        app.clone().oneshot(bad_room).await.unwrap().status(),
+        StatusCode::NOT_FOUND
+    );
+
+    let guests = post_as(
+        &format!("/admin/chat/{room}/guests"),
+        &cookie,
+        "application/json",
+        String::new(),
+    );
+    let response = app.clone().oneshot(guests).await.unwrap();
+    assert_eq!(response.status(), StatusCode::CREATED);
+    let link = json_of(response).await;
+    let join = link["path"].as_str().unwrap().to_owned();
+    let token = link["token"].as_str().unwrap().to_owned();
+    assert_eq!(join, format!("/chat/{room}/join/{token}"));
+
+    let page = send(&app, Request::get(&join)).await;
+    assert_eq!(page.status(), StatusCode::OK);
+    assert_eq!(header_of(&page, "cache-control"), "no-store");
+    assert!(body_text(page).await.contains("noindex"));
+
+    let guest_ticket = |path: String, name: &str| {
+        app.clone()
+            .oneshot(post_json(&path, serde_json::json!({ "name": name })))
+    };
+    let response = guest_ticket(format!("{join}/ticket"), "  Amaya  ")
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    let payload = ticket_payload(json_of(response).await["ticket"].as_str().unwrap());
+    assert_eq!(
+        (payload["name"].as_str(), payload["kind"].as_str()),
+        (Some("Amaya"), Some("guest"))
+    );
+
+    let response = guest_ticket(format!("{join}/ticket"), &"x".repeat(41))
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+    // The token is bound to its room.
+    let elsewhere = format!("/chat/{other}/join/{token}");
+    let response = guest_ticket(format!("{elsewhere}/ticket"), "Amaya")
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::NOT_FOUND);
+    assert_eq!(
+        send(&app, Request::get(&elsewhere)).await.status(),
+        StatusCode::NOT_FOUND
+    );
+
+    let revoke = post_as(
+        &format!("/admin/chat/{room}/guests/{token}/revoke"),
+        &cookie,
+        "application/json",
+        String::new(),
+    );
+    assert_eq!(
+        app.clone().oneshot(revoke).await.unwrap().status(),
+        StatusCode::NO_CONTENT
+    );
+    let response = guest_ticket(format!("{join}/ticket"), "Amaya")
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::NOT_FOUND);
+    assert_eq!(
+        send(&app, Request::get(&join)).await.status(),
+        StatusCode::NOT_FOUND
+    );
+}
+
+/// Creating a secret needs a session; each open uses one read and the last
+/// one deletes it, while loading its page never uses a read.
+#[sqlx::test(migrations = "./migrations")]
+#[ignore = "needs Postgres and Redis: see tests/test.env"]
+async fn secret_opens_count_down_and_page_loads_do_not(db: PgPool) {
+    use base64::{Engine, engine::general_purpose::STANDARD};
+
+    let state = state(db.clone());
+    let app = router(state.clone());
+    let secret = |reads: u8| {
+        serde_json::json!({
+            "ct": STANDARD.encode([7u8; 40]),
+            "iv": STANDARD.encode([1u8; 12]),
+            "salt": STANDARD.encode([2u8; 16]),
+            "ttl_secs": 3600,
+            "reads": reads,
+        })
+    };
+
+    let response = app
+        .clone()
+        .oneshot(post_json("/api/secrets", secret(2)))
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+
+    let (_, cookie) = signed_in(&state, &db, "editor").await;
+    let create = |body: serde_json::Value| {
+        app.clone().oneshot(post_as(
+            "/api/secrets",
+            &cookie,
+            "application/json",
+            body.to_string(),
+        ))
+    };
+    assert_eq!(
+        create(secret(11)).await.unwrap().status(),
+        StatusCode::BAD_REQUEST
+    );
+    let response = create(secret(2)).await.unwrap();
+    assert_eq!(response.status(), StatusCode::CREATED);
+    assert_eq!(header_of(&response, "cache-control"), "no-store");
+    let id = json_of(response).await["id"].as_str().unwrap().to_owned();
+    let page = format!("/s/{id}");
+    let open_path = format!("/api/secrets/{id}/open");
+
+    for _ in 0..3 {
+        let response = send(&app, Request::get(&page)).await;
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(header_of(&response, "cache-control"), "no-store");
+        let body = body_text(response).await;
+        assert!(
+            body.contains("2 more times") && body.contains("Passphrase"),
+            "{body}"
+        );
+    }
+
+    // The browser's own request; a cross-site one is refused.
+    let cross_site = Request::post(&open_path).header("sec-fetch-site", "cross-site");
+    assert_eq!(send(&app, cross_site).await.status(), StatusCode::FORBIDDEN);
+
+    let open = || {
+        app.clone()
+            .oneshot(post_json(&open_path, serde_json::json!({})))
+    };
+    let response = open().await.unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(header_of(&response, "cache-control"), "no-store");
+    let opened = json_of(response).await;
+    assert_eq!(opened["reads_left"], 1);
+    assert_eq!(opened["ct"], STANDARD.encode([7u8; 40]));
+    assert_eq!(opened["salt"], STANDARD.encode([2u8; 16]));
+    assert!(
+        body_text(send(&app, Request::get(&page)).await)
+            .await
+            .contains("once more")
+    );
+
+    assert_eq!(json_of(open().await.unwrap()).await["reads_left"], 0);
+    assert_eq!(open().await.unwrap().status(), StatusCode::NOT_FOUND);
+    let gone = send(&app, Request::get(&page)).await;
+    assert_eq!(gone.status(), StatusCode::NOT_FOUND);
+    assert_eq!(header_of(&gone, "cache-control"), "no-store");
+}

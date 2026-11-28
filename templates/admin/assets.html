@@ -40,18 +40,16 @@
       </div>
       <fieldset>
         <legend class="adm-label">Destination</legend>
-        <div class="space-y-2">
-          <label class="adm-choice">
-            <input type="radio" name="destination" value="r2" checked>
-            <span>R2 storage <span class="adm-hint adm-mono">{{ public_base }}</span></span>
-          </label>
-          {% if cdn %}
-          <label class="adm-choice">
-            <input type="radio" name="destination" value="cdn">
-            <span>Cloudinary CDN <span class="adm-hint">images; also stored in R2</span></span>
-          </label>
-          {% endif %}
+        {% if cdn %}
+        <div class="adm-seg">
+          <label><input type="radio" name="destination" value="r2" checked><span>R2 storage</span></label>
+          <label><input type="radio" name="destination" value="cdn"><span>Cloudinary CDN</span></label>
         </div>
+        <p class="adm-seg-note">R2 serves from <span class="adm-mono">{{ public_base }}</span>; Cloudinary takes images and keeps a copy in R2.</p>
+        {% else %}
+        <input type="hidden" name="destination" value="r2">
+        <p class="adm-seg-note">R2 storage, served from <span class="adm-mono">{{ public_base }}</span>.</p>
+        {% endif %}
       </fieldset>
     </div>
 

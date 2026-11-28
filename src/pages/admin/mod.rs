@@ -5,6 +5,7 @@
 
 pub mod account;
 pub mod assets;
+pub mod chat;
 pub mod confirm;
 pub mod dashboard;
 pub mod experience;
@@ -14,6 +15,7 @@ pub mod login;
 pub mod message;
 pub mod posts;
 pub mod projects;
+pub mod secrets;
 pub mod setup;
 pub mod users;
 
@@ -42,13 +44,15 @@ pub enum Tab {
     Assets,
     /// Projects and experience, the two lists on the about page.
     About,
+    Chat,
+    Secrets,
     People,
     Account,
 }
 
 /// The top bar's tabs: tab, label, path, and the section a role needs to see
 /// it (`None` = everyone).
-const TABS: [(Tab, &str, &str, Option<Section>); 6] = [
+const TABS: [(Tab, &str, &str, Option<Section>); 8] = [
     (Tab::Home, "Home", "/admin", None),
     (Tab::Posts, "Posts", "/admin/posts", Some(Section::Posts)),
     (Tab::Links, "Links", "/admin/links", Some(Section::Links)),
@@ -63,6 +67,13 @@ const TABS: [(Tab, &str, &str, Option<Section>); 6] = [
         "About",
         "/admin/projects",
         Some(Section::Projects),
+    ),
+    (Tab::Chat, "Chat", "/admin/chat", Some(Section::Chat)),
+    (
+        Tab::Secrets,
+        "Secrets",
+        "/admin/secrets",
+        Some(Section::Secrets),
     ),
     (Tab::People, "People", "/admin/users", Some(Section::Users)),
 ];

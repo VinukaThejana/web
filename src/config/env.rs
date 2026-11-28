@@ -101,6 +101,12 @@ pub struct Env {
     #[serde(default, deserialize_with = "non_empty")]
     pub admin_setup_token: Option<Arc<str>>,
 
+    /// HMAC-SHA256 key for chat tickets (see `crate::chat::ticket`); the
+    /// Cloudflare Worker that relays chat holds the same value. Unset = chat
+    /// is disabled: ticket requests answer 503 and the chat pages say so.
+    #[serde(default, deserialize_with = "non_empty")]
+    pub chat_ticket_key: Option<Arc<str>>,
+
     /// Local bind port (default 8080); unused on Lambda.
     #[serde(default = "default_port")]
     #[validate(range(min = 1, message = "must be a valid port"))]

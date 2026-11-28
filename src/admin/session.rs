@@ -7,7 +7,8 @@
 //! effect immediately; a session whose role no longer matches the user's is
 //! rejected too, so a role change means signing in again.
 //!
-//! Handlers take [`AdminSession`] (any signed-in user) or [`OwnerSession`];
+//! Handlers take [`AdminSession`] (any signed-in user), [`OwnerSession`], or
+//! [`ChatSession`]/[`SecretsSession`] (roles that may use that section);
 //! the protected `/admin` router also runs [`require_session`] as a layer, so
 //! a route cannot be left open by forgetting the extractor.
 
@@ -17,7 +18,7 @@ use crate::{
     config::{ENV, state::AppState},
     database,
     error::{AppError, HtmlError},
-    model::admin::{AdminUser, Role},
+    model::admin::{AdminUser, Role, Section},
     pages::admin::message,
 };
 use axum::{
@@ -175,6 +176,15 @@ pub struct AdminSession {
 #[derive(Debug, Clone)]
 pub struct OwnerSession(pub AdminSession);
 
+/// An [`AdminSession`] whose role may use chat ([`Section::Chat`]); others get 403.
+#[derive(Debug, Clone)]
+pub struct ChatSession(pub AdminSession);
+
+/// An [`AdminSession`] whose role may create secrets ([`Section::Secrets`]);
+/// others get 403.
+#[derive(Debug, Clone)]
+pub struct SecretsSession(pub AdminSession);
+
 /// Why a request did not get a session.
 #[derive(Debug)]
 pub enum Rejection {
@@ -264,6 +274,36 @@ impl FromRequestParts<AppState> for OwnerSession {
         } else {
             Err(Rejection::Forbidden)
         }
+    }
+}
+
+/// The request's [`AdminSession`] if its role may use `section`.
+async fn session_for(
+    parts: &mut Parts,
+    state: &AppState,
+    section: Section,
+) -> Result<AdminSession, Rejection> {
+    let session = AdminSession::from_request_parts(parts, state).await?;
+    if session.user.role.can(section) {
+        Ok(session)
+    } else {
+        Err(Rejection::Forbidden)
+    }
+}
+
+impl FromRequestParts<AppState> for ChatSession {
+    type Rejection = Rejection;
+
+    async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, Rejection> {
+        session_for(parts, state, Section::Chat).await.map(Self)
+    }
+}
+
+impl FromRequestParts<AppState> for SecretsSession {
+    type Rejection = Rejection;
+
+    async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, Rejection> {
+        session_for(parts, state, Section::Secrets).await.map(Self)
     }
 }
 
