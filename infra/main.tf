@@ -23,6 +23,7 @@ locals {
   optional_env = {
     ORIGIN_SECRET            = var.origin_secret
     ADMIN_SETUP_TOKEN        = var.admin_setup_token
+    CHAT_TICKET_KEY          = var.chat_ticket_key
     CLOUDFLARE_ZONE_ID       = var.cloudflare_zone_id
     CLOUDFLARE_PURGE_TOKEN   = var.cloudflare_purge_token
     CLOUDINARY_CLOUD_NAME    = var.cloudinary_cloud_name

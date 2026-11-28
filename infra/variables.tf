@@ -175,3 +175,11 @@ variable "admin_setup_token" {
   sensitive = true
   default   = ""
 }
+
+# HMAC key for chat tickets: the app signs them, the Cloudflare Worker verifies them (it needs
+# the same value as its CHAT_TICKET_KEY secret). Empty = chat disabled.
+variable "chat_ticket_key" {
+  type      = string
+  sensitive = true
+  default   = ""
+}
