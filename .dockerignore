@@ -1,4 +1,8 @@
-fly.toml
-.git/
 target/
-.env
+node_modules/
+.git/
+.github/
+infra/
+.env*
+**/*.md
+fly.toml
