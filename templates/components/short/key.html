@@ -24,12 +24,12 @@
       border-left: none;
     }
   </style>
-  <div class="w-full flex items-center input-group bg-gray-700 border border-[#44475a]">
+  <div class="w-full flex items-center input-group bg-gray-700 border border-gray-500">
     <input type="text" id="key" name="key" required placeholder="my-short-link" hx-post="/api/components/short/verify"
       hx-indicator="#key-spinner" value="{{ value }}"
       class="w-full px-3 py-2 bg-gray-700 text-gray-300 focus:outline-none font-[JetBrains_Mono]">
     <section id="spinner-section" class="px-3 py-2 bg-gray-700 z-50">
-      <i id="key-spinner" class="htmx-indicator fa-solid fa-spinner animate-spin text-gray-400 text-xs"></i>
+      <span id="key-spinner" class="htmx-indicator">{{ crate::util::icon::SPINNER.svg("animate-spin text-gray-400 text-xs")|safe }}</span>
     </section>
   </div>
 

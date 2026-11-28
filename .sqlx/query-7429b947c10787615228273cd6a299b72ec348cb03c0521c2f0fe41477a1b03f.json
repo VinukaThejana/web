@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE post SET title = $1, seo_title = $2, slug = $3, summary = $4, photo_url = $5,\n        tags = $6, content = $7, date = $8, published = COALESCE($9, published),\n        updated_at = now() WHERE id = $10",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Varchar",
+        "Varchar",
+        "Varchar",
+        "Text",
+        "Varchar",
+        "Varchar",
+        "Text",
+        "Int4",
+        "Bool",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7429b947c10787615228273cd6a299b72ec348cb03c0521c2f0fe41477a1b03f"
+}

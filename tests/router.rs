@@ -1,0 +1,713 @@
+//! Requests through the real router, with a fresh, migrated database per test
+//! and the Redis at `REDIS_URL`. Ignored by default; see `tests/test.env`.
+
+use axum::{
+    Router,
+    body::{Body, to_bytes},
+    http::{Request, Response, StatusCode, header},
+};
+use portfolio::{
+    admin::{invite, session},
+    app::router,
+    cache,
+    config::{ENV, state::AppState},
+    database::{self, post},
+    model::{admin::Role, post::PostModel},
+    util::parser::cmark,
+};
+use sqlx::PgPool;
+use tower::ServiceExt;
+use uuid::Uuid;
+
+/// Held by the tests that depend on, or bump, the cache generation. It is one
+/// Redis key shared by every test, which run in parallel.
+static CACHE_GENERATION: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+/// App state backed by the test's database; Redis comes from `REDIS_URL`.
+fn state(db: PgPool) -> AppState {
+    // Building the HTTP clients needs a rustls crypto provider, as in `main`.
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    AppState::new().with_db(db)
+}
+
+/// `GET path`, returning the status and the body as text.
+async fn get(app: &Router, path: &str) -> (StatusCode, String) {
+    let request = Request::get(path)
+        // The rate limiter keys requests by client IP.
+        .header("cf-connecting-ip", "192.0.2.1")
+        .body(Body::empty())
+        .unwrap();
+    let response = app.clone().oneshot(request).await.unwrap();
+    let status = response.status();
+    let body = to_bytes(response.into_body(), usize::MAX).await.unwrap();
+    (status, String::from_utf8(body.to_vec()).unwrap())
+}
+
+async fn add_post(db: &PgPool, slug: &str, content: &str) {
+    let post = PostModel {
+        id: 0,
+        title: format!("title {slug}"),
+        seo_title: format!("seo title {slug}"),
+        slug: slug.to_string(),
+        summary: "summary".to_string(),
+        photo_url: String::new(),
+        tags: "rust".to_string(),
+        content: content.to_string(),
+        date: 1,
+    };
+    post::add(db, &post, true).await.unwrap();
+}
+
+/// `GET path`, which must succeed, returning the body and `Server-Timing`.
+async fn get_timed(app: &Router, path: &str) -> (String, String) {
+    let response = send(app, Request::get(path)).await;
+    assert_eq!(response.status(), StatusCode::OK);
+    let timing = header_of(&response, "server-timing").to_string();
+    (body_text(response).await, timing)
+}
+
+/// A post page is served from Redis (one script call, no Postgres time) until
+/// a content write invalidates it; `Server-Timing` reports each outcome.
+#[sqlx::test(migrations = "./migrations")]
+#[ignore = "needs Postgres and Redis: see tests/test.env"]
+async fn post_page_is_cached_until_invalidated(db: PgPool) {
+    let _generation = CACHE_GENERATION.lock().await;
+    let state = state(db.clone());
+    let app = router(state.clone());
+    // Start from a fresh generation: Redis outlives the per-test database.
+    cache::invalidate(&state).await;
+
+    add_post(&db, "cached-post", "first-version").await;
+    let (body, timing) = get_timed(&app, "/posts/cached-post").await;
+    assert!(body.contains("first-version"));
+    assert!(timing.contains("cache;desc=miss"), "{timing}");
+    assert!(timing.contains("db;dur="), "{timing}");
+
+    let mut edited = post::get_published(&db, "cached-post").await.unwrap().post;
+    edited.content = "second-version".to_string();
+    post::update(&db, &edited, None).await.unwrap();
+
+    let (body, timing) = get_timed(&app, "/posts/cached-post").await;
+    assert!(body.contains("first-version"), "expected the cached page");
+    assert!(timing.contains("cache;desc=hit"), "{timing}");
+    assert!(!timing.contains("db;dur="), "{timing}");
+
+    cache::invalidate(&state).await;
+    let (body, timing) = get_timed(&app, "/posts/cached-post").await;
+    assert!(body.contains("second-version"), "expected the edited page");
+    assert!(timing.contains("cache;desc=miss"), "{timing}");
+}
+
+/// With Redis unreachable, public pages still render from Postgres.
+#[sqlx::test(migrations = "./migrations")]
+#[ignore = "needs Postgres: see tests/test.env"]
+async fn public_pages_work_while_redis_is_down(db: PgPool) {
+    let closed_port = redis::Client::open("redis://127.0.0.1:1").unwrap();
+    let app = router(state(db.clone()).with_redis(closed_port));
+    add_post(&db, "no-redis", "served-from-postgres").await;
+
+    let (status, body) = get(&app, "/").await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(body.contains("/posts/no-redis"));
+
+    let (status, body) = get(&app, "/posts/no-redis").await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(body.contains("served-from-postgres"));
+}
+
+/// Sends `request` (from a test client IP), returning the response.
+async fn send(app: &Router, request: axum::http::request::Builder) -> Response<Body> {
+    let request = request
+        .header("cf-connecting-ip", "192.0.2.1")
+        .body(Body::empty())
+        .unwrap();
+    app.clone().oneshot(request).await.unwrap()
+}
+
+fn header_of<'a>(response: &'a Response<Body>, name: &str) -> &'a str {
+    response.headers()[name].to_str().unwrap()
+}
+
+/// Creates an admin user with `role` and a session for them, without a
+/// passkey ceremony. Returns the user's id and the `Cookie` header value.
+async fn signed_in(state: &AppState, db: &PgPool, role: &str) -> (Uuid, String) {
+    let id = Uuid::new_v4();
+    sqlx::query("INSERT INTO admin_user (id, display_name, role) VALUES ($1, 'Tester', $2)")
+        .bind(id)
+        .bind(role)
+        .execute(db)
+        .await
+        .unwrap();
+    let user = database::admin::get_user(db, id).await.unwrap().unwrap();
+    let set_cookie = session::start(state, &user).await.unwrap();
+    let cookie = set_cookie.to_str().unwrap().split(';').next().unwrap();
+    (id, cookie.to_owned())
+}
+
+/// Without a session, page loads are sent to the login page (keeping where
+/// they were going) and htmx or form requests get 401 with `HX-Redirect`.
+#[sqlx::test(migrations = "./migrations")]
+#[ignore = "needs Postgres and Redis: see tests/test.env"]
+async fn signed_out_admin_requests_are_sent_to_login(db: PgPool) {
+    let app = router(state(db));
+
+    let response = send(&app, Request::get("/admin/users?tab=1")).await;
+    assert_eq!(response.status(), StatusCode::SEE_OTHER);
+    assert_eq!(
+        header_of(&response, "location"),
+        "/admin/login?next=%2Fadmin%2Fusers%3Ftab%3D1"
+    );
+
+    let htmx = Request::get("/admin").header("hx-request", "true");
+    let response = send(&app, htmx).await;
+    assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+    assert_eq!(header_of(&response, "hx-redirect"), "/admin/login");
+
+    let form = Request::post("/admin/logout").header("sec-fetch-site", "same-origin");
+    let response = send(&app, form).await;
+    assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+
+    let stale = Request::get("/admin").header(header::COOKIE, format!("{}=x", session::COOKIE));
+    assert_eq!(send(&app, stale).await.status(), StatusCode::SEE_OTHER);
+
+    let (status, _) = get(&app, "/admin/login").await;
+    assert_eq!(status, StatusCode::OK);
+}
+
+/// Editors reach the shared pages but not the owner-only ones, and a
+/// disabled user's session stops working on their next request.
+#[sqlx::test(migrations = "./migrations")]
+#[ignore = "needs Postgres and Redis: see tests/test.env"]
+async fn admin_access_follows_role_and_disabling(db: PgPool) {
+    let state = state(db.clone());
+    let app = router(state.clone());
+    let (editor, cookie) = signed_in(&state, &db, "editor").await;
+    let as_editor = |request: axum::http::request::Builder| request.header(header::COOKIE, &cookie);
+
+    assert_eq!(
+        send(&app, as_editor(Request::get("/admin"))).await.status(),
+        StatusCode::OK
+    );
+    let users = send(&app, as_editor(Request::get("/admin/users"))).await;
+    assert_eq!(users.status(), StatusCode::FORBIDDEN);
+    let purge =
+        as_editor(Request::post("/admin/cache/purge")).header("sec-fetch-site", "same-origin");
+    assert_eq!(send(&app, purge).await.status(), StatusCode::FORBIDDEN);
+
+    let (_, owner) = signed_in(&state, &db, "owner").await;
+    let users = Request::get("/admin/users").header(header::COOKIE, &owner);
+    assert_eq!(send(&app, users).await.status(), StatusCode::OK);
+
+    database::admin::set_disabled(&db, editor, true)
+        .await
+        .unwrap();
+    let response = send(&app, as_editor(Request::get("/admin"))).await;
+    assert_eq!(response.status(), StatusCode::SEE_OTHER);
+    assert!(header_of(&response, "location").starts_with("/admin/login"));
+}
+
+/// State-changing admin requests must be same-origin, even with a valid session.
+#[sqlx::test(migrations = "./migrations")]
+#[ignore = "needs Postgres and Redis: see tests/test.env"]
+async fn cross_site_admin_posts_are_refused(db: PgPool) {
+    let state = state(db.clone());
+    let app = router(state.clone());
+    let (_, cookie) = signed_in(&state, &db, "owner").await;
+    let logout = || Request::post("/admin/logout").header(header::COOKIE, &cookie);
+
+    for (name, value) in [
+        ("sec-fetch-site", "cross-site"),
+        ("sec-fetch-site", "same-site"),
+        ("origin", "https://evil.example"),
+    ] {
+        let response = send(&app, logout().header(name, value)).await;
+        assert_eq!(response.status(), StatusCode::FORBIDDEN, "{name}: {value}");
+    }
+    let login = Request::post("/admin/login/start").header("sec-fetch-site", "cross-site");
+    assert_eq!(send(&app, login).await.status(), StatusCode::FORBIDDEN);
+
+    // `DOMAIN=localhost` in tests/test.env, so the origin is `https://localhost`.
+    let response = send(&app, logout().header("origin", "https://localhost")).await;
+    assert_eq!(response.status(), StatusCode::SEE_OTHER);
+    assert_eq!(header_of(&response, "location"), "/admin/login");
+    assert!(header_of(&response, "set-cookie").contains("Max-Age=0"));
+}
+
+/// An invite opens its page until an owner revokes it.
+#[sqlx::test(migrations = "./migrations")]
+#[ignore = "needs Postgres and Redis: see tests/test.env"]
+async fn revoked_invites_stop_working(db: PgPool) {
+    let state = state(db.clone());
+    let app = router(state.clone());
+    let (_, owner) = signed_in(&state, &db, "owner").await;
+    let token = invite::create(&state, Role::Editor).await.unwrap();
+    let page = format!("/admin/invite/{token}");
+
+    let (status, body) = get(&app, &page).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(body.contains("editor"));
+
+    let revoke = Request::post(format!("/admin/users/invites/{token}/revoke"))
+        .header(header::COOKIE, &owner)
+        .header("sec-fetch-site", "same-origin");
+    assert_eq!(send(&app, revoke).await.status(), StatusCode::SEE_OTHER);
+    assert_eq!(get(&app, &page).await.0, StatusCode::NOT_FOUND);
+}
+
+/// A same-origin `POST path` from `cookie`'s user with `body` of `content_type`.
+fn post_as(path: &str, cookie: &str, content_type: &str, body: String) -> Request<Body> {
+    Request::post(path)
+        .header("cf-connecting-ip", "192.0.2.1")
+        .header("sec-fetch-site", "same-origin")
+        .header(header::COOKIE, cookie)
+        .header(header::CONTENT_TYPE, content_type)
+        .body(Body::from(body))
+        .unwrap()
+}
+
+/// A form `POST` from `cookie`'s user with the url-encoded `fields`.
+fn form_as(path: &str, cookie: &str, fields: &[(&str, &str)]) -> Request<Body> {
+    let body = fields
+        .iter()
+        .map(|(k, v)| format!("{k}={}", urlencoding::encode(v)))
+        .collect::<Vec<_>>()
+        .join("&");
+    post_as(path, cookie, "application/x-www-form-urlencoded", body)
+}
+
+async fn body_text(response: Response<Body>) -> String {
+    let body = to_bytes(response.into_body(), usize::MAX).await.unwrap();
+    String::from_utf8(body.to_vec()).unwrap()
+}
+
+/// Editors use posts and assets; links, projects, experience and deleting
+/// assets are the owner's.
+#[sqlx::test(migrations = "./migrations")]
+#[ignore = "needs Postgres and Redis: see tests/test.env"]
+async fn editors_reach_posts_and_assets_but_not_owner_pages(db: PgPool) {
+    let state = state(db.clone());
+    let app = router(state.clone());
+    let (_, editor) = signed_in(&state, &db, "editor").await;
+    let (_, owner) = signed_in(&state, &db, "owner").await;
+    let get_as = |path: &str, cookie: &str| Request::get(path).header(header::COOKIE, cookie);
+
+    // The test bucket is unreachable: the assets page still renders, saying so.
+    for path in ["/admin/posts", "/admin/posts/new", "/admin/assets"] {
+        let response = send(&app, get_as(path, &editor)).await;
+        assert_eq!(response.status(), StatusCode::OK, "{path}");
+    }
+    for path in [
+        "/admin/links",
+        "/admin/links/docs",
+        "/admin/assets/delete?key=a.png",
+        "/admin/projects",
+        "/admin/projects/new",
+        "/admin/experience",
+        "/admin/experience/new",
+    ] {
+        let response = send(&app, get_as(path, &editor)).await;
+        assert_eq!(response.status(), StatusCode::FORBIDDEN, "{path}");
+    }
+    let refused = [
+        form_as("/admin/assets/delete", &editor, &[("key", "a.png")]),
+        form_as("/admin/links", &editor, &[("key", "docs")]),
+        form_as("/admin/projects", &editor, &[("title", "x")]),
+        form_as("/admin/experience/1/delete", &editor, &[]),
+    ];
+    for request in refused {
+        let response = app.clone().oneshot(request).await.unwrap();
+        assert_eq!(response.status(), StatusCode::FORBIDDEN);
+    }
+
+    for path in ["/admin/links", "/admin/projects", "/admin/experience/new"] {
+        let response = send(&app, get_as(path, &owner)).await;
+        assert_eq!(response.status(), StatusCode::OK, "{path}");
+    }
+}
+
+/// A changed link target is what the very next visit is redirected to.
+#[sqlx::test(migrations = "./migrations")]
+#[ignore = "needs Postgres and Redis: see tests/test.env"]
+async fn link_target_edits_apply_at_once(db: PgPool) {
+    let state = state(db.clone());
+    let app = router(state.clone());
+    let (_, owner) = signed_in(&state, &db, "owner").await;
+    let call = |request| app.clone().oneshot(request);
+
+    let fields = [
+        ("key", "docs"),
+        ("long_url", "https://example.com/old"),
+        ("description", "Docs"),
+    ];
+    let created = call(form_as("/admin/links", &owner, &fields))
+        .await
+        .unwrap();
+    assert_eq!(created.status(), StatusCode::SEE_OTHER);
+    let taken = call(form_as("/admin/links", &owner, &fields))
+        .await
+        .unwrap();
+    assert_eq!(taken.status(), StatusCode::CONFLICT);
+    assert!(body_text(taken).await.contains("key is already in use"));
+
+    let visit = send(&app, Request::get("/docs")).await;
+    assert_eq!(visit.status(), StatusCode::TEMPORARY_REDIRECT);
+    assert_eq!(header_of(&visit, "location"), "https://example.com/old");
+
+    let bad = call(form_as(
+        "/admin/links/docs",
+        &owner,
+        &[("long_url", "not a url")],
+    ));
+    assert_eq!(
+        bad.await.unwrap().status(),
+        StatusCode::UNPROCESSABLE_ENTITY
+    );
+    let new_target = [("long_url", "https://example.com/new")];
+    let saved = call(form_as("/admin/links/docs", &owner, &new_target))
+        .await
+        .unwrap();
+    assert_eq!(
+        header_of(&saved, "location"),
+        "/admin/links/docs?saved=true"
+    );
+
+    let visit = send(&app, Request::get("/docs")).await;
+    assert_eq!(header_of(&visit, "location"), "https://example.com/new");
+    assert_eq!(header_of(&visit, "cache-control"), "no-store");
+}
+
+/// The editor's preview is the public renderer's output, sanitizer included.
+#[sqlx::test(migrations = "./migrations")]
+#[ignore = "needs Postgres and Redis: see tests/test.env"]
+async fn post_preview_matches_the_public_renderer(db: PgPool) {
+    let state = state(db.clone());
+    let app = router(state.clone());
+    let (_, editor) = signed_in(&state, &db, "editor").await;
+
+    let content = "# Hello\n\n<script>alert(1)</script>\n\n<img src=x onerror=alert(1)>\n\n[x](javascript:alert(1))";
+    let request = form_as("/admin/posts/preview", &editor, &[("content", content)]);
+    let response = app.clone().oneshot(request).await.unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    let html = body_text(response).await;
+    assert_eq!(html, cmark(content).unwrap().html);
+    assert!(html.contains("<h1>Hello</h1>"), "{html}");
+    for needle in ["<script", "onerror", "javascript:"] {
+        assert!(!html.contains(needle), "{needle} survived: {html}");
+    }
+}
+
+/// A draft is only visible through the admin preview (never indexed or
+/// stored) until it is published, which also refreshes the cached pages.
+#[sqlx::test(migrations = "./migrations")]
+#[ignore = "needs Postgres and Redis: see tests/test.env"]
+async fn drafts_stay_private_until_published(db: PgPool) {
+    let _generation = CACHE_GENERATION.lock().await;
+    let state = state(db.clone());
+    let app = router(state.clone());
+    cache::invalidate(&state).await;
+    let (_, editor) = signed_in(&state, &db, "editor").await;
+
+    let summary = "A summary that is long enough to pass the fifty character rule.";
+    let mut fields = vec![
+        ("title", "Draft post"),
+        ("seo_title", "Draft post, in full"),
+        ("slug", "Draft-Post"),
+        ("summary", summary),
+        ("photo_url", ""),
+        ("tags", "rust"),
+        ("content", "secret-draft-body"),
+        ("date", "2026-01-02T03:04"),
+        ("action", "draft"),
+    ];
+    let created = app
+        .clone()
+        .oneshot(form_as("/admin/posts", &editor, &fields))
+        .await
+        .unwrap();
+    assert_eq!(created.status(), StatusCode::SEE_OTHER);
+    let location = header_of(&created, "location").to_owned();
+    let id = location
+        .strip_prefix("/admin/posts/")
+        .and_then(|rest| rest.strip_suffix("?saved=draft"))
+        .expect("redirect to the editor");
+
+    // Cached before the draft is published: publishing must refresh it.
+    let (_, home) = get(&app, "/").await;
+    assert!(!home.contains("/posts/draft-post"));
+    assert_eq!(
+        get(&app, "/posts/draft-post").await.0,
+        StatusCode::NOT_FOUND
+    );
+    let (_, sitemap) = get(&app, "/sitemap.xml").await;
+    assert!(!sitemap.contains("draft-post"));
+
+    let cookie = |r: axum::http::request::Builder| r.header(header::COOKIE, &editor);
+    let preview = send(
+        &app,
+        cookie(Request::get(format!("/admin/posts/{id}/preview"))),
+    )
+    .await;
+    assert_eq!(preview.status(), StatusCode::OK);
+    assert_eq!(header_of(&preview, "x-robots-tag"), "noindex, nofollow");
+    assert_eq!(header_of(&preview, "cache-control"), "no-store");
+    let page = body_text(preview).await;
+    assert!(page.contains("secret-draft-body"));
+    assert!(page.contains(r#"<meta name="robots" content="noindex, nofollow">"#));
+
+    *fields.last_mut().unwrap() = ("action", "publish");
+    let published = app
+        .clone()
+        .oneshot(form_as(&format!("/admin/posts/{id}"), &editor, &fields))
+        .await
+        .unwrap();
+    assert_eq!(published.status(), StatusCode::SEE_OTHER);
+    let (status, page) = get(&app, "/posts/draft-post").await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(page.contains(r#"<meta name="robots" content="index, follow">"#));
+    assert!(get(&app, "/").await.1.contains("/posts/draft-post"));
+}
+
+/// The uploader gets a presigned PUT URL that signs the overwrite guard, type
+/// and size (presigning is local: nothing reaches the bucket).
+#[sqlx::test(migrations = "./migrations")]
+#[ignore = "needs Postgres and Redis: see tests/test.env"]
+async fn presign_signs_the_overwrite_guard_type_and_size(db: PgPool) {
+    let state = state(db.clone());
+    let app = router(state.clone());
+    let (_, editor) = signed_in(&state, &db, "editor").await;
+    let presign = |body: serde_json::Value| {
+        let request = post_as(
+            "/admin/assets/presign",
+            &editor,
+            "application/json",
+            body.to_string(),
+        );
+        app.clone().oneshot(request)
+    };
+
+    let body = serde_json::json!({
+        "path": "posts/cover.png",
+        "content_type": "image/png",
+        "content_length": 1234,
+    });
+    let response = presign(body).await.unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    let json: serde_json::Value = serde_json::from_str(&body_text(response).await).unwrap();
+    assert_eq!(
+        json["public_url"],
+        "https://blob.vinuka.dev/posts/cover.png"
+    );
+    let url = json["url"].as_str().unwrap();
+    assert!(url.contains("/posts/cover.png?"), "{url}");
+    assert!(
+        url.contains("X-Amz-SignedHeaders=content-length%3Bcontent-type%3Bhost%3Bif-none-match"),
+        "{url}"
+    );
+
+    let bad_path = presign(serde_json::json!({ "path": "../secret" }))
+        .await
+        .unwrap();
+    assert_eq!(bad_path.status(), StatusCode::UNPROCESSABLE_ENTITY);
+    // Cloudinary is not configured in tests/test.env.
+    let cdn = presign(serde_json::json!({ "path": "a.png", "cdn": true }))
+        .await
+        .unwrap();
+    assert_eq!(cdn.status(), StatusCode::SERVICE_UNAVAILABLE);
+}
+
+/// Project and experience writes in `/admin` show on the about page at once:
+/// each write invalidates the cached lists.
+#[sqlx::test(migrations = "./migrations")]
+#[ignore = "needs Postgres and Redis: see tests/test.env"]
+async fn about_page_follows_project_and_experience_edits(db: PgPool) {
+    let _generation = CACHE_GENERATION.lock().await;
+    let state = state(db.clone());
+    let app = router(state.clone());
+    cache::invalidate(&state).await;
+    let (_, owner) = signed_in(&state, &db, "owner").await;
+    let submit =
+        |path: &str, fields: &[(&str, &str)]| app.clone().oneshot(form_as(path, &owner, fields));
+
+    // Cached before the first write.
+    assert!(!get(&app, "/about").await.1.contains("First project"));
+
+    let mut project = vec![
+        ("title", "First project"),
+        ("url", "https://example.com/first"),
+        ("date", "2025"),
+        ("tags", "Rust, Axum"),
+        ("description", "Built <em>it</em>"),
+    ];
+    let created = submit("/admin/projects", &project).await.unwrap();
+    assert_eq!(created.status(), StatusCode::SEE_OTHER);
+    let editor = header_of(&created, "location").to_owned();
+    let id = editor
+        .strip_prefix("/admin/projects/")
+        .and_then(|rest| rest.strip_suffix("?saved=true"))
+        .expect("redirect to the editor");
+    let (_, about) = get(&app, "/about").await;
+    assert!(about.contains("First project") && about.contains("Built <em>it</em>"));
+
+    project[0] = ("title", "Renamed project");
+    let saved = submit(&format!("/admin/projects/{id}"), &project)
+        .await
+        .unwrap();
+    assert_eq!(saved.status(), StatusCode::SEE_OTHER);
+    let (_, about) = get(&app, "/about").await;
+    assert!(about.contains("Renamed project") && !about.contains("First project"));
+
+    // An invalid link is explained on the form and saves nothing.
+    project[1] = ("url", "not a url");
+    let refused = submit(&format!("/admin/projects/{id}"), &project)
+        .await
+        .unwrap();
+    assert_eq!(refused.status(), StatusCode::UNPROCESSABLE_ENTITY);
+    assert!(body_text(refused).await.contains("url must be a valid URL"));
+
+    let entry = [
+        ("title", "Staff Engineer"),
+        ("company", "Example Corp"),
+        ("date", "2024 - Present"),
+        ("tags", "Distributed Systems"),
+        ("description", "Kept things running"),
+    ];
+    let created = submit("/admin/experience", &entry).await.unwrap();
+    assert_eq!(created.status(), StatusCode::SEE_OTHER);
+    let (_, about) = get(&app, "/about").await;
+    assert!(about.contains("Staff Engineer") && about.contains("Distributed Systems"));
+
+    let deleted = submit(&format!("/admin/projects/{id}/delete"), &[])
+        .await
+        .unwrap();
+    assert_eq!(deleted.status(), StatusCode::SEE_OTHER);
+    assert!(!get(&app, "/about").await.1.contains("Renamed project"));
+}
+
+/// The old admin pages permanently redirect to `/admin`. The old post editor
+/// URL goes to a search, so it never reveals whether a slug exists.
+#[sqlx::test(migrations = "./migrations")]
+#[ignore = "needs Postgres and Redis: see tests/test.env"]
+async fn retired_admin_pages_redirect_to_admin(db: PgPool) {
+    let app = router(state(db));
+    for (from, to) in [
+        ("/posts/add", "/admin/posts/new"),
+        ("/posts/del", "/admin/posts"),
+        ("/posts/My-Draft/edit", "/admin/posts?q=My-Draft"),
+        ("/upload", "/admin/assets"),
+        ("/upload/storage", "/admin/assets"),
+        ("/upload/cdn", "/admin/assets"),
+        ("/upload/list", "/admin/assets"),
+        ("/upload/delete", "/admin/assets"),
+        ("/short", "/admin/links"),
+        ("/short/add", "/admin/links"),
+        ("/short/del", "/admin/links"),
+        ("/short/list", "/admin/links"),
+    ] {
+        let response = send(&app, Request::get(from)).await;
+        assert_eq!(response.status(), StatusCode::PERMANENT_REDIRECT, "{from}");
+        assert_eq!(header_of(&response, "location"), to, "{from}");
+    }
+}
+
+/// The old admin forms' htmx endpoints are gone; the public fragments stay.
+#[sqlx::test(migrations = "./migrations")]
+#[ignore = "needs Postgres and Redis: see tests/test.env"]
+async fn retired_admin_form_endpoints_are_gone(db: PgPool) {
+    let app = router(state(db));
+    for path in [
+        "/api/components/posts/add",
+        "/api/components/posts/edit",
+        "/api/components/posts/del",
+        "/api/components/short/add",
+        "/api/components/short/del",
+        "/api/components/short/verify",
+        "/api/components/upload/del",
+    ] {
+        let status = send(&app, Request::post(path)).await.status();
+        assert!(
+            matches!(
+                status,
+                StatusCode::NOT_FOUND | StatusCode::METHOD_NOT_ALLOWED
+            ),
+            "{path}: {status}"
+        );
+    }
+    let load_more = send(
+        &app,
+        Request::post("/api/components/posts/home/load-more")
+            .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded"),
+    )
+    .await;
+    assert_ne!(load_more.status(), StatusCode::NOT_FOUND);
+}
+
+/// A JSON `POST` to the token API, with the API token when `token` is set.
+fn api_request(path: &str, token: bool, body: serde_json::Value) -> Request<Body> {
+    let mut request = Request::post(path)
+        .header("cf-connecting-ip", "192.0.2.1")
+        .header(header::CONTENT_TYPE, "application/json");
+    if token {
+        request = request.header(header::AUTHORIZATION, format!("Bearer {}", &*ENV.api_token));
+    }
+    request.body(Body::from(body.to_string())).unwrap()
+}
+
+/// The script API needs the bearer token, nothing else; the `password` and
+/// `cf-turnstile-response` fields older scripts send are accepted and ignored.
+#[sqlx::test(migrations = "./migrations")]
+#[ignore = "needs Postgres and Redis: see tests/test.env"]
+async fn api_needs_only_the_bearer_token(db: PgPool) {
+    let app = router(state(db));
+    let call = |path: &str, token: bool, body: serde_json::Value| {
+        app.clone().oneshot(api_request(path, token, body))
+    };
+    let legacy = |mut body: serde_json::Value| {
+        body["password"] = "anything".into();
+        body["cf-turnstile-response"] = "anything".into();
+        body
+    };
+    let short = serde_json::json!({
+        "long_url": "https://example.com/docs",
+        "key": "docs",
+        "description": "Docs",
+    });
+    let upload = serde_json::json!({ "path": "posts/cover.png" });
+    let cdn = serde_json::json!({ "path": "a.png", "url": "https://example.com/a.png" });
+    let social = serde_json::json!({ "url": "https://www.youtube.com/watch?v=x" });
+
+    for (path, body) in [
+        ("/api/short/add", &short),
+        ("/api/upload/storage", &upload),
+        ("/api/upload/cdn", &cdn),
+        ("/api/metadata/social", &social),
+    ] {
+        let response = call(path, false, legacy(body.clone())).await.unwrap();
+        assert_eq!(response.status(), StatusCode::UNAUTHORIZED, "{path}");
+    }
+    let wrong_token = Request::post("/api/short/add")
+        .header("cf-connecting-ip", "192.0.2.1")
+        .header(header::CONTENT_TYPE, "application/json")
+        .header(header::AUTHORIZATION, "Bearer wrong")
+        .body(Body::from(short.to_string()))
+        .unwrap();
+    let response = app.clone().oneshot(wrong_token).await.unwrap();
+    assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+
+    let response = call("/api/short/add", true, legacy(short)).await.unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    let json: serde_json::Value = serde_json::from_str(&body_text(response).await).unwrap();
+    assert_eq!(json["status"], "success");
+
+    for body in [legacy(upload.clone()), upload] {
+        let response = call("/api/upload/storage", true, body).await.unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let json: serde_json::Value = serde_json::from_str(&body_text(response).await).unwrap();
+        assert!(json["url"].as_str().unwrap().contains("/posts/cover.png?"));
+    }
+
+    // Cloudinary and Gemini are not configured in tests/test.env.
+    let response = call("/api/upload/cdn", true, legacy(cdn)).await.unwrap();
+    assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
+    let response = call("/api/metadata/social", true, social).await.unwrap();
+    assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
+}

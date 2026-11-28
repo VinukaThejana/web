@@ -1,62 +1,48 @@
 use crate::{
     config::{ENV, state::AppState},
     error::{AppError, JsonError},
+    handler::auth::{BearerToken, has_api_token},
     model::metadata::GetSocialMetadata,
     util::{
         llm,
         metadata::{
-            handle_fb, handle_generic, handle_ig, handle_maps, handle_substack, handle_tiktok,
-            handle_yt,
+            Platform, handle_fb, handle_ig, handle_maps, handle_substack, handle_tiktok, handle_yt,
+            parse_link,
         },
     },
 };
-use anyhow::Context;
 use axum::{Json, extract::State, response::IntoResponse};
-use axum_extra::{
-    TypedHeader,
-    headers::{Authorization, authorization::Bearer},
-};
 use serde_json::json;
 use validator::Validate;
 
+/// `POST /api/metadata/social`: scrapes title, thumbnail and metadata for a
+/// link to a supported platform, then has Gemini write a short description.
+/// Links to other sites are refused (400); without `GEMINI_API_KEY` it answers 503.
 pub async fn run(
-    authorization: Option<TypedHeader<Authorization<Bearer>>>,
+    authorization: BearerToken,
     State(state): State<AppState>,
     Json(payload): Json<GetSocialMetadata>,
 ) -> Result<impl IntoResponse, JsonError> {
-    if !matches!(
-        authorization,
-        Some(TypedHeader(auth)) if auth.token() == &*ENV.turnstile_site_secret
-    ) {
+    if !has_api_token(&authorization) {
         return Err(AppError::unauthorized("password is incorrect").into());
     }
+    // Checked up front so an unconfigured Gemini does not cost the scrape first.
+    if ENV.gemini_api_key.is_none() {
+        return Err(AppError::unavailable("gemini is not configured").into());
+    }
     payload.validate()?;
-    let url = payload.url.trim();
+    let (url, platform) = parse_link(payload.url.trim())?;
+    let url = url.as_str();
 
     let client = state.http_no_redirect();
 
-    let data = if url.contains("tiktok.com") || url.contains("vt.tiktok.com") {
-        handle_tiktok(&client, url).await?
-    } else if url.contains("youtube.com") || url.contains("youtu.be") {
-        handle_yt(&client, url).await?
-    } else if url.contains("maps.google")
-        || url.contains("apple.com/maps")
-        || url.contains("maps.apple")
-        || url.contains("goo.gl/maps")
-        || url.contains("maps.app.goo.gl")
-        || url.contains("maps.google.com")
-        || url.contains("google.com/maps")
-        || url.contains("googleusercontent.com")
-    {
-        handle_maps(&client, url).await?
-    } else if url.contains("instagram.com") {
-        handle_ig(&client, url).await?
-    } else if url.contains("substack.com") {
-        handle_substack(&client, url).await?
-    } else if url.contains("facebook.com") || url.contains("fb.watch") {
-        handle_fb(&client, url).await?
-    } else {
-        handle_generic(&client, url).await?
+    let data = match platform {
+        Platform::TikTok => handle_tiktok(client, url).await?,
+        Platform::YouTube => handle_yt(client, url).await?,
+        Platform::Maps => handle_maps(client, url).await?,
+        Platform::Instagram => handle_ig(client, url).await?,
+        Platform::Substack => handle_substack(client, url).await?,
+        Platform::Facebook => handle_fb(client, url).await?,
     };
 
     let description = llm::gemini(state.http(), format!(
@@ -85,7 +71,7 @@ pub async fn run(
         url,
         data.title.as_deref().unwrap_or("Unknown"),
         data.metadata
-    ), None).await.context("LLM generation failed")?;
+    ), None).await?;
 
     Ok(Json(json!({
         "title": data.title,

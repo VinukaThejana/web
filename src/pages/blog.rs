@@ -1,20 +1,17 @@
 use crate::{
-    cache::{
-        self,
-        post::{gck_for_page, gct_for_page},
-    },
+    cache,
     config::state::AppState,
-    database::{self, post::Order},
+    database,
     error::{AppError, HtmlError},
-    model::post::{Post, ToPosts},
-    util::{Cache, POST_LIMIT, from_cache, html, to_cache},
+    model::post::Post,
+    util::html,
 };
 use askama::Template;
 use axum::{
-    extract::{Path, State},
-    response::IntoResponse,
+    extract::{Path, State, rejection::PathRejection},
+    response::{IntoResponse, Redirect},
 };
-use redis::RedisResult;
+use std::num::{NonZeroU32, NonZeroU64};
 
 #[derive(Debug, Default, Template)]
 #[template(path = "blog-static.html")]
@@ -24,67 +21,83 @@ pub struct Tmpl {
     pub posts: Vec<Post>,
 }
 
+/// `GET /blog/{page}`, newest posts first. A page that is not a positive
+/// integer, is past the last page, or is empty is a 404; none is cached.
 pub async fn paginated(
     State(state): State<AppState>,
-    Path(page): Path<u64>,
+    page: Result<Path<NonZeroU32>, PathRejection>,
 ) -> Result<impl IntoResponse, HtmlError> {
-    let tp = cache::post::gtp(state.clone(), false).await?;
-    let tp = (tp as f64 / POST_LIMIT as f64).ceil() as u64;
-    let mut blog = Tmpl {
-        page,
-        total_pages: tp,
-        ..Default::default()
+    let Ok(Path(page)) = page else {
+        return Err(AppError::not_found("blog page is not a positive integer").into());
     };
-    let ck = gck_for_page(page);
-    let ct = gct_for_page();
+    let page = NonZeroU64::from(page);
 
-    let mut conn = state.redis().await?;
+    let total_pages = cache::post::total_pages(&state).await?;
+    let not_found = || AppError::not_found(format!("No posts found for page {}", page));
+    if page.get() > total_pages {
+        return Err(not_found().into());
+    }
 
-    let payload: Option<String> = redis::cmd("GET")
-        .arg(&ck)
-        .query_async(&mut conn)
-        .await
-        .map_err(|e| AppError::Other(e.into()))?;
-    if let Some(payload) = payload {
-        Cache::HIT.log(&ck);
-        blog.posts = from_cache(&payload);
-        if blog.posts.is_empty() {
-            Err(AppError::not_found(format!(
-                "No posts found for page {}",
-                page
-            )))?;
+    let posts: Vec<Post> = cache::fetch(&state, &cache::post::page(page.get()), || async {
+        let rows = database::post::get_by_page(state.db().await?, page, false).await?;
+        if rows.posts.is_empty() {
+            return Err(not_found());
         }
-        return html::render(blog);
+        Ok(rows.posts.into_iter().map(Post::from).collect())
+    })
+    .await?;
+
+    html::render(Tmpl {
+        page: page.get(),
+        total_pages,
+        posts,
+    })
+}
+
+/// `GET /blog` and `/blog/`: permanently redirect to the first page.
+pub async fn first_page() -> Redirect {
+    Redirect::permanent("/blog/1")
+}
+
+#[cfg(test)]
+mod tests {
+    use askama::Template;
+
+    #[derive(Template)]
+    #[template(path = "components/pagination.html")]
+    struct Pagination {
+        path: &'static str,
+        page: u64,
+        total_pages: u64,
     }
 
-    Cache::MISS.log(&ck);
+    /// Every link in the pagination bar, for each page of a blog with more
+    /// than 7 pages (the truncated layout), is `/blog/{n}` with `n` in range.
+    #[test]
+    fn truncated_pagination_links_are_valid() {
+        let total_pages = 10;
+        for page in 1..=total_pages {
+            let html = Pagination {
+                path: "/blog",
+                page,
+                total_pages,
+            }
+            .render()
+            .unwrap();
 
-    let posts = database::post::get_by_page(state.db().await, page, Order::Asc, false)
-        .await
-        .map_err(AppError::from_database_error)?
-        .to_posts();
-    let payload = to_cache(&posts);
-    let result: RedisResult<()> = redis::cmd("SET")
-        .arg(&ck)
-        .arg(payload)
-        .arg("EX")
-        .arg(ct)
-        .query_async(&mut conn)
-        .await;
-    if let Err(e) = result {
-        log::error!("{:?}", e);
-        Cache::FAILED.log(&ck);
-    } else {
-        Cache::SET.log(&ck);
+            let hrefs: Vec<&str> = html
+                .split("href=\"")
+                .skip(1)
+                .map(|rest| &rest[..rest.find('"').unwrap()])
+                .collect();
+            assert!(!hrefs.is_empty());
+            for href in hrefs {
+                let n: u64 = href
+                    .strip_prefix("/blog/")
+                    .and_then(|n| n.parse().ok())
+                    .unwrap_or_else(|| panic!("page {page}: bad link {href}"));
+                assert!((1..=total_pages).contains(&n), "page {page}: {href}");
+            }
+        }
     }
-
-    if posts.is_empty() {
-        Err(AppError::not_found(format!(
-            "No posts found for page {}",
-            page
-        )))?;
-    }
-
-    blog.posts = posts;
-    html::render(blog)
 }

@@ -1,0 +1,72 @@
+{#- The experience editor (`pages::admin::experience`). #}
+{% extends "admin/layout.html" %}
+{% import "admin/macros.html" as ui %}
+
+{% block title %}{% if id.is_some() %}Edit experience{% else %}New experience{% endif %}{% endblock %}
+
+
+{% block band %}
+<div>
+  {% call ui::back("/admin/experience", "Experience") %}
+  <h1 class="adm-h1">{% if id.is_some() %}Edit experience{% else %}New experience{% endif %}</h1>
+  <p class="adm-band-sub">Shown on <a href="/about" class="adm-link">the about page</a> as soon as you save.</p>
+</div>
+{% endblock %}
+
+{% block content %}
+
+{% call ui::notice(notice) %}
+{% call ui::alert(error) %}
+
+<div class="adm-split">
+<form method="post" action="/admin/experience{% if let Some(id) = id %}/{{ id }}{% endif %}" class="space-y-6">
+  <div class="grid gap-5 md:grid-cols-2">
+    <div>
+      <label for="title" class="adm-label">Role</label>
+      <input id="title" name="title" type="text" required maxlength="255" value="{{ form.title }}" placeholder="Software Engineer" class="adm-field">
+    </div>
+    <div>
+      <label for="company" class="adm-label">Company</label>
+      <input id="company" name="company" type="text" required maxlength="255" value="{{ form.company }}" class="adm-field">
+    </div>
+    <div>
+      <label for="date" class="adm-label">Dates</label>
+      <input id="date" name="date" type="text" required maxlength="255" value="{{ form.date }}" placeholder="Jan 2024 – Present" aria-describedby="date-hint" class="adm-field">
+      <p id="date-hint" class="adm-hint">Shown as written.</p>
+    </div>
+    <div>
+      <label for="tags" class="adm-label">Tags</label>
+      <input id="tags" name="tags" type="text" required maxlength="255" value="{{ form.tags }}" placeholder="Rust, Distributed Systems" aria-describedby="tags-hint" class="adm-field adm-mono">
+      <p id="tags-hint" class="adm-hint">Comma-separated; tags may contain spaces.</p>
+    </div>
+    <div class="md:col-span-2">
+      <label for="description" class="adm-label">Description (HTML)</label>
+      <textarea id="description" name="description" rows="6" required maxlength="5000" aria-describedby="description-hint" class="adm-field adm-mono">{{ form.description }}</textarea>
+      <p id="description-hint" class="adm-hint">Shown on the about page as written, so inline HTML such as links works.</p>
+    </div>
+  </div>
+
+  <div class="flex flex-wrap items-center gap-3 border-t-2 border-[var(--edge)] pt-6">
+    <button type="submit" class="adm-btn adm-btn-primary adm-btn-lg">
+      {% if id.is_some() %}Save{% else %}Create entry{% endif %}
+    </button>
+    {% if let Some(id) = id %}
+    <a href="/about" target="_blank" rel="noopener"
+      class="adm-link text-sm">View on the about page</a>
+    <a href="/admin/experience/{{ id }}/delete"
+      class="adm-btn adm-btn-danger ml-auto">Delete</a>
+    {% endif %}
+  </div>
+</form>
+  <aside class="adm-board adm-record" aria-label="Where it shows">
+    <div class="adm-record-in">
+      <dl>
+        <div><dt>Shows on</dt><dd><a href="/about" target="_blank" rel="noopener">The about page</a>, under <strong>Experience</strong></dd></div>
+        <div><dt>Order</dt><dd>Newest first, as on the about page</dd></div>
+        <div><dt>Record</dt><dd>{% if let Some(id) = id %}<strong class="adm-num">#{{ id }}</strong> · changes show as soon as you save{% else %}<strong>New</strong> · appears once you create it{% endif %}</dd></div>
+        <div><dt>Description</dt><dd>HTML, shown as written: links and inline tags work</dd></div>
+      </dl>
+    </div>
+  </aside>
+</div>
+{% endblock %}

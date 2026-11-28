@@ -1,8 +1,6 @@
+use crate::{error::HtmlError, util::html};
 use askama::Template;
-use axum::{
-    extract::Query,
-    response::{Html, IntoResponse},
-};
+use axum::{extract::Query, response::Html};
 use serde::Deserialize;
 
 #[derive(Debug, Deserialize)]
@@ -23,6 +21,6 @@ impl Tmpl {
     }
 }
 
-pub async fn render(Query(query): Query<DeleteQuery>) -> impl IntoResponse {
-    Html(Tmpl::new(query.key).render().unwrap())
+pub async fn render(Query(query): Query<DeleteQuery>) -> Result<Html<String>, HtmlError> {
+    html::render(Tmpl::new(query.key))
 }

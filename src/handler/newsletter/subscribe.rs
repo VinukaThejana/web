@@ -2,11 +2,10 @@ use crate::{
     config::{ENV, state::AppState},
     error::{AppError, HtmlError},
     model::newsletter::SignUp,
-    util::{ClientIp, cloudflare_verify, html},
+    util::{ClientIp, cloudflare_verify, html, resend},
 };
 use askama::Template;
 use axum::{Form, extract::State, response::IntoResponse};
-use resend_rs::types::ContactData;
 use validator::Validate;
 
 #[derive(Debug, Default, Template)]
@@ -39,13 +38,11 @@ pub async fn run(
         return html::render(Invalid::default());
     }
 
-    let contact = ContactData::new(&payload.email).with_unsubscribed(false);
-    if let Err(e) = state
-        .resend()
-        .contacts
-        .create(&ENV.resend_audience_id, contact)
-        .await
-    {
+    let contact = resend::Contact {
+        email: &payload.email,
+        unsubscribed: false,
+    };
+    if let Err(e) = resend::create_contact(state.http(), &ENV.resend_audience_id, &contact).await {
         log::error!("error creating contact: {:?}", e);
         return html::render(Failed::default());
     }

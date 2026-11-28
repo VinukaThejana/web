@@ -1,0 +1,14 @@
+{#- A short outcome page (refused access, unknown invite, closed setup). #}
+{% extends "admin/card.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block band %}
+<div>
+  <h1 id="plate-title" class="adm-h1">{{ title }}</h1>
+  <p class="adm-band-sub">{{ message }}</p>
+</div>
+<div class="adm-acts">
+  <a href="/admin" class="adm-act adm-act-pri"><span><b>Go to the admin area</b></span></a>
+</div>
+{% endblock %}

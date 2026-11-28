@@ -1,42 +1,26 @@
-use crate::util::verify;
+use crate::model::split_tags;
 use chrono::{DateTime, Utc};
-use sqlx::FromRow;
 use serde::{Deserialize, Serialize};
-use validator::Validate;
+use sqlx::FromRow;
 
+/// A post as listed on the home and blog pages.
 #[derive(Default, Debug, Serialize, Deserialize)]
 pub struct Post {
     pub id: i32,
     pub title: String,
+    /// The full title, used as the card's link text.
+    pub seo_title: String,
     pub slug: String,
     pub date: String,
     pub description: String,
     pub tags: Vec<String>,
-}
-impl Post {
-    pub fn new(
-        id: i32,
-        title: String,
-        slug: String,
-        date: String,
-        description: String,
-        tags: Vec<String>,
-    ) -> Self {
-        Self {
-            id,
-            title,
-            slug,
-            date,
-            description,
-            tags,
-        }
-    }
 }
 
 #[derive(FromRow, Debug, Serialize, Deserialize)]
 pub struct PartialPost {
     pub id: i32,
     pub title: String,
+    pub seo_title: String,
     pub slug: String,
     pub summary: String,
     pub tags: String,
@@ -56,143 +40,84 @@ pub struct PostModel {
     pub date: i32,
 }
 
-pub trait ToPosts {
-    fn to_posts(self) -> Vec<Post>;
+/// A post as shown on its own page: the row plus when it last changed.
+#[derive(FromRow, Debug)]
+pub struct PublishedPost {
+    #[sqlx(flatten)]
+    pub post: PostModel,
+    pub updated_at: DateTime<Utc>,
 }
 
-impl ToPosts for Vec<PartialPost> {
-    fn to_posts(self) -> Vec<Post> {
-        self.into_iter()
-            .map(|post| {
-                Post::new(
-                    post.id,
-                    post.title.clone(),
-                    post.slug.clone(),
-                    DateTime::<Utc>::from_timestamp(post.date.into(), 0)
-                        .unwrap()
-                        .format("%Y-%m-%d")
-                        .to_string(),
-                    post.summary.clone(),
-                    post.tags
-                        .split(",")
-                        .map(|s| s.chars().filter(|c| !c.is_whitespace()).collect())
-                        .collect(),
-                )
-            })
-            .collect()
+/// A post as the admin area edits and previews it: drafts included.
+#[derive(Debug)]
+pub struct AdminPost {
+    pub post: PostModel,
+    /// Drafts (`false`) are left out of every public page.
+    pub published: bool,
+    pub updated_at: DateTime<Utc>,
+}
+
+/// A row of the admin post list.
+#[derive(FromRow, Debug)]
+pub struct AdminPostRow {
+    pub id: i32,
+    pub title: String,
+    pub slug: String,
+    pub published: bool,
+    /// Publish date, Unix seconds.
+    pub date: i32,
+    pub updated_at: DateTime<Utc>,
+}
+
+impl AdminPostRow {
+    /// The publish date as `YYYY-MM-DD` (UTC).
+    pub fn day(&self) -> String {
+        DateTime::from_timestamp(self.date.into(), 0)
+            .map(|d| d.format("%Y-%m-%d").to_string())
+            .unwrap_or_default()
     }
 }
 
-#[derive(Debug, Serialize, Deserialize, Validate)]
-pub struct AddPost {
-    #[validate(length(
-        min = 5,
-        max = 50,
-        message = "title must be between 5 and 50 characters"
-    ))]
-    pub title: String,
-
-    #[validate(length(
-        min = 5,
-        max = 255,
-        message = "seo_title must be between 5 and 255 characters"
-    ))]
-    pub seo_title: String,
-
-    #[validate(custom(function = "verify::slug"))]
-    pub slug: String,
-
-    #[validate(length(
-        min = 50,
-        max = 160,
-        message = "summary must be between 50 and 160 characters"
-    ))]
-    pub summary: String,
-
-    #[validate(length(max = 255, message = "photo_url must be less than 255 characters"))]
-    pub photo_url: String,
-
-    #[validate(length(max = 50, message = "tags must be less than 50 characters"))]
-    pub tags: String,
-
-    #[validate(length(
-        max = 100_000,
-        message = "content must be less than 100_000 characters"
-    ))]
-    pub content: String,
-
-    pub password: String,
-
-    #[validate(length(min = 1, message = "not valid"))]
-    #[serde(rename = "cf-turnstile-response")]
-    pub cf_turnstile_response: String,
-
-    pub date: u64,
-}
-
-#[derive(Debug, Serialize, Deserialize, Validate)]
-pub struct EditPost {
-    pub id: i32,
-    pub date: u64,
-
-    #[validate(length(
-        min = 5,
-        max = 50,
-        message = "title must be between 5 and 50 characters"
-    ))]
-    pub title: String,
-
-    #[validate(length(
-        min = 5,
-        max = 255,
-        message = "seo_title must be between 5 and 255 characters"
-    ))]
-    pub seo_title: String,
-
-    #[validate(custom(function = "verify::slug"))]
-    pub slug: String,
-
-    #[validate(length(
-        min = 50,
-        max = 160,
-        message = "summary must be between 50 and 160 characters"
-    ))]
-    pub summary: String,
-
-    #[validate(length(max = 255, message = "photo_url must be less than 255 characters"))]
-    pub photo_url: String,
-
-    #[validate(length(max = 50, message = "tags must be less than 50 characters"))]
-    pub tags: String,
-
-    #[validate(length(
-        max = 100_000,
-        message = "content must be less than 100_000 characters"
-    ))]
-    pub content: String,
-
-    pub password: String,
-
-    #[validate(length(min = 1, message = "not valid"))]
-    #[serde(rename = "cf-turnstile-response")]
-    pub cf_turnstile_response: String,
-}
-
-#[derive(Debug, Serialize, Deserialize, Validate)]
-pub struct DelPost {
-    #[validate(custom(function = "verify::slug"))]
-    pub slug: String,
-
-    pub password: String,
-
-    #[validate(length(min = 1, message = "not valid"))]
-    #[serde(rename = "cf-turnstile-response")]
-    pub cf_turnstile_response: String,
-}
-
+/// A link to another post, e.g. the newer and older neighbours of a post.
 #[derive(FromRow, Debug, Serialize, Deserialize)]
-pub struct PartialPostWithSlug {
-    pub id: i32,
-    pub date: i32,
+pub struct PostLink {
     pub slug: String,
+    pub seo_title: String,
+}
+
+/// What the sitemap needs to know about a post.
+#[derive(FromRow, Debug, Serialize, Deserialize)]
+pub struct SitemapPost {
+    pub slug: String,
+    pub tags: String,
+    pub updated_at: DateTime<Utc>,
+}
+
+/// One entry of the Atom feed.
+#[derive(FromRow, Debug, Serialize, Deserialize)]
+pub struct FeedPost {
+    pub seo_title: String,
+    pub slug: String,
+    pub summary: String,
+    pub tags: String,
+    /// Publish date, Unix seconds.
+    pub date: i32,
+    pub updated_at: DateTime<Utc>,
+}
+
+impl From<PartialPost> for Post {
+    fn from(post: PartialPost) -> Self {
+        Self {
+            id: post.id,
+            title: post.title,
+            seo_title: post.seo_title,
+            slug: post.slug,
+            date: DateTime::from_timestamp(post.date.into(), 0)
+                .unwrap()
+                .format("%Y-%m-%d")
+                .to_string(),
+            description: post.summary,
+            tags: split_tags(&post.tags),
+        }
+    }
 }

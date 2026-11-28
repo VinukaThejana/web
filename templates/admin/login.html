@@ -1,0 +1,26 @@
+{% extends "admin/card.html" %}
+{% import "admin/macros.html" as ui %}
+
+{% block title %}Sign in{% endblock %}
+
+{% block head %}
+<script defer src="/assets/js/admin/passkey.js?v={{ crate::util::ASSET_VERSION }}"></script>
+{% endblock %}
+
+{% block band %}
+<div>
+  <h1 id="plate-title" class="adm-h1">Sign in</h1>
+  <p class="adm-band-sub">Use the passkey on this device, your phone or a security key.</p>
+</div>
+<div class="adm-acts">
+  <button type="button" data-passkey-login data-next="{{ next }}" class="adm-act adm-act-pri">
+    {% call ui::icon("key", "") %}<span><b>Sign in with a passkey</b><small>No password needed</small></span>
+  </button>
+</div>
+{% endblock %}
+
+{% block card %}
+<p data-passkey-status role="status" aria-live="polite" class="adm-status mb-4"></p>
+<noscript><p class="adm-alert">Signing in with a passkey needs JavaScript.</p></noscript>
+<p class="adm-lede">This is the admin area of vinuka.dev. Writers join through a one-time invite link from the owner.</p>
+{% endblock %}

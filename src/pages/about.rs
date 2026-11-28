@@ -1,23 +1,16 @@
 use crate::{
-    cache::{
-        experience::{gck_experiences, gct_experiences},
-        project::{gck_projects, gct_projects},
-    },
+    cache,
     config::state::AppState,
     database,
-    error::{AppError, HtmlError},
-    model::{
-        experience::{Experience, ToExperiences},
-        project::{Project, ToProjects},
-    },
-    util::{Cache, from_cache, to_cache},
+    error::HtmlError,
+    model::{experience::Experience, project::Project},
+    util::{cache_control, html},
 };
 use askama::Template;
 use axum::{
     extract::State,
-    response::{Html, IntoResponse},
+    response::{IntoResponse, Response},
 };
-use redis::RedisResult;
 
 #[derive(Debug, Template, Default)]
 #[template(path = "about.html")]
@@ -26,83 +19,32 @@ pub struct Tmpl {
     pub experiences: Vec<Experience>,
 }
 
-pub async fn render(State(state): State<AppState>) -> Result<impl IntoResponse, HtmlError> {
-    let mut about = Tmpl::default();
-    let mut conn = state.redis().await?;
+/// `GET /about`, loading both lists concurrently. Database failures degrade to
+/// empty lists, which are kept out of Redis and the edge cache.
+pub async fn render(State(state): State<AppState>) -> Result<Response, HtmlError> {
+    let (projects, experiences) = tokio::join!(
+        cache::fetch(&state, cache::project::NAME, || async {
+            let rows = database::project::get(state.db().await?).await?;
+            Ok(rows.into_iter().map(Project::from).collect())
+        }),
+        cache::fetch(&state, cache::experience::NAME, || async {
+            let rows = database::experience::get(state.db().await?).await?;
+            Ok(rows.into_iter().map(Experience::from).collect())
+        }),
+    );
+    let projects =
+        projects.inspect_err(|e| log::error!("about page rendered without projects: {:#}", e));
+    let experiences = experiences
+        .inspect_err(|e| log::error!("about page rendered without experiences: {:#}", e));
 
-    // --- Projects Cache/Fetch ---
-    let ck_proj = gck_projects();
-    let ct_proj = gct_projects();
-    let payload_proj: Option<String> = redis::cmd("GET")
-        .arg(&ck_proj)
-        .query_async(&mut conn)
-        .await
-        .map_err(|e| AppError::Other(e.into()))
-        .unwrap_or(None);
-
-    let projects = if let Some(p) = payload_proj {
-        Cache::HIT.log(&ck_proj);
-        from_cache(&p)
-    } else {
-        Cache::MISS.log(&ck_proj);
-        let projs = database::project::get(state.db().await)
-            .await
-            .unwrap_or(vec![])
-            .to_projects();
-        let payload = to_cache(&projs);
-        let result: RedisResult<()> = redis::cmd("SET")
-            .arg(&ck_proj)
-            .arg(payload)
-            .arg("EX")
-            .arg(ct_proj)
-            .query_async(&mut conn)
-            .await;
-        if let Err(e) = result {
-            log::error!("{:?}", e);
-            Cache::FAILED.log(&ck_proj);
-        } else {
-            Cache::SET.log(&ck_proj);
-        }
-        projs
-    };
-    about.projects = projects;
-
-    // --- Experiences Cache/Fetch ---
-    let ck_exp = gck_experiences();
-    let ct_exp = gct_experiences();
-    let payload_exp: Option<String> = redis::cmd("GET")
-        .arg(&ck_exp)
-        .query_async(&mut conn)
-        .await
-        .map_err(|e| AppError::Other(e.into()))
-        .unwrap_or(None);
-
-    let experiences = if let Some(p) = payload_exp {
-        Cache::HIT.log(&ck_exp);
-        from_cache(&p)
-    } else {
-        Cache::MISS.log(&ck_exp);
-        let exps = database::experience::get(state.db().await)
-            .await
-            .unwrap_or(vec![])
-            .to_experiences();
-        let payload = to_cache(&exps);
-        let result: RedisResult<()> = redis::cmd("SET")
-            .arg(&ck_exp)
-            .arg(payload)
-            .arg("EX")
-            .arg(ct_exp)
-            .query_async(&mut conn)
-            .await;
-        if let Err(e) = result {
-            log::error!("{:?}", e);
-            Cache::FAILED.log(&ck_exp);
-        } else {
-            Cache::SET.log(&ck_exp);
-        }
-        exps
-    };
-    about.experiences = experiences;
-
-    Ok(Html(about.render().unwrap()))
+    let degraded = projects.is_err() || experiences.is_err();
+    let mut response = html::render(Tmpl {
+        projects: projects.unwrap_or_default(),
+        experiences: experiences.unwrap_or_default(),
+    })?
+    .into_response();
+    if degraded {
+        cache_control::set_no_store(&mut response);
+    }
+    Ok(response)
 }

@@ -1,63 +1,69 @@
 {% extends "layout.html" %}
 
 {% block head %}
-  {% set title="Home" %}
-  {% set path="/" %}
+  {% set page_title = crate::util::AUTHOR ~ " — Software Engineering & System Design" %}
+  {% set description = "I'm Vinuka Kodituwakku. I work on backend systems and share what I learn here: notes on system design, architecture patterns, and technical solutions." %}
+  {% set path = "/" %}
+  {% set json_ld = crate::util::seo::home() %}
   {% include "components/seo/seo.html" %}
 
-  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+  {% include "components/scripts/htmx.html" %}
+  {% include "components/scripts/turnstile.html" %}
+  {% include "components/scripts/actions.html" %}
 {% endblock %}
 
-{% block content %}
-<section class="py-12 text-center">
-  <div class="mb-6 flex justify-center">
-    <div class="w-40 h-40 rounded-full overflow-hidden bg-gray-900 border-4 border-[#44475a]">
-      <img src="https://res.cloudinary.com/ddhhebpcx/image/upload/c_crop,g_auto,h_1300,w_1300/vinuka.dev/profile/PXL_20250630_084619837_2_fm6r9r" alt="Profile Photo" class="w-full h-full object-cover" loading="eager">
-    </div>
-  </div>
-  <h1 class="text-3xl font-bold mb-2 text-gray-300">
-    <span class="text-green-400">Software</span> Engineer
-    <i class="fa-solid fa-code text-[#ff79c6] ml-2"></i>
-  </h1>
-  <p class="text-gray-300 text-md max-w-xl mx-auto mb-6 leading-relaxed text-left sm:text-center">
-    I'm <span class="text-[#ff79c6]">Vinuka Kodituwakku</span>. I work on backend systems and share what I learn here. This blog contains my notes on system design, architecture patterns, and technical solutions I've worked through. I write about real challenges in backend development and the approaches that have worked for me. If you're curious about backend tech, you might find something interesting.
-  </p>
+{% block nav_home %}aria-current="page"{% endblock %}
 
-  <div class="flex justify-center space-x-6 text-gray-300">
-    {% for social in socials %}
-    <a href="{{ social.url }}" class="hover:text-[#ff79c6] transition" aria-label="{{ social.name }}" target="_blank"
-      rel="noreferrer">
-      {% if social.name == "Substack" %}
-        <i class="{{ social.icon }} text-green-400" style="font-size: 0.85em;"></i>
-      {% else %}
-        <i class="{{ social.icon }} text-green-400"></i>
-      {% endif %}
-    </a>
-    {% endfor %}
+{% block content %}
+<section class="pub-band">
+  <div class="pub-in pub-hero">
+    <img src="https://res.cloudinary.com/ddhhebpcx/image/upload/c_crop,g_auto,h_1300,w_1300/f_auto,q_auto,w_320,h_320,c_fill/vinuka.dev/profile/PXL_20250630_084619837_2_fm6r9r"
+      srcset="https://res.cloudinary.com/ddhhebpcx/image/upload/c_crop,g_auto,h_1300,w_1300/f_auto,q_auto,w_160,h_160,c_fill/vinuka.dev/profile/PXL_20250630_084619837_2_fm6r9r 1x, https://res.cloudinary.com/ddhhebpcx/image/upload/c_crop,g_auto,h_1300,w_1300/f_auto,q_auto,w_320,h_320,c_fill/vinuka.dev/profile/PXL_20250630_084619837_2_fm6r9r 2x"
+      width="160" height="160" alt="Profile Photo" class="pub-photo" loading="eager">
+    <div class="pub-hero-text">
+      <h1 class="pub-h1">
+        <span class="pub-go">Software</span> Engineer
+        {{ crate::util::icon::CODE.svg("pub-code-mark")|safe }}
+      </h1>
+      <p class="pub-lede">
+        I'm <span class="pub-name">Vinuka Kodituwakku</span>. I work on backend systems and share what I learn here. This blog contains my notes on system design, architecture patterns, and technical solutions I've worked through. I write about real challenges in backend development and the approaches that have worked for me. If you're curious about backend tech, you might find something interesting.
+      </p>
+
+      <div class="pub-socials">
+        {% for social in socials %}
+        <a href="{{ social.url }}" class="pub-social" aria-label="{{ social.name }}" target="_blank"
+          rel="noreferrer">
+          {% if social.name == "Substack" %}
+            {{ social.icon.svg("pub-social-sm")|safe }}
+          {% else %}
+            {{ social.icon.svg("")|safe }}
+          {% endif %}
+        </a>
+        {% endfor %}
+      </div>
+    </div>
   </div>
 </section>
 
-<!-- Newsletter Section -->
-<section class="py-8">
-  <div class="bg-gray-800 p-5 rounded-lg border border-[#44475a] transition hover:shadow-md">
-    <h2 class="text-xl font-bold mb-2 text-gray-300"><span class="text-green-400">Stay</span> up to date</h2>
-    <p class="text-gray-300 text-sm mb-3 leading-relaxed">
+<div class="pub-in pub-body pub-home">
+  <!-- Newsletter Section -->
+  <section class="pub-news">
+    <h2 class="pub-h3"><span class="pub-go">Stay</span> up to date</h2>
+    <p class="pub-news-text">
       Get notified when I publish something new, and unsubscribe at any time.
     </p>
-    <form id="newsletter" class="flex gap-2">
+    <form id="newsletter" class="pub-news-form">
       <input
         aria-label="Email address"
         name="email"
         type="email"
         placeholder="johndoe@example.com"
         autocomplete="email"
-        class="flex-grow px-3 py-2 bg-gray-700 border border-[#44475a] rounded-sm text-gray-300 focus:outline-none focus:ring-1 focus:ring-green-400"
+        class="pub-field"
         required>
         <div
           class="cf-turnstile hidden"
-          data-sitekey="{{ &crate::config::ENV.turnstile_site_key }}"
-          data-callback="onSubmit"
-          data-size="invisible">
+          data-sitekey="{{ &crate::config::ENV.turnstile_site_key }}">
         </div>
       <button
         hx-trigger="click"
@@ -67,51 +73,56 @@
         hx-disabled-elt="this"
         hx-indicator="#spinner"
         type="submit"
-        class="px-4 py-2 bg-[#44475a] hover:bg-[#ff79c6] hover:text-gray-900 text-gray-300 rounded-sm transition">
+        class="pub-btn pub-btn-go">
         Join
-        <i id="spinner" class="htmx-indicator fa-solid fa-spinner animate-spin hidden"></i>
+        <span id="spinner" class="htmx-indicator hidden">{{ crate::util::icon::SPINNER.svg("animate-spin")|safe }}</span>
       </button>
     </form>
 
     <!-- Newsletter success or fail message -->
-    <div id="newsletter-status" class="text-gray-300 text-sm mt-2"></div>
-  </div>
-</section>
+    <div id="newsletter-status" class="pub-news-status" role="status" aria-live="polite"></div>
+  </section>
 
-<!-- Latest Articles -->
-<section id="latest-articles" class="py-8">
-  {% if posts.len() > 0 %}
-    <h2 class="text-xl font-bold mb-6 text-gray-300"><span class="text-green-400">Latest</span> articles</h2>
-  {% endif %}
+  <!-- Latest Articles -->
+  <section id="latest-articles" class="pub-latest">
+    {% if posts.len() > 0 %}
+      <h2 class="pub-h2"><span class="pub-go">Latest</span> articles</h2>
+    {% endif %}
 
-  {% for post in posts %}
-    {% include "components/article/index.html" %}
-  {% endfor %}
+    <div class="pub-rows">
+      {% for post in posts %}
+        {% include "components/article/index.html" %}
+      {% endfor %}
 
-  <section id="load-more"></section>
-
-  {% if has_more %}
-    <!-- See More Button -->
-    <div class="text-center mt-8">
-      <button
-        id="load-more-button"
-        hx-post="/api/components/posts/home/load-more"
-        hx-include="#current-page"
-        hx-target="#load-more"
-        hx-swap="beforeend" 
-        hx-indicator="#more-spinner"
-        hx-trigger="click"
-        class="inline-block px-4 py-2 bg-[#44475a] hover:bg-[#ff79c6] hover:text-gray-900 text-gray-300 rounded-sm transition"
-      >
-        See more
-        <i id="more-spinner" class="htmx-indicator fa-solid fa-spinner animate-spin hidden"></i>
-      </button>
-      <input type="hidden" id="current-page" name="page" value="1">
+      <section id="load-more"></section>
     </div>
-  {% else %}
-    <div></div>
-  {% endif %}
-</section>
+
+    {% if has_more %}
+      <!-- See More Button -->
+      <div class="pub-more">
+        <button
+          id="load-more-button"
+          hx-post="/api/components/posts/home/load-more"
+          hx-include="#current-page"
+          hx-target="#load-more"
+          hx-swap="beforeend"
+          hx-indicator="#more-spinner"
+          hx-disabled-elt="this"
+          hx-trigger="click"
+          class="pub-btn"
+        >
+          See more
+          <span id="more-spinner" class="htmx-indicator hidden">{{ crate::util::icon::SPINNER.svg("animate-spin")|safe }}</span>
+        </button>
+        <input type="hidden" id="current-page" name="page" value="1">
+        {#- Filled by each load-more response, so screen readers hear what was added. #}
+        <p id="load-more-status" class="sr-only" role="status" aria-live="polite"></p>
+      </div>
+    {% else %}
+      <div></div>
+    {% endif %}
+  </section>
+</div>
 
 {% call super() %}
 {% endblock %}

@@ -1,0 +1,51 @@
+{#- The experience list (`pages::admin::experience`), in the about page's order. #}
+{% extends "admin/layout.html" %}
+{% import "admin/macros.html" as ui %}
+
+{% block title %}Experience{% endblock %}
+
+{% block band %}
+<div>
+  <h1 class="adm-h1">About</h1>
+  <p class="adm-band-sub">The projects and experience lists on <a href="/about" class="adm-link">the about page</a>, newest first.</p>
+</div>
+<div class="adm-band-side">
+  <div class="adm-minis" aria-label="About totals">{% call ui::mini(stats.projects, "Projects") %}{% call ui::mini(stats.experiences, "Entries") %}</div>
+  <div class="adm-acts">
+  <a href="/admin/experience/new" class="adm-act adm-act-pri">{% call ui::icon("pen", "") %}<span><b>New entry</b><small>Shown on /about</small></span></a>
+</div>
+</div>
+{% endblock %}
+
+{% block content %}
+{% call ui::about_tabs("experience") %}
+
+{% if entries.is_empty() %}
+{% call ui::zero("Entries", "No experience entries yet. They show under “Experience” on the about page.", "/admin/experience/new", "New entry", "") %}
+{% else %}
+<div class="adm-scroll">
+  <table class="adm-table">
+    <caption class="sr-only">Experience entries, newest first</caption>
+    <thead>
+      <tr>
+        <th scope="col" class="adm-c-rn"><span class="sr-only">Kind</span></th>
+        <th scope="col">Role</th>
+        <th scope="col" class="adm-end">Dates</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for entry in entries %}
+      <tr>
+        <td class="adm-c-rn"><span class="adm-rn" aria-hidden="true">E</span></td>
+        <td class="adm-c-main sm:w-full sm:max-w-0">
+          <a href="/admin/experience/{{ entry.id }}" class="adm-title-link">{{ entry.title }}</a>
+          <span class="adm-sub">{{ entry.company }}</span>
+        </td>
+        <td class="adm-end whitespace-nowrap adm-muted">{{ entry.date }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}

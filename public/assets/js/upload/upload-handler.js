@@ -1,4 +1,7 @@
-import { showUrl, resetForm } from "./upload-utils.js";
+import { showUrl, resetForm, freshTurnstileToken } from "./upload-utils.js";
+
+// R2 answers 412 when the presigned `If-None-Match: *` finds an existing object.
+const EXISTS_MESSAGE = "A file already exists at this path.";
 
 export async function handleUpload({
 	form,
@@ -38,6 +41,8 @@ export async function handleUpload({
 				path,
 				password,
 				"cf-turnstile-response": captcha,
+				content_type: file.type || undefined,
+				content_length: file.size,
 			}),
 		});
 
@@ -49,7 +54,7 @@ export async function handleUpload({
 				sb,
 				urlinput,
 				urlsection,
-				payload.status ?? "Upload failed.",
+				payload.message ?? payload.status ?? "Upload failed.",
 			);
 			return;
 		}
@@ -60,8 +65,8 @@ export async function handleUpload({
 			// Upload with progress using XMLHttpRequest
 			const xhr = new XMLHttpRequest();
 			xhr.open("PUT", payload.url, true);
-			xhr.setRequestHeader("Content-Type", file.type);
-			xhr.setRequestHeader("Content-Length", file.size.toString());
+			if (file.type) xhr.setRequestHeader("Content-Type", file.type);
+			xhr.setRequestHeader("If-None-Match", "*");
 
 			xhr.upload.onprogress = (event) => {
 				if (event.lengthComputable) {
@@ -73,6 +78,8 @@ export async function handleUpload({
 			xhr.onload = () => {
 				if (xhr.status >= 200 && xhr.status < 300) {
 					showUrl(s3_url, urlsection, urlinput, st, sb);
+				} else if (xhr.status === 412) {
+					resetForm(st, sb, urlinput, urlsection, EXISTS_MESSAGE);
 				} else {
 					resetForm(st, sb, urlinput, urlsection);
 				}
@@ -90,14 +97,28 @@ export async function handleUpload({
 		const s3 = await fetch(payload.url, {
 			method: "PUT",
 			headers: {
-				"Content-Type": file.type,
-				"Content-Length": file.size.toString(),
+				...(file.type ? { "Content-Type": file.type } : {}),
+				"If-None-Match": "*",
 			},
 			body: file,
 		});
 
 		if (!s3.ok) {
-			resetForm(st, sb, urlinput, urlsection);
+			resetForm(
+				st,
+				sb,
+				urlinput,
+				urlsection,
+				s3.status === 412 ? EXISTS_MESSAGE : undefined,
+			);
+			return;
+		}
+
+		// A Turnstile token is single use, so the CDN step needs a new one.
+		st.textContent = "Verifying ... ";
+		const cdnCaptcha = await freshTurnstileToken();
+		if (!cdnCaptcha) {
+			resetForm(st, sb, urlinput, urlsection, "Are you a robot ?");
 			return;
 		}
 
@@ -108,6 +129,7 @@ export async function handleUpload({
 				path,
 				password,
 				url: s3_url,
+				"cf-turnstile-response": cdnCaptcha,
 			}),
 		});
 
@@ -119,7 +141,7 @@ export async function handleUpload({
 				sb,
 				urlinput,
 				urlsection,
-				content.status ?? "Upload failed.",
+				content.message ?? content.status ?? "Upload failed.",
 			);
 			return;
 		}

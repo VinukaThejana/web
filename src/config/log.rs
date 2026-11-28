@@ -1,51 +1,34 @@
-use envmode::EnvMode;
-use fern::colors::{Color, ColoredLevelConfig};
-use std::{env, time::SystemTime};
+use super::on_lambda;
+use std::io::IsTerminal;
+use tracing_subscriber::{EnvFilter, fmt};
 
+/// Used when `RUST_LOG` is unset. Keeps sqlx's per-statement logs (debug) out
+/// while still showing its slow-query warnings.
+const DEFAULT_FILTER: &str = "info,sqlx=warn";
+
+/// Installs the global `tracing` subscriber, writing to stderr. `log::` records
+/// are bridged into it, so they carry the current request span (and its id).
+///
+/// - Level: `RUST_LOG` (e.g. `debug`, `portfolio=debug,info`), else [`DEFAULT_FILTER`].
+/// - Format: `LOG_FORMAT=json` or `LOG_FORMAT=text`; defaults to JSON on Lambda
+///   and human-readable text elsewhere.
 pub fn setup() {
-    let environment = env::var("ENVIRONMENT").unwrap_or_else(|_| EnvMode::Dev.into());
+    let filter =
+        EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new(DEFAULT_FILTER));
+    let json = match std::env::var("LOG_FORMAT").as_deref() {
+        Ok("json") => true,
+        Ok("text") => false,
+        _ => on_lambda(),
+    };
 
-    if EnvMode::is_dev(&environment) {
-        let colors_line = ColoredLevelConfig::new()
-            .error(Color::Red)
-            .warn(Color::Yellow)
-            .info(Color::White)
-            .debug(Color::White)
-            .trace(Color::BrightBlack);
-        let colors_level = colors_line.info(Color::Green);
-
-        fern::Dispatch::new()
-            .format(move |out, message, record| {
-                out.finish(format_args!(
-                    "{color_line}[{date} {level} {target} {color_line}] {message}\x1B[0m",
-                    color_line = format_args!(
-                        "\x1B[{}m",
-                        colors_line.get_color(&record.level()).to_fg_str()
-                    ),
-                    date = humantime::format_rfc3339_seconds(SystemTime::now()),
-                    target = record.target(),
-                    level = colors_level.color(record.level()),
-                    message = message,
-                ))
-            })
-            .level(log::LevelFilter::Trace)
-            .chain(std::io::stderr())
-            .apply()
-            .unwrap();
+    let builder = fmt().with_env_filter(filter).with_writer(std::io::stderr);
+    if json {
+        builder
+            .json()
+            .with_current_span(true)
+            .with_span_list(false)
+            .init();
     } else {
-        fern::Dispatch::new()
-            .format(move |out, message, record| {
-                out.finish(format_args!(
-                    "[{} {} {}] {}",
-                    humantime::format_rfc3339_seconds(SystemTime::now()),
-                    record.level(),
-                    record.target(),
-                    message,
-                ))
-            })
-            .level(log::LevelFilter::Debug)
-            .chain(std::io::stderr())
-            .apply()
-            .unwrap();
+        builder.with_ansi(std::io::stderr().is_terminal()).init();
     }
 }

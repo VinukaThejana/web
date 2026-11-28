@@ -1,14 +1,8 @@
-use crate::{
-    config::state::AppState,
-    database::{self, post::Order},
-    error::HtmlError,
-    model::post::{Post, ToPosts},
-    util::{self, html},
-};
+use crate::{config::state::AppState, database, error::HtmlError, model::post::Post, util::html};
 use askama::Template;
 use axum::{Form, extract::State, response::IntoResponse};
 use serde::{Deserialize, Serialize};
-use validator::Validate;
+use std::num::NonZeroU64;
 
 #[derive(Default, Debug, Template)]
 #[template(path = "components/article/load-more.html")]
@@ -18,28 +12,31 @@ pub struct LoadMore {
     pub has_more: bool,
 }
 
-#[derive(Serialize, Deserialize, Validate)]
+#[derive(Serialize, Deserialize)]
 pub struct Payload {
-    #[validate(range(min = 1))]
     pub page: u64,
 }
 
+/// Home page "load more" fragment: page `page` (1-based) of the posts after
+/// the ones the home page shows, newest first. Page 0 falls back to page 1.
 pub async fn run(
     State(state): State<AppState>,
     Form(payload): Form<Payload>,
 ) -> Result<impl IntoResponse, HtmlError> {
-    let page = payload.validate().map(|_| payload.page).unwrap_or(1);
-    let mut load_more = LoadMore::default();
+    let page = NonZeroU64::new(payload.page).unwrap_or(NonZeroU64::MIN);
 
-    let mut posts = database::post::get_by_page(state.db().await, page, Order::Asc, true)
-        .await
-        .unwrap_or(vec![])
-        .to_posts();
+    let rows = async { database::post::get_by_page(state.db().await?, page, true).await };
+    let (posts, has_more) = match rows.await {
+        Ok(page) => (page.posts, page.has_more),
+        Err(e) => {
+            log::error!("load more failed: {}", e);
+            (Vec::new(), false)
+        }
+    };
 
-    load_more.next_page = page + 1;
-    load_more.has_more = posts.len() > util::POST_LIMIT;
-    posts.pop();
-    load_more.posts = posts;
-
-    html::render(load_more)
+    html::render(LoadMore {
+        posts: posts.into_iter().map(Post::from).collect(),
+        next_page: page.get().saturating_add(1),
+        has_more,
+    })
 }

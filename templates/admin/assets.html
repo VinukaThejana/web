@@ -1,0 +1,112 @@
+{#- The uploader (public/assets/js/admin/assets.js) and the bucket's objects. #}
+{% extends "admin/layout.html" %}
+{% import "admin/macros.html" as ui %}
+
+{% block title %}Assets{% endblock %}
+
+{% block head %}
+{% include "components/scripts/actions.html" %}
+<script defer src="/assets/js/admin/assets.js?v={{ crate::util::ASSET_VERSION }}"></script>
+{% endblock %}
+
+{% block band %}
+<div>
+  <h1 class="adm-h1">Assets</h1>
+  <p class="adm-band-sub">Files upload straight to R2 and are served from <span class="adm-mono">{{ public_base }}</span>.</p>
+</div>
+{% if let Some(objects) = objects %}
+<div class="adm-band-side">
+  <div class="adm-minis" aria-label="Storage totals"><div class="adm-mini"><b>{{ objects.len() }}{% if next.is_some() %}+{% endif %}</b><span>Files</span></div></div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<section id="upload" aria-labelledby="upload-heading" class="adm-panel max-w-5xl scroll-mt-6">
+  <h2 id="upload-heading" class="adm-h2">Upload a file</h2>
+  <form data-uploader class="mt-4 space-y-5" novalidate>
+    <label data-dropzone class="adm-drop">
+      {% call ui::icon("upload", "") %}
+      <span>Drop a file here, or <span class="adm-link">choose one</span></span>
+      <span data-file-name class="adm-mono font-medium"></span>
+      <input data-file type="file" name="file" class="sr-only">
+    </label>
+
+    <div class="grid gap-5 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div>
+        <label for="path" class="adm-label">Path in the bucket</label>
+        <input id="path" name="path" type="text" required maxlength="1024" placeholder="posts/2026/cover.webp" aria-describedby="path-hint" autocapitalize="off" spellcheck="false" class="adm-field adm-mono">
+        <p id="path-hint" class="adm-hint">Folders separated by /; letters, digits, ., _ and -. An existing file is never replaced.</p>
+      </div>
+      <fieldset>
+        <legend class="adm-label">Destination</legend>
+        <div class="space-y-2">
+          <label class="adm-choice">
+            <input type="radio" name="destination" value="r2" checked>
+            <span>R2 storage <span class="adm-hint adm-mono">{{ public_base }}</span></span>
+          </label>
+          {% if cdn %}
+          <label class="adm-choice">
+            <input type="radio" name="destination" value="cdn">
+            <span>Cloudinary CDN <span class="adm-hint">images; also stored in R2</span></span>
+          </label>
+          {% endif %}
+        </div>
+      </fieldset>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-4">
+      <button type="submit" data-upload-button class="adm-btn adm-btn-primary">{% call ui::icon("upload", "") %}Upload</button>
+      <progress data-progress max="100" value="0" hidden aria-label="Upload progress"></progress>
+      <p data-upload-status role="status" aria-live="polite" class="adm-status"></p>
+    </div>
+    <noscript><p class="adm-alert">Uploading needs JavaScript.</p></noscript>
+  </form>
+
+  <div data-result hidden class="mt-5 border-t-2 border-[var(--edge)] pt-5">
+    <label for="asset-url" class="adm-label">File URL</label>
+    <div class="flex flex-col gap-2 sm:flex-row">
+      <input id="asset-url" type="text" readonly class="adm-field adm-mono">
+      <button type="button" data-action="copy" data-copy-from="asset-url" data-copied="Copied" class="adm-btn adm-btn-navy">Copy</button>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="files-heading" class="adm-section">
+  <h2 id="files-heading" class="adm-h2 mb-4">Files in storage</h2>
+  {% if let Some(objects) = objects %}
+  {% if objects.is_empty() %}
+  {% call ui::zero("Files", "The bucket is empty. Files you upload are listed here with their URLs.", "#upload", "Upload a file", "") %}
+  {% else %}
+  <ul class="adm-files">
+    {% for object in objects %}
+    <li class="flex min-w-0 flex-col gap-2">
+      {% if object.is_image() %}
+      <img src="{{ public_base }}/{{ object.path }}" alt="" loading="lazy" decoding="async" class="adm-thumb">
+      {% else %}
+      <div class="adm-thumb adm-mono text-xs" aria-hidden="true">file</div>
+      {% endif %}
+      <p class="break-all adm-mono text-[0.8125rem] font-medium">{{ object.path }}</p>
+      <p class="adm-muted adm-num text-[0.8125rem]">{{ object.size_label() }} · {{ object.modified_day() }}</p>
+      <div class="mt-auto flex flex-wrap gap-2">
+        <button type="button" data-action="copy" data-copy-text="{{ public_base }}/{{ object.path }}" data-copied="Copied"
+          aria-label="Copy the URL of {{ object.path }}" class="adm-btn adm-btn-sm">Copy URL</button>
+        <a href="{{ public_base }}/{{ object.path }}" target="_blank" rel="noopener noreferrer" class="adm-btn adm-btn-sm">Open</a>
+        {% if can_delete %}
+        <a href="/admin/assets/delete?key={{ object.path|urlencode_strict }}" aria-label="Delete {{ object.path }}" class="adm-btn adm-btn-sm adm-btn-danger ml-auto">Delete</a>
+        {% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if let Some(href) = next %}
+  <nav aria-label="Pages" class="mt-8">
+    <a href="{{ href }}" class="adm-btn">More files</a>
+  </nav>
+  {% endif %}
+  {% else %}
+  <p role="alert" class="adm-alert">{% call ui::icon("alert", "") %}<span>Could not list the files in storage right now. Uploading still works.</span></p>
+  {% endif %}
+</section>
+{% endblock %}

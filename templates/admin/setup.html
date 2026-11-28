@@ -1,0 +1,19 @@
+{% extends "admin/card.html" %}
+{% import "admin/macros.html" as ui %}
+
+{% block title %}Set up{% endblock %}
+
+{% block head %}
+<script defer src="/assets/js/admin/passkey.js?v={{ crate::util::ASSET_VERSION }}"></script>
+{% endblock %}
+
+{% block band %}
+<div>
+  <h1 id="plate-title" class="adm-h1">Set up</h1>
+  <p class="adm-band-sub">Create the owner account and its first passkey. This page closes for good once it is done.</p>
+</div>
+{% endblock %}
+
+{% block card %}
+{% call ui::register_form("/admin/setup", token) %}
+{% endblock %}

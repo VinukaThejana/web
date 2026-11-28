@@ -1,0 +1,22 @@
+{% extends "admin/card.html" %}
+{% import "admin/macros.html" as ui %}
+
+{% block title %}Accept invite{% endblock %}
+
+{% block head %}
+<script defer src="/assets/js/admin/passkey.js?v={{ crate::util::ASSET_VERSION }}"></script>
+{% endblock %}
+
+{% block band %}
+<div>
+  <h1 id="plate-title" class="adm-h1">You're invited</h1>
+  <p class="adm-band-sub">
+    Create your account as <strong>{{ invite.role.as_str() }}</strong> and its first passkey.
+    This invite works once and expires {{ invite.expires_at.format("%Y-%m-%d %H:%M UTC") }}.
+  </p>
+</div>
+{% endblock %}
+
+{% block card %}
+{% call ui::register_form(action, "") %}
+{% endblock %}

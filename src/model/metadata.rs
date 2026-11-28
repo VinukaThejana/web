@@ -10,7 +10,7 @@ pub struct ScrapedData {
 
 #[derive(Default, Debug, Serialize, Deserialize, Validate)]
 pub struct GetSocialMetadata {
-    #[validate(url)]
+    #[validate(url(message = "url must be a valid URL"))]
     pub url: String,
 }
 

@@ -1,0 +1,19 @@
+{#- Signed-out admin pages (sign-in, setup, invites, messages): the livery
+    bar, then the blue shell to the bottom of the viewport with one navy
+    pit-board plate centred on it, holding the page's title and explanation
+    (`band`) and its action or form (`card`). #}
+{% extends "admin/base.html" %}
+
+{% block body %}
+<div class="adm-plate-page">
+  <header class="adm-bar adm-bar-solo">
+    <span class="adm-brand">vinuka.dev <small>Admin</small></span>
+  </header>
+  <main id="main" class="adm-plate-wrap">
+    <section class="adm-plate" aria-labelledby="plate-title">
+      {% block band %}{% endblock %}
+      <div class="adm-plate-body">{% block card %}{% endblock %}</div>
+    </section>
+  </main>
+</div>
+{% endblock %}

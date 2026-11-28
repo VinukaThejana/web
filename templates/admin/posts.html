@@ -1,0 +1,73 @@
+{#- The post list (`pages::admin::posts`): drafts included, newest first. #}
+{% extends "admin/layout.html" %}
+{% import "admin/macros.html" as ui %}
+
+{% block title %}Posts{% endblock %}
+
+{% block band %}
+<div>
+  <h1 class="adm-h1">Posts</h1>
+  <p class="adm-band-sub">Drafts included, newest first. Drafts stay private until you publish them.</p>
+</div>
+<div class="adm-band-side">
+  <div class="adm-minis" aria-label="Post totals">{% call ui::mini(stats.drafts, "Drafts") %}{% call ui::mini(stats.posts, "Published") %}</div>
+  <div class="adm-acts">
+    <a href="/admin/posts/new" class="adm-act adm-act-pri">{% call ui::icon("pen", "") %}<span><b>New post</b><small>Write in Markdown</small></span></a>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<form method="get" action="/admin/posts" role="search" class="mb-6 flex max-w-3xl flex-wrap items-end gap-3">
+  <div class="min-w-0 flex-1 basis-56">
+    <label for="q" class="adm-label">Search titles and slugs</label>
+    <input id="q" name="q" type="search" value="{{ search }}" maxlength="100" class="adm-field">
+  </div>
+  <button type="submit" class="adm-btn adm-btn-navy">Search</button>
+  {% if !search.is_empty() %}<a href="/admin/posts" class="adm-btn">Clear</a>{% endif %}
+</form>
+
+{% if posts.is_empty() %}
+{% if search.is_empty() %}
+{% call ui::zero("Posts", "Nothing written yet. A new post stays a draft until you publish it.", "/admin/posts/new", "New post", "") %}
+{% else %}
+{% call ui::zero("Matches", "No posts match the search; it looks at titles and slugs.", "/admin/posts", "Show all posts", "") %}
+{% endif %}
+{% else %}
+<div class="adm-scroll">
+  <table class="adm-table">
+    <caption class="sr-only">Posts, newest first</caption>
+    <thead>
+      <tr>
+        <th scope="col" class="adm-c-rn"><span class="sr-only">Kind</span></th>
+        <th scope="col">Title</th>
+        <th scope="col">Status</th>
+        <th scope="col" class="hidden sm:table-cell">Published</th>
+        <th scope="col" class="adm-end">Updated</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for post in posts %}
+      <tr>
+        <td class="adm-c-rn"><span class="adm-rn" aria-hidden="true">P</span></td>
+        <td class="adm-c-main sm:w-full sm:max-w-0">
+          <a href="/admin/posts/{{ post.id }}" class="adm-title-link">{{ post.title }}</a>
+          <span class="adm-sub adm-mono">/posts/{{ post.slug }}</span>
+        </td>
+        <td>{% let published = post.published %}{% include "admin/status-badge.html" %}</td>
+        <td class="hidden whitespace-nowrap adm-num adm-muted sm:table-cell">{{ post.day() }}</td>
+        <td class="adm-end whitespace-nowrap adm-num adm-muted">{{ post.updated_at.format("%Y-%m-%d %H:%M") }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+{% if prev.is_some() || next.is_some() %}
+<nav aria-label="Pages" class="mt-6 flex justify-between gap-4">
+  {% if let Some(href) = prev %}<a href="{{ href }}" class="adm-btn">Newer</a>{% else %}<span></span>{% endif %}
+  {% if let Some(href) = next %}<a href="{{ href }}" class="adm-btn">Older</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

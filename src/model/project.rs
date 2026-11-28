@@ -1,3 +1,4 @@
+use crate::model::split_tags;
 use serde::{Deserialize, Serialize};
 
 #[derive(Default, Debug, Serialize, Deserialize)]
@@ -10,26 +11,6 @@ pub struct Project {
     pub date: String,
 }
 
-impl Project {
-    pub fn new(
-        id: i32,
-        title: String,
-        description: String,
-        url: String,
-        tags: Vec<String>,
-        date: String,
-    ) -> Self {
-        Self {
-            id,
-            title,
-            description,
-            url,
-            tags,
-            date,
-        }
-    }
-}
-
 #[derive(sqlx::FromRow, Clone, Debug, Serialize, Deserialize)]
 pub struct ProjectModel {
     pub id: i32,
@@ -40,27 +21,15 @@ pub struct ProjectModel {
     pub date: String,
 }
 
-pub trait ToProjects {
-    fn to_projects(self) -> Vec<Project>;
-}
-
-impl ToProjects for Vec<ProjectModel> {
-    fn to_projects(self) -> Vec<Project> {
-        self.into_iter()
-            .map(|project| {
-                Project::new(
-                    project.id,
-                    project.title.clone(),
-                    project.description.clone(),
-                    project.url.clone(),
-                    project
-                        .tags
-                        .split(",")
-                        .map(|s| s.chars().filter(|c| !c.is_whitespace()).collect())
-                        .collect(),
-                    project.date,
-                )
-            })
-            .collect()
+impl From<ProjectModel> for Project {
+    fn from(project: ProjectModel) -> Self {
+        Self {
+            id: project.id,
+            title: project.title,
+            description: project.description,
+            url: project.url,
+            tags: split_tags(&project.tags),
+            date: project.date,
+        }
     }
 }

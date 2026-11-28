@@ -45,7 +45,8 @@ pub async fn run(
         ));
     }
 
-    let Ok(is_valid) = database::short::is_key_valid(state.db().await, &payload.key).await else {
+    let is_valid = async { database::short::is_key_valid(state.db().await?, &payload.key).await };
+    let Ok(is_valid) = is_valid.await else {
         return html::render(ValidateKey::invalid(
             &payload.key,
             "Failed to check key validity",

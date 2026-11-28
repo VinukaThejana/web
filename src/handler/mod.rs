@@ -1,130 +1,76 @@
+pub mod auth;
 pub mod contact;
+pub mod feed;
 pub mod metadata;
 pub mod newsletter;
 pub mod posts;
 pub mod short;
+pub mod sitemap;
 pub mod upload;
 
+use crate::config::state::AppState;
 use axum::{
     Json,
     extract::State,
     http::{StatusCode, header},
     response::IntoResponse,
 };
-use chrono::{DateTime, Utc};
 use serde_json::json;
+use std::time::Duration;
 
-use crate::{
-    cache::{self},
-    config::{ENV, state::AppState},
-    error::HtmlError,
-    model::post::PartialPostWithSlug,
-    util::{self, POST_LIMIT},
-};
+/// Upper bound for each dependency check, so a health probe stays cheap.
+const HEALTH_TIMEOUT: Duration = Duration::from_secs(2);
 
-pub async fn health() -> impl IntoResponse {
+/// `GET /api/health`: runs `SELECT 1` on Postgres and `PING` on Redis
+/// concurrently. 200 `{"status":"ok","db":"ok","redis":"ok"}` when both
+/// answer within [`HEALTH_TIMEOUT`], else 503 with `"error"` for the failed one.
+pub async fn health(State(state): State<AppState>) -> impl IntoResponse {
+    let db = async {
+        let pool = state.db().await.map_err(|e| e.to_string())?;
+        sqlx::query("SELECT 1")
+            .execute(pool)
+            .await
+            .map(drop)
+            .map_err(|e| e.to_string())
+    };
+    let redis = async {
+        let mut conn = state.redis().await.map_err(|e| e.to_string())?;
+        redis::cmd("PING")
+            .query_async::<String>(&mut conn)
+            .await
+            .map(drop)
+            .map_err(|e| e.to_string())
+    };
+    let (db, redis) = tokio::join!(check("db", db), check("redis", redis));
+
+    let status = if db && redis {
+        StatusCode::OK
+    } else {
+        StatusCode::SERVICE_UNAVAILABLE
+    };
+    let label = |ok: bool| if ok { "ok" } else { "error" };
     (
-        StatusCode::OK,
+        status,
         [(header::CONTENT_TYPE, "application/json")],
         Json(json!({
-            "status": "ok",
-            "message": "service is up and running",
+            "status": label(db && redis),
+            "db": label(db),
+            "redis": label(redis),
         })),
     )
 }
 
-struct UrlEntry {
-    location: String,
-    last_modified: String,
-    change_frequency: String,
-    priority: String,
-}
-
-impl UrlEntry {
-    fn new(location: &str, last_modified: &str, change_frequency: &str, priority: &str) -> Self {
-        let location = if location.starts_with("/") {
-            format!("{}{}", &ENV.domain, location)
-        } else {
-            format!("{}/{}", &ENV.domain, location)
-        };
-
-        Self {
-            location,
-            last_modified: last_modified.to_owned(),
-            change_frequency: change_frequency.to_owned(),
-            priority: priority.to_owned(),
+/// Runs one health check under [`HEALTH_TIMEOUT`], logging why it failed.
+async fn check(name: &str, probe: impl Future<Output = Result<(), String>>) -> bool {
+    match tokio::time::timeout(HEALTH_TIMEOUT, probe).await {
+        Ok(Ok(())) => true,
+        Ok(Err(e)) => {
+            log::warn!("health: {} check failed: {}", name, e);
+            false
+        }
+        Err(_) => {
+            log::warn!("health: {} check timed out", name);
+            false
         }
     }
-}
-
-trait ToEntry {
-    fn to_entry(&self) -> Vec<UrlEntry>;
-}
-
-impl ToEntry for Vec<PartialPostWithSlug> {
-    fn to_entry(&self) -> Vec<UrlEntry> {
-        self.iter()
-            .map(|post| {
-                UrlEntry::new(
-                    &format!("/posts/{}", post.slug),
-                    &DateTime::<Utc>::from_timestamp(post.date.into(), 0)
-                        .unwrap()
-                        .to_rfc3339(),
-                    "monthly",
-                    "0.8",
-                )
-            })
-            .collect()
-    }
-}
-
-pub async fn site_xml(State(state): State<AppState>) -> Result<impl IntoResponse, HtmlError> {
-    // NOTE: when changing these pages, make sure to update the last modified date
-    let mut urls = vec![
-        UrlEntry::new("/", "2025-04-13", "monthly", "1.0"),
-        UrlEntry::new("/about", "2025-04-13", "monthly", "0.8"),
-    ];
-
-    let tp = cache::post::gtp(state.clone(), false).await?;
-    let tp = (tp as f64 / POST_LIMIT as f64).ceil() as u64;
-
-    urls.extend(
-        cache::post::get_slugs(state.clone(), false)
-            .await?
-            .to_entry(),
-    );
-
-    let last_modified = cache::post::get_last_modified(state.clone(), tp).await?;
-    for i in 1..=tp {
-        urls.push(UrlEntry::new(
-            &format!("/blog/{}", i),
-            &last_modified[(i - 1) as usize],
-            "monthly",
-            "0.8",
-        ))
-    }
-
-    let mut xml = String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
-    xml.push_str("<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n");
-    for url in urls {
-        xml.push_str("  <url>\n");
-        xml.push_str(&format!(
-            "    <loc>{}</loc>\n",
-            util::escape_xml(&url.location)
-        ));
-        xml.push_str(&format!("    <lastmod>{}</lastmod>\n", url.last_modified));
-        xml.push_str(&format!(
-            "    <changefreq>{}</changefreq>\n",
-            url.change_frequency
-        ));
-        xml.push_str(&format!("    <priority>{}</priority>\n", url.priority));
-        xml.push_str("  </url>\n");
-    }
-    xml.push_str("</urlset>");
-
-    Ok((
-        StatusCode::OK,
-        [(header::CONTENT_TYPE, "application/xml")],
-        xml,
-    ))
 }

@@ -1,0 +1,53 @@
+{#- The project list (`pages::admin::projects`), in the about page's order. #}
+{% extends "admin/layout.html" %}
+{% import "admin/macros.html" as ui %}
+
+{% block title %}Projects{% endblock %}
+
+{% block band %}
+<div>
+  <h1 class="adm-h1">About</h1>
+  <p class="adm-band-sub">The projects and experience lists on <a href="/about" class="adm-link">the about page</a>, newest first.</p>
+</div>
+<div class="adm-band-side">
+  <div class="adm-minis" aria-label="About totals">{% call ui::mini(stats.projects, "Projects") %}{% call ui::mini(stats.experiences, "Entries") %}</div>
+  <div class="adm-acts">
+  <a href="/admin/projects/new" class="adm-act adm-act-pri">{% call ui::icon("pen", "") %}<span><b>New project</b><small>Shown on /about</small></span></a>
+</div>
+</div>
+{% endblock %}
+
+{% block content %}
+{% call ui::about_tabs("projects") %}
+
+{% if projects.is_empty() %}
+{% call ui::zero("Projects", "No projects yet. They show under “Key Projects” on the about page.", "/admin/projects/new", "New project", "") %}
+{% else %}
+<div class="adm-scroll">
+  <table class="adm-table">
+    <caption class="sr-only">Projects, newest first</caption>
+    <thead>
+      <tr>
+        <th scope="col" class="adm-c-rn"><span class="sr-only">Kind</span></th>
+        <th scope="col">Title</th>
+        <th scope="col" class="hidden md:table-cell">Tags</th>
+        <th scope="col" class="adm-end">Date</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for project in projects %}
+      <tr>
+        <td class="adm-c-rn"><span class="adm-rn" aria-hidden="true">{{ loop.index }}</span></td>
+        <td class="adm-c-main sm:w-full sm:max-w-0">
+          <a href="/admin/projects/{{ project.id }}" class="adm-title-link">{{ project.title }}</a>
+          <span class="adm-sub adm-mono" title="{{ project.url }}">{{ crate::pages::admin::dashboard::short_target(project.url) }}</span>
+        </td>
+        <td class="hidden adm-mono adm-muted text-xs md:table-cell">{{ project.tags }}</td>
+        <td class="adm-end whitespace-nowrap adm-muted">{{ project.date }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}

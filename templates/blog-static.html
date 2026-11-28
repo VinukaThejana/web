@@ -1,19 +1,32 @@
 {% extends "layout.html" %}
 {% block head %}
-{% set title="View all blogs" %}
-{% set path="/blog/" ~ page %}
+{% set page_title = "Blog — Page " ~ page ~ " · " ~ crate::util::AUTHOR %}
+{% set description = "Posts by Vinuka Kodituwakku on system design, architecture patterns, and backend development, newest first. Page " ~ page ~ " of " ~ total_pages ~ "." %}
+{% set path = "/blog/" ~ page %}
+{% set json_ld = "" %}
 {% include "components/seo/seo.html" %}
 {% endblock %}
+{% block nav_blog %}aria-current="{% if page == 1 %}page{% else %}true{% endif %}"{% endblock %}
 {% block content %}
-<div class="flex flex-col items-center justify-start min-h-screen">
-  <section id="blob-page-{{ page }}" class="flex-grow mt-4 py-8">
+<div class="pub-band">
+  <div class="pub-in pub-band-in">
+    <h1 class="pub-h1">
+      <span class="pub-go">All</span> articles<span class="sr-only">, page {{ page }} of {{ total_pages }}</span>
+    </h1>
+    {#- The page count as a pit-board slab; the heading already says it to screen readers. #}
+    <div class="pub-minis" aria-hidden="true">
+      <div class="pub-mini"><b>{{ page }}<small>/{{ total_pages }}</small></b><span>Page</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="pub-in pub-body">
+  <section id="blob-page-{{ page }}" class="pub-rows">
     {% for post in posts %}
     {% include "components/article/index.html" %}
     {% endfor %}
   </section>
-</div>
 
-<div class="mb-auto">
   {% set path="/blog" %}
   {% include "components/pagination.html" %}
 </div>

@@ -6,36 +6,45 @@ use crate::{
 };
 use axum::{
     extract::{Path, State},
-    response::{IntoResponse, Redirect},
+    http::{HeaderValue, header},
+    response::{IntoResponse, Redirect, Response},
 };
 
+/// `Cache-Control` for the built-in [`SOCIALS`] redirects. They only change
+/// with a deploy, so a day of caching is safe, and the limit means a changed
+/// target still reaches browsers within a day.
+const SOCIAL_CACHE_CONTROL: &str = "public, max-age=86400";
+
+/// `GET /{key}`: redirects to a social profile from [`SOCIALS`] (308, cached
+/// for a day) or else to a database short link (307 under the global
+/// `no-store`, so every visit reaches the server, is counted, and follows the
+/// link's current target).
 pub async fn render(
     State(state): State<AppState>,
     Path(key): Path<String>,
-) -> Result<impl IntoResponse, HtmlError> {
+) -> Result<Response, HtmlError> {
     if key.is_empty() {
         Err(AppError::not_found(format!("{} : page not found", key)))?;
     }
 
-    // INFO: check weather social redirects are available with the given key
-    // they take a high priority over the rest of the keys
-    let social = key.to_lowercase().trim().to_owned();
-    let url = SOCIALS.get(&social);
-    if let Some(url) = url {
-        return Ok(Redirect::permanent(url));
+    // Social redirects take priority over database short links.
+    if let Some(url) = SOCIALS.get(key.to_lowercase().trim()) {
+        let mut response = Redirect::permanent(url).into_response();
+        response.headers_mut().insert(
+            header::CACHE_CONTROL,
+            HeaderValue::from_static(SOCIAL_CACHE_CONTROL),
+        );
+        return Ok(response);
     }
 
-    // INFO: then check the database for the key
-    let short = database::short::get(state.db().await, &key)
-        .await
-        .map_err(AppError::from_database_error)?;
+    let db = state.db().await?;
+    let short = database::short::get(db, &key).await?;
 
-    database::short::increase_views(state.db().await, &key)
+    database::short::increase_views(db, &key)
         .await
-        .map_err(AppError::from_database_error)
         .unwrap_or_else(|e| {
             log::error!("failed to increase views for key({key}) : {}", e);
         });
 
-    Ok(Redirect::permanent(&short.long_url))
+    Ok(Redirect::temporary(&short.long_url).into_response())
 }

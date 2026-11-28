@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE admin_user\n        SET disabled_at = CASE WHEN $2 THEN COALESCE(disabled_at, now()) END\n        WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "fa916557246d0855da733c6566f44ae5b26b75c7d8c0c1c39d89f721945a065d"
+}

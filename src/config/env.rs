@@ -1,100 +1,136 @@
-use std::sync::Arc;
-
 use crate::error::AppError;
-use crate::util;
 use dotenvy::dotenv;
-use serde::Deserialize;
-use std::sync::LazyLock;
+use serde::{Deserialize, Deserializer};
+use std::sync::{Arc, LazyLock};
+use url::Url;
 use validator::Validate;
 
+/// Process configuration, read from the environment (and `.env` when present)
+/// by matching upper-cased field names, e.g. `DB_URL` -> `db_url`.
 #[derive(Debug, Validate, Deserialize)]
 pub struct Env {
     #[validate(custom(function = "envmode::verify"))]
-    #[serde(deserialize_with = "util::deserialize_arc_str")]
     pub environment: Arc<str>,
 
     #[validate(length(min = 1, message = "must not be empty"))]
-    #[serde(deserialize_with = "util::deserialize_arc_str")]
     pub db_url: Arc<str>,
 
     #[validate(length(min = 1, message = "must not be empty"))]
-    #[serde(deserialize_with = "util::deserialize_arc_str")]
     pub db_schema: Arc<str>,
 
     #[validate(length(min = 1, message = "must not be empty"))]
-    #[serde(deserialize_with = "util::deserialize_arc_str")]
     pub redis_url: Arc<str>,
 
     #[validate(length(min = 1, message = "must not be empty"))]
-    #[serde(deserialize_with = "util::deserialize_arc_str")]
     pub redis_schema: Arc<str>,
 
     #[validate(length(min = 1, message = "must not be empty"))]
-    #[serde(deserialize_with = "util::deserialize_arc_str")]
     pub resend_api_key: Arc<str>,
 
     #[validate(length(min = 1, message = "must not be empty"))]
-    #[serde(deserialize_with = "util::deserialize_arc_str")]
     pub domain: Arc<str>,
 
     #[validate(length(min = 1, message = "must not be empty"))]
-    #[serde(deserialize_with = "util::deserialize_arc_str")]
     pub resend_audience_id: Arc<str>,
 
     #[validate(length(min = 1, message = "must not be empty"))]
-    #[serde(deserialize_with = "util::deserialize_arc_str")]
-    pub admin_password: Arc<str>,
-
-    #[validate(length(min = 1, message = "must not be empty"))]
-    #[serde(deserialize_with = "util::deserialize_arc_str")]
     pub turnstile_site_key: Arc<str>,
 
+    /// Only used to verify Turnstile tokens.
     #[validate(length(min = 1, message = "must not be empty"))]
-    #[serde(deserialize_with = "util::deserialize_arc_str")]
     pub turnstile_site_secret: Arc<str>,
 
+    /// Bearer token for the token-protected API endpoints.
     #[validate(length(min = 1, message = "must not be empty"))]
-    #[serde(deserialize_with = "util::deserialize_arc_str")]
-    pub cloudflare_token_value: Arc<str>,
+    pub api_token: Arc<str>,
+
+    /// HMAC key for the `x-client-ip-signature` header set by our own proxy.
+    #[validate(length(min = 1, message = "must not be empty"))]
+    pub client_ip_hmac_key: Arc<str>,
+
+    /// When set, every request must carry it in `x-origin-secret` (injected by Cloudflare).
+    #[serde(default, deserialize_with = "non_empty")]
+    pub origin_secret: Option<Arc<str>>,
+
+    /// Zone and token used to purge the Cloudflare cache; purging is skipped when unset.
+    #[serde(default, deserialize_with = "non_empty")]
+    pub cloudflare_zone_id: Option<Arc<str>>,
+
+    #[serde(default, deserialize_with = "non_empty")]
+    pub cloudflare_purge_token: Option<Arc<str>>,
 
     #[validate(length(min = 1, message = "must not be empty"))]
-    #[serde(deserialize_with = "util::deserialize_arc_str")]
     pub cloudflare_access_key_id: Arc<str>,
 
     #[validate(length(min = 1, message = "must not be empty"))]
-    #[serde(deserialize_with = "util::deserialize_arc_str")]
     pub cloudflare_access_key_secret: Arc<str>,
 
     #[validate(length(min = 1, message = "must not be empty"))]
-    #[serde(deserialize_with = "util::deserialize_arc_str")]
     pub cloudflare_endpoint: Arc<str>,
 
     #[validate(length(min = 1, message = "must not be empty"))]
-    #[serde(deserialize_with = "util::deserialize_arc_str")]
     pub cloudflare_bucket_name: Arc<str>,
 
-    #[validate(length(min = 1, message = "must not be empty"))]
-    #[serde(deserialize_with = "util::deserialize_arc_str")]
-    pub cloudinary_cloud_name: Arc<str>,
+    /// Cloudinary credentials; `POST /api/upload/cdn` answers 503 without all three.
+    #[serde(default, deserialize_with = "non_empty")]
+    pub cloudinary_cloud_name: Option<Arc<str>>,
 
-    #[validate(length(min = 1, message = "must not be empty"))]
-    #[serde(deserialize_with = "util::deserialize_arc_str")]
-    pub cloudinary_api_key: Arc<str>,
+    #[serde(default, deserialize_with = "non_empty")]
+    pub cloudinary_api_key: Option<Arc<str>>,
 
-    #[validate(length(min = 1, message = "must not be empty"))]
-    #[serde(deserialize_with = "util::deserialize_arc_str")]
-    pub cloudinary_api_secret: Arc<str>,
+    #[serde(default, deserialize_with = "non_empty")]
+    pub cloudinary_api_secret: Option<Arc<str>>,
 
-    #[validate(length(min = 1, message = "must not be empty"))]
-    #[serde(deserialize_with = "util::deserialize_arc_str")]
-    pub gemini_api_key: Arc<str>,
+    /// `POST /api/metadata/social` answers 503 without it.
+    #[serde(default, deserialize_with = "non_empty")]
+    pub gemini_api_key: Option<Arc<str>>,
 
-    #[validate(length(min = 1, message = "must not be empty"))]
-    #[serde(deserialize_with = "util::deserialize_arc_str")]
-    pub gcloud_geocoding_api_key: Arc<str>,
+    /// Map links are described without reverse geocoding when unset.
+    #[serde(default, deserialize_with = "non_empty")]
+    pub gcloud_geocoding_api_key: Option<Arc<str>>,
 
-    #[validate(range(min = 8080, max = 8090, message = "must be between 8080 and 8090"))]
+    /// The site's public origin for passkeys (the WebAuthn RP ID is its host)
+    /// and the admin cross-site check, e.g. `http://localhost:18080` for local
+    /// development. Defaults to `DOMAIN` (`https://` is prepended when it has
+    /// no scheme); see [`Env::origin`].
+    #[serde(default, deserialize_with = "non_empty")]
+    pub public_origin: Option<Arc<str>>,
+
+    /// One-time token for `/admin/setup?token=...`, which registers the first
+    /// admin owner while there are no admin users. Unset = setup disabled.
+    #[serde(default, deserialize_with = "non_empty")]
+    pub admin_setup_token: Option<Arc<str>>,
+
+    /// Local bind port (default 8080); unused on Lambda.
+    #[serde(default = "default_port")]
+    #[validate(range(min = 1, message = "must be a valid port"))]
     pub port: u16,
+}
+
+fn default_port() -> u16 {
+    8080
+}
+
+/// Reads an optional variable, treating an empty value as unset.
+fn non_empty<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<Arc<str>>, D::Error> {
+    let value = Option::<Arc<str>>::deserialize(deserializer)?;
+    Ok(value.filter(|v| !v.is_empty()))
+}
+
+/// `scheme://host[:port]` of `value` (a URL, or a bare host that gets
+/// `https://`); `None` unless it is an http(s) URL with a host.
+fn origin_of(value: &str) -> Option<Url> {
+    let value = value.trim().trim_end_matches('/');
+    let url = if value.contains("://") {
+        Url::parse(value)
+    } else {
+        Url::parse(&format!("https://{value}"))
+    }
+    .ok()?;
+    if !matches!(url.scheme(), "http" | "https") || url.host_str().is_none() {
+        return None;
+    }
+    Url::parse(&url.origin().ascii_serialization()).ok()
 }
 
 impl Default for Env {
@@ -104,6 +140,7 @@ impl Default for Env {
 }
 
 impl Env {
+    /// Loads and validates the configuration, exiting the process if it is invalid.
     pub fn new() -> Self {
         let _ = dotenv();
 
@@ -122,6 +159,33 @@ impl Env {
 
         env
     }
+
+    /// The public origin: `PUBLIC_ORIGIN` when set, else `DOMAIN`. `None`
+    /// when that is not a usable http(s) origin.
+    pub fn origin(&self) -> Option<Url> {
+        origin_of(self.public_origin.as_deref().unwrap_or(&self.domain))
+    }
 }
 
 pub static ENV: LazyLock<Env> = LazyLock::new(Env::new);
+
+#[cfg(test)]
+mod tests {
+    use super::origin_of;
+
+    #[test]
+    fn origins_keep_scheme_host_and_port_only() {
+        let origin = |v| origin_of(v).map(|u| u.origin().ascii_serialization());
+        assert_eq!(
+            origin("https://vinuka.dev/").as_deref(),
+            Some("https://vinuka.dev")
+        );
+        assert_eq!(origin("vinuka.dev").as_deref(), Some("https://vinuka.dev"));
+        assert_eq!(
+            origin("http://localhost:18080").as_deref(),
+            Some("http://localhost:18080")
+        );
+        assert_eq!(origin("ftp://vinuka.dev"), None);
+        assert_eq!(origin(""), None);
+    }
+}

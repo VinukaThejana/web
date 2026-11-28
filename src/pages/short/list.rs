@@ -1,10 +1,4 @@
-use crate::{
-    config::state::AppState,
-    database,
-    error::{AppError, HtmlError},
-    model::short::{Link, ToLinks},
-    util::html,
-};
+use crate::{config::state::AppState, database, error::HtmlError, model::short::Link, util::html};
 use askama::Template;
 use axum::{extract::State, response::IntoResponse};
 
@@ -24,10 +18,11 @@ impl Tmpl {
 }
 
 pub async fn render(State(state): State<AppState>) -> Result<impl IntoResponse, HtmlError> {
-    let links = database::short::get_all(state.db().await)
-        .await
-        .map_err(AppError::from_database_error)?
-        .to_links();
+    let links = database::short::list(state.db().await?, "")
+        .await?
+        .into_iter()
+        .map(Link::from)
+        .collect();
 
     html::render(Tmpl::new(links))
 }

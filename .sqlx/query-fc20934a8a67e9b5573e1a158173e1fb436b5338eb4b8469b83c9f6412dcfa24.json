@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE passkey SET last_used_at = now(), credential = COALESCE($2, credential)\n        WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "fc20934a8a67e9b5573e1a158173e1fb436b5338eb4b8469b83c9f6412dcfa24"
+}
