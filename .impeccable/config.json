@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "roboto",
+        "createdAt": "2026-11-27T20:06:25.709Z",
+        "reason": "pre-existing site font (Roboto Flex in HEAD global.css:5); agent only self-hosted it, font choice is the owner's existing design"
+      }
+    ]
+  }
+}
