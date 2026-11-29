@@ -11,6 +11,12 @@ targets = [
 [advisories]
 # Fail on unmaintained crates we depend on directly; transitive ones are out of our hands.
 unmaintained = "workspace"
+ignore = [
+  # chrono is flagged unmaintained, not vulnerable, and has no successor release; it is
+  # wired through sqlx (TIMESTAMPTZ) and the models. Revisit when a maintained fork or
+  # jiff support in sqlx lands.
+  { id = "RUSTSEC-2026-0543", reason = "unmaintained notice only; no replacement yet" },
+]
 
 [licenses]
 allow = [
