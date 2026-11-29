@@ -1,2 +1,2 @@
-{#- A post's state as a pill; the including template sets `published`. #}
-{% if published %}<span class="adm-pill adm-pill-pub">Published</span>{% else %}<span class="adm-pill">Draft</span>{% endif %}
+{#- A post's state in the code voice; the including template sets `published`. #}
+{% if published %}<span class="adm-tag">published</span>{% else %}<span class="adm-tag adm-tag-draft">draft</span>{% endif %}

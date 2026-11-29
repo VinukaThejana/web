@@ -7,53 +7,45 @@
 {% endblock %}
 
 {% block content %}
-<section class="pub-status">
-  <div class="pub-band">
-    <div class="pub-in pub-band-in">
-      <div>
-        <h1 class="pub-h1">429 – Too Many Requests</h1>
-        <p class="pub-band-sub">
-    You've sent too many requests in a short time. Please wait {{ wait_time }} seconds and try again.
-  </p>
-      </div>
+<div class="pub-in">
+  <header class="src-b">
+    <span class="src-g" aria-hidden="true">--&gt;</span>
+    <div class="src-c">
+      <p class="src-loc"><span class="src-path" data-fill="path"></span><span>429</span></p>
+      <h1 class="pub-h1">429 – Too Many Requests</h1>
+      <p class="pub-lede pub-status-lede">
+        You've sent too many requests in a short time. Please wait {{ wait_time }} seconds and try again.
+      </p>
       <div class="pub-acts">
-    <a href="/" data-action="back"
-      class="pub-btn pub-btn-lg">
-      {{ crate::util::icon::ARROW_LEFT.svg("")|safe }} Go Back
-    </a>
-    <a href="/"
-      class="pub-btn pub-btn-go pub-btn-lg">
-      {{ crate::util::icon::HOUSE.svg("")|safe }} Back to Home
-    </a>
+        <a href="/" data-action="back" class="pub-btn pub-btn-lg">
+          {{ crate::util::icon::ARROW_LEFT.svg("")|safe }} Go Back
+        </a>
+        <a href="/" class="pub-btn pub-btn-go pub-btn-lg">
+          {{ crate::util::icon::HOUSE.svg("")|safe }} Back to Home
+        </a>
       </div>
     </div>
-  </div>
+  </header>
 
-  <div class="pub-in pub-body pub-status-body">
-    <pre class="pub-code" tabindex="0"><span class="pub-code-kw">use</span> axum::{Router, http::StatusCode, response::IntoResponse};
+  <div class="src-gap src-gap-lg" aria-hidden="true"></div>
 
-<span class="pub-code-kw">async fn</span> <span class="pub-code-fn">handle_429</span>() -> <span class="pub-code-kw">impl</span> IntoResponse {
-    (StatusCode::<span class="pub-code-ty">TOO_MANY_REQUESTS</span>, <span class="pub-code-str">"Too many requests - please try again later"</span>)
-}
-
-<span class="pub-code-kw">let</span> app = Router::<span class="pub-code-fn">new</span>()
-    .<span class="pub-code-fn">route</span>(<span class="pub-code-str">"/"</span>, get(home))
-    .<span class="pub-code-fn">layer</span>(tower::limit::RateLimitLayer::new());
-
-<span class="pub-code-cm">// Request to "<span data-fill="path"></span>"</span>
-<span class="pub-code-err">Error</span>: <span class="pub-code-ty">429 Too Many Requests</span>
-<span class="pub-code-fn">trace</span>: router::handle_429 at src/main.rs:53</pre>
-
-    <div class="pub-status-try">
-    <p class="pub-comment-line">// Explore these while you wait?</p>
-    <ul class="pub-try">
-      <li><a href="/#latest-articles">→ Latest articles</a></li>
-      <li><a href="/about#project-showcase">→ Projects showcase</a></li>
-      <li><a href="/about#about-me">→ About me</a></li>
-    </ul>
+  {#- The same story as rustc would tell it, with the real path. #}
+  <div class="src-b">
+    <span class="src-g" aria-hidden="true">=</span>
+    <div class="src-c">
+      <pre class="pub-diag" tabindex="0" aria-label="Diagnostic"><span class="pub-diag-err">error[429]</span>: too many requests
+  <span class="pub-diag-k">--&gt;</span> <span data-fill="path"></span>
+   <span class="pub-diag-k">|</span>
+   <span class="pub-diag-k">=</span> <span class="pub-diag-hl">help</span>: wait {{ wait_time }} seconds, then try again</pre>
+      <p class="src-eq pub-status-help"><span class="src-k">= help:</span> explore these while you wait?</p>
+      <ul class="pub-try">
+        <li><a href="/#latest-articles"><span class="src-k" aria-hidden="true">--&gt;</span>Latest articles</a></li>
+        <li><a href="/about#project-showcase"><span class="src-k" aria-hidden="true">--&gt;</span>Projects showcase</a></li>
+        <li><a href="/about#about-me"><span class="src-k" aria-hidden="true">--&gt;</span>About me</a></li>
+      </ul>
     </div>
   </div>
-</section>
+</div>
 
 {% call super() %}
 {% endblock %}

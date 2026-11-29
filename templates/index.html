@@ -15,43 +15,59 @@
 {% block nav_home %}aria-current="page"{% endblock %}
 
 {% block content %}
-<section class="pub-band">
-  <div class="pub-in pub-hero">
-    <img src="https://res.cloudinary.com/ddhhebpcx/image/upload/c_crop,g_auto,h_1300,w_1300/f_auto,q_auto,w_320,h_320,c_fill/vinuka.dev/profile/PXL_20250630_084619837_2_fm6r9r"
+<div class="pub-in">
+  {#- Who I am first: the photo, the heading with its caret note, the intro,
+      `= note:` facts and links on the rail; the signup beside it on desktop. #}
+  <section class="src-b" aria-labelledby="hero-h">
+    <span class="src-g" aria-hidden="true">--&gt;</span>
+    <div class="src-c pub-hero-row">
+      <div>
+        <p class="src-loc">
+          <span class="src-path">src/vinuka.rs</span>
+          <span>Sri Lanka<span data-local-time hidden> · <time data-fill="local-time"></time> local</span></span>
+        </p>
+        <div class="pub-hero">
+          <img src="https://res.cloudinary.com/ddhhebpcx/image/upload/c_crop,g_auto,h_1300,w_1300/f_auto,q_auto,w_320,h_320,c_fill/vinuka.dev/profile/PXL_20250630_084619837_2_fm6r9r"
       srcset="https://res.cloudinary.com/ddhhebpcx/image/upload/c_crop,g_auto,h_1300,w_1300/f_auto,q_auto,w_160,h_160,c_fill/vinuka.dev/profile/PXL_20250630_084619837_2_fm6r9r 1x, https://res.cloudinary.com/ddhhebpcx/image/upload/c_crop,g_auto,h_1300,w_1300/f_auto,q_auto,w_320,h_320,c_fill/vinuka.dev/profile/PXL_20250630_084619837_2_fm6r9r 2x"
-      width="160" height="160" alt="Profile Photo" class="pub-photo" loading="eager">
-    <div class="pub-hero-text">
-      <h1 class="pub-h1">
-        <span class="pub-go">Software</span> Engineer
-        {{ crate::util::icon::CODE.svg("pub-code-mark")|safe }}
-      </h1>
-      <p class="pub-lede">
-        I'm <span class="pub-name">Vinuka Kodituwakku</span>. I work on backend systems and share what I learn here. This blog contains my notes on system design, architecture patterns, and technical solutions I've worked through. I write about real challenges in backend development and the approaches that have worked for me. If you're curious about backend tech, you might find something interesting.
-      </p>
+      width="160" height="160" alt="Vinuka Kodituwakku" class="pub-photo" loading="eager">
+          <div>
+            {#- The label hangs under the carets, right-aligned to the word, like rustc's. #}
+            <h1 id="hero-h" class="pub-h1 pub-h1-hero">Software <span class="pub-carets pub-mark">Engineer<span class="pub-mark-note" aria-hidden="true">backend · systems · infra</span></span></h1>
+            <p class="pub-lede">
+              I'm <span class="pub-name">Vinuka Kodituwakku</span>. I work on backend systems and share what I learn here. This blog contains my notes on system design, architecture patterns, and technical solutions I've worked through. I write about real challenges in backend development and the approaches that have worked for me. If you're curious about backend tech, you might find something interesting.
+            </p>
+            <p class="src-eq"><span class="src-k">= note:</span> co-founder of <a href="https://kernel70.com" target="_blank" rel="noopener">Kernel70</a></p>
+            <div class="src-eq pub-socials">
+              <span class="src-k" aria-hidden="true">= links:</span>
+              {% for social in socials %}
+              <a href="{{ social.url }}" class="pub-social" aria-label="{{ social.name }}" title="{{ social.name }}" target="_blank" rel="noreferrer">
+                {% if social.name == "Substack" %}
+                  {{ social.icon.svg("pub-social-sm")|safe }}
+                {% else %}
+                  {{ social.icon.svg("")|safe }}
+                {% endif %}
+              </a>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+      {% include "components/newsletter/signup.html" %}
+    </div>
+  </section>
 
-      <div class="pub-socials">
-        {% for social in socials %}
-        <a href="{{ social.url }}" class="pub-social" aria-label="{{ social.name }}" target="_blank"
-          rel="noreferrer">
-          {% if social.name == "Substack" %}
-            {{ social.icon.svg("pub-social-sm")|safe }}
-          {% else %}
-            {{ social.icon.svg("")|safe }}
-          {% endif %}
-        </a>
-        {% endfor %}
+  <div class="src-gap src-gap-lg" aria-hidden="true"></div>
+
+  <section id="latest-articles" aria-labelledby="latest-h">
+    {% if posts.len() > 0 %}
+    <div class="src-b">
+      <span class="src-g src-g-fn" aria-hidden="true">mod</span>
+      <div class="src-c pub-sec-hd">
+        <h2 id="latest-h" class="pub-h2">Latest articles</h2>
+        <a href="/blog/1" class="pub-sec-link">--&gt; blog/</a>
       </div>
     </div>
-  </div>
-</section>
-
-<div class="pub-in pub-body pub-home">
-  {% include "components/newsletter/signup.html" %}
-
-  <!-- Latest Articles -->
-  <section id="latest-articles" class="pub-latest">
-    {% if posts.len() > 0 %}
-      <h2 class="pub-h2"><span class="pub-go">Latest</span> articles</h2>
+    <div class="src-gap" aria-hidden="true"></div>
     {% endif %}
 
     <div class="pub-rows">
@@ -63,8 +79,9 @@
     </div>
 
     {% if has_more %}
-      <!-- See More Button -->
-      <div class="pub-more">
+    <div class="src-b pub-more">
+      <span class="src-g" aria-hidden="true"></span>
+      <div class="src-c">
         <button
           id="load-more-button"
           hx-post="/api/components/posts/home/load-more"
@@ -83,8 +100,7 @@
         {#- Filled by each load-more response, so screen readers hear what was added. #}
         <p id="load-more-status" class="sr-only" role="status" aria-live="polite"></p>
       </div>
-    {% else %}
-      <div></div>
+    </div>
     {% endif %}
   </section>
 </div>

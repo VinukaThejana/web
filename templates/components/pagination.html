@@ -1,135 +1,48 @@
-{#- Condensed page tabs on a hairline: the current page is filled green like the
-    bar's current tab; phones show "p2/3" between prev and next. #}
-<div class="pub-pager">
-  <nav aria-label="Pagination" class="pub-pages">
-    <!-- Previous Button -->
+{#- Page steps on the rail: `<- prev`, the page numbers (the current one under
+    green carets), `next ->`. Phones show "2/3" instead of the numbers. Needs
+    `page`, `total_pages` and `path` (e.g. "/blog"). #}
+{%- macro num(i, page, path) -%}
+{%- if i == page -%}
+<span aria-current="page" class="pub-page"><span class="sr-only">Page </span>{{ i }}</span>
+{%- else -%}
+<a href="{{ path }}/{{ i }}" aria-label="Page {{ i }}" class="pub-page">{{ i }}</a>
+{%- endif -%}
+{%- endmacro -%}
+<div class="src-b pub-pager">
+  <span class="src-g" aria-hidden="true"></span>
+  <nav aria-label="Pagination" class="src-c pub-pages">
     {% if page > 1 %}
-    <a href="{{ path }}/{{ page - 1 }}" aria-label="Previous page"
-      class="pub-page pub-page-step">
-      <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="pub-page-icon" viewBox="0 0 20 20" fill="currentColor">
-        <path fill-rule="evenodd"
-          d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z"
-          clip-rule="evenodd" />
-      </svg>
-      <span class="pub-wide">prev</span>
-    </a>
+    <a href="{{ path }}/{{ page - 1 }}" class="pub-page" rel="prev">&lt;- prev</a>
     {% else %}
-    <span class="pub-page pub-page-step pub-page-off">
-      <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="pub-page-icon" viewBox="0 0 20 20" fill="currentColor">
-        <path fill-rule="evenodd"
-          d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z"
-          clip-rule="evenodd" />
-      </svg>
-      <span class="pub-wide">prev</span>
-    </span>
+    <span class="pub-page pub-page-off" aria-hidden="true">&lt;- prev</span>
     {% endif %}
 
-    <!-- Page Numbers with Truncation -->
-    <div class="pub-page-nums">
-      {% if total_pages <= 7 %} <!-- Show all pages if total is 7 or fewer -->
-        {% for i in 1..=(total_pages) %}
-        {% if i == page %}
-        <span aria-current="page" class="pub-page">
-          <span class="sr-only">Page </span><span aria-hidden="true" class="pub-page-p">p</span>{{ i }}
-        </span>
-        {% else %}
-        <a href="{{ path }}/{{ i }}" aria-label="Page {{ i }}"
-          class="pub-page">
-          <span aria-hidden="true" class="pub-page-p">p</span>{{ i }}
-        </a>
-        {% endif %}
-        {% endfor %}
-        {% else %}
-        <!-- Complex pagination with truncation -->
-        {% if page <= 3 %} <!-- Show 1 2 3 4 ... last -->
-          {% for i in 1..=4 %}
-          {% if i == page %}
-          <span aria-current="page" class="pub-page">
-            <span class="sr-only">Page </span><span aria-hidden="true" class="pub-page-p">p</span>{{ i }}
-          </span>
-          {% else %}
-          <a href="{{ path }}/{{ i }}" aria-label="Page {{ i }}"
-            class="pub-page">
-            <span aria-hidden="true" class="pub-page-p">p</span>{{ i }}
-          </a>
-          {% endif %}
-          {% endfor %}
-          <span class="pub-page pub-page-gap">...</span>
-          <a href="{{ path }}/{{ total_pages }}" aria-label="Page {{ total_pages }}"
-            class="pub-page">
-            <span aria-hidden="true" class="pub-page-p">p</span>{{ total_pages }}
-          </a>
-          {% elif page >= total_pages - 2 %}
-          <!-- Show first ... third-last second-last last -->
-          <a href="{{ path }}/1" aria-label="Page 1"
-            class="pub-page">
-            <span aria-hidden="true" class="pub-page-p">p</span>1
-          </a>
-          <span class="pub-page pub-page-gap">...</span>
-          {% for i in (total_pages - 3)..=(total_pages) %}
-          {% if i == page %}
-          <span aria-current="page" class="pub-page">
-            <span class="sr-only">Page </span><span aria-hidden="true" class="pub-page-p">p</span>{{ i }}
-          </span>
-          {% else %}
-          <a href="{{ path }}/{{ i }}" aria-label="Page {{ i }}"
-            class="pub-page">
-            <span aria-hidden="true" class="pub-page-p">p</span>{{ i }}
-          </a>
-          {% endif %}
-          {% endfor %}
-          {% else %}
-          <!-- Show first ... current-1 current current+1 ... last -->
-          <a href="{{ path }}/1" aria-label="Page 1"
-            class="pub-page">
-            <span aria-hidden="true" class="pub-page-p">p</span>1
-          </a>
-          <span class="pub-page pub-page-gap">...</span>
-          {% for i in (page - 1)..=(page + 1) %}
-          {% if i == page %}
-          <span aria-current="page" class="pub-page">
-            <span class="sr-only">Page </span><span aria-hidden="true" class="pub-page-p">p</span>{{ i }}
-          </span>
-          {% else %}
-          <a href="{{ path }}/{{ i }}" aria-label="Page {{ i }}"
-            class="pub-page">
-            <span aria-hidden="true" class="pub-page-p">p</span>{{ i }}
-          </a>
-          {% endif %}
-          {% endfor %}
-          <span class="pub-page pub-page-gap">...</span>
-          <a href="{{ path }}/{{ total_pages }}" aria-label="Page {{ total_pages }}"
-            class="pub-page">
-            <span aria-hidden="true" class="pub-page-p">p</span>{{ total_pages }}
-          </a>
-          {% endif %}
-          {% endif %}
-    </div>
-
-    <!-- Mobile Page Display -->
-    <span class="pub-page pub-page-now">
-      <span class="sr-only">Page </span><span aria-hidden="true" class="pub-page-p">p</span>{{ page }}<span aria-hidden="true" class="pub-page-p">/</span><span class="sr-only"> of </span>{{ total_pages }}
+    <span class="pub-page-nums">
+      {% if total_pages <= 7 %}
+        {% for i in 1..=(total_pages) %}{% call num(i, page, path) %}{% endfor %}
+      {% elif page <= 3 %}
+        {% for i in 1..=4 %}{% call num(i, page, path) %}{% endfor %}
+        <span class="pub-page pub-page-off" aria-hidden="true">…</span>
+        {% call num(total_pages, page, path) %}
+      {% elif page >= total_pages - 2 %}
+        {% call num(1, page, path) %}
+        <span class="pub-page pub-page-off" aria-hidden="true">…</span>
+        {% for i in (total_pages - 3)..=(total_pages) %}{% call num(i, page, path) %}{% endfor %}
+      {% else %}
+        {% call num(1, page, path) %}
+        <span class="pub-page pub-page-off" aria-hidden="true">…</span>
+        {% for i in (page - 1)..=(page + 1) %}{% call num(i, page, path) %}{% endfor %}
+        <span class="pub-page pub-page-off" aria-hidden="true">…</span>
+        {% call num(total_pages, page, path) %}
+      {% endif %}
     </span>
 
-    <!-- Next Button -->
-    {% if page < total_pages %} <a href="{{ path }}/{{ page + 1 }}" aria-label="Next page"
-      class="pub-page pub-page-step">
-      <span class="pub-wide">next</span>
-      <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="pub-page-icon" viewBox="0 0 20 20" fill="currentColor">
-        <path fill-rule="evenodd"
-          d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"
-          clip-rule="evenodd" />
-      </svg>
-      </a>
-      {% else %}
-      <span class="pub-page pub-page-step pub-page-off">
-        <span class="pub-wide">next</span>
-        <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="pub-page-icon" viewBox="0 0 20 20" fill="currentColor">
-          <path fill-rule="evenodd"
-            d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"
-            clip-rule="evenodd" />
-        </svg>
-      </span>
-      {% endif %}
+    <span class="pub-page pub-page-now"><span class="sr-only">Page </span>{{ page }}<span aria-hidden="true">/</span><span class="sr-only"> of </span>{{ total_pages }}</span>
+
+    {% if page < total_pages %}
+    <a href="{{ path }}/{{ page + 1 }}" class="pub-page" rel="next">next -&gt;</a>
+    {% else %}
+    <span class="pub-page pub-page-off" aria-hidden="true">next -&gt;</span>
+    {% endif %}
   </nav>
 </div>

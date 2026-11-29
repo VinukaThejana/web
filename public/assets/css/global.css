@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./admin.css";
 
 /*
  * Self-hosted Google Fonts (latin subset only, weights 400–700), downloaded from
@@ -54,24 +55,6 @@
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-/*
- * The public site's condensed voice (`.pub`, see the end of this file): the
- * admin face above cut down for readers, 26 KB instead of 196 KB. Width
- * pinned at the admin's 72%, weight limited to 700–800 and optical size to
- * 14–60 (so it renders like the admin's at every size used), and only the
- * glyphs in `unicode-range`; anything else falls back to Roboto Flex. Made
- * with fontTools' instancer and subsetter from roboto-flex-wdth-latin.woff2.
- * The URL must match the `<link rel="preload">` in templates/layout.html.
- */
-@font-face {
-  font-family: "Roboto Flex Cond";
-  font-style: normal;
-  font-weight: 700 800;
-  font-display: swap;
-  src: url(../fonts/roboto-flex-cond-public.woff2?v=1) format("woff2");
-  unicode-range: U+0020-007E, U+00A0, U+00A9, U+00B7, U+00D7, U+2013-2014, U+2018-2019, U+201C-201D, U+2022, U+2026, U+2190, U+2192;
-}
-
 html {
   font-family: "Roboto Flex", ui-sans-serif, system-ui, sans-serif;
 }
@@ -123,2165 +106,95 @@ html {
   }
 }
 
-/*
- * The admin area (templates/admin/*, `<body class="adm">`): "Racing livery"
- * in the public site's colours. A card-navy shell (top bar and page-head
- * band) with one green stripe, green as the only action/selection colour,
- * pink only for race-number roundels, darker pit-board slabs on the deep
- * navy ground. Roboto Flex for text; Roboto Flex condensed (width axis)
- * uppercase for headings, tabs, buttons and big numerals; JetBrains Mono for
- * keys, slugs and URLs. Motion only on state changes: 160–200ms, strong ease-out, press
- * to scale(0.97). Approved mock: .impeccable/mocks/livery-approved.frag.html.
- */
-@layer components {
-  .adm {
-    /* The public site's night palette (Tailwind v4 grays, the site's green
-       and pink): ground, card navy for the shell and panels, a darker
-       pit-board navy for slabs. Green is the one action/selection colour;
-       pink marks race-number roundels only. */
-    --ground: #101828;
-    --shell: #1e2939;
-    --surface: #1e2939;
-    --pit: #0b1220;
-    --hover: #162032;
-    --line: #2b3546;
-    --rule: #4a5565;
-    --edge: #6a7282;
-    --ink: #f3f4f6;
-    --soft: #d1d5dc;
-    --muted: #99a1af;
-    --label: #99a1af;
-    --go: #05df72;
-    --go-hi: #7bf1a8;
-    --go-ink: #03170b;
-    --go-ledge: #016630;
-    --go-ring: rgb(5 223 114 / 0.3);
-    --mark: #ff79c6;
-    --navy-btn: #101828;
-    --navy-hi: #364153;
-    --ledge: #03060c;
-    --red: #ff6467;
-    --red-fill: #c62828;
-    /* The danger fill's hover/press step; white text stays above 4.5:1. */
-    --red-fill-hi: #dc2f2f;
-    --placeholder: #99a1af;
-    --skeleton: #2b3646;
-    --drop: rgb(5 223 114 / 0.08);
-    /* The preview shows a post as the public site renders it: its dark ground. */
-    --preview-ground: #101828;
-    --preview-ink: #f3f4f6;
-    --sans: "Roboto Flex", ui-sans-serif, system-ui, sans-serif;
-    /* Headings, tabs, buttons, pills and big numerals: Roboto Flex on its
-       width axis, condensed (see the "Roboto Flex Condensed" face). */
-    --cond: "Roboto Flex Condensed", "Roboto Flex", "Arial Narrow", sans-serif;
-    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-    --ease: cubic-bezier(0.23, 1, 0.32, 1);
-
-    color-scheme: dark;
-    background: var(--ground);
-    color: var(--ink);
-    font-family: var(--sans);
-    font-size: 1rem;
-    line-height: 1.5;
-    caret-color: var(--go);
-    accent-color: var(--go);
-    scrollbar-color: var(--rule) var(--ground);
-    -webkit-font-smoothing: antialiased;
-    -webkit-tap-highlight-color: transparent;
-  }
-
-  .adm ::selection {
-    background: rgb(5 223 114 / 0.3);
-    color: var(--ink);
-  }
-
-  .adm :focus-visible {
-    outline: 3px solid var(--go);
-    outline-offset: 3px;
-  }
-
-  /* On green fills the focus ring turns light. */
-  .adm-tab[aria-current="page"]:focus-visible,
-  .adm-act-pri:focus-visible,
-  .adm-btn-primary:focus-visible {
-    outline-color: var(--ink);
-  }
-
-  .adm a {
-    text-underline-offset: 3px;
-  }
-
-  .adm-mono {
-    font-family: var(--mono);
-    font-size: 0.875em;
-    font-variant-ligatures: none;
-  }
-
-  .adm-num {
-    font-variant-numeric: tabular-nums;
-  }
-
-  .adm-muted {
-    color: var(--muted);
-  }
-
-  .adm-icon {
-    flex: none;
-    width: 1.25rem;
-    height: 1.25rem;
-  }
-
-  .adm-skip {
-    position: fixed;
-    top: 0.5rem;
-    left: 0.5rem;
-    z-index: 50;
-    padding: 0.5rem 1rem;
-    background: var(--pit);
-    color: var(--ink);
-    transform: translateY(-200%);
-  }
-
-  .adm-skip:focus {
-    transform: none;
-  }
-
-  /* ---- Shell: card-navy bar, green stripe, condensed tabs ---- */
-  .adm-bar {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "brand account" "tabs tabs";
-    align-items: center;
-    background: var(--shell);
-    border-bottom: 5px solid var(--go);
-  }
-
-  .adm-brand {
-    grid-area: brand;
-    display: flex;
-    align-items: baseline;
-    gap: 0.625rem;
-    padding: 0 1rem;
-    font: 800 1.4375rem/1 var(--cond);
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
-    text-decoration: none;
-    color: var(--ink);
-    white-space: nowrap;
-  }
-
-  .adm-brand small {
-    font: 500 0.8125rem/1 var(--sans);
-    letter-spacing: 0.1em;
-    color: var(--soft);
-  }
-
-  .adm-tabs {
-    grid-area: tabs;
-    display: flex;
-    padding-left: 0.25rem;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .adm-tabs::-webkit-scrollbar {
-    display: none;
-  }
-
-  .adm-tab {
-    display: flex;
-    flex: none;
-    align-items: center;
-    height: 2.75rem;
-    padding: 0 0.9375rem;
-    font: 700 1.0625rem/1 var(--cond);
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
-    text-decoration: none;
-    color: var(--ink);
-    white-space: nowrap;
-    transition: background-color 160ms var(--ease);
-  }
-
-  .adm-tab:focus-visible {
-    outline-offset: -3px;
-  }
-
-  .adm-tab[aria-current="page"] {
-    background: var(--go);
-    color: var(--go-ink);
-  }
-
-  .adm-account {
-    grid-area: account;
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    height: 3.625rem;
-    padding: 0 1rem 0 0.75rem;
-    border: 0;
-    background: transparent;
-    color: var(--ink);
-    font: inherit;
-    text-align: right;
-    cursor: pointer;
-    transition: background-color 160ms var(--ease);
-  }
-
-  .adm-account:has(+ :popover-open) {
-    background: rgb(255 255 255 / 0.07);
-  }
-
-  .adm-who {
-    display: none;
-  }
-
-  .adm-who b {
-    display: block;
-    font-size: 0.9375rem;
-    font-weight: 500;
-    line-height: 1.2;
-  }
-
-  .adm-who span {
-    display: block;
-    font-size: 0.75rem;
-    letter-spacing: 0.04em;
-    color: var(--soft);
-  }
-
-  .adm-av {
-    display: grid;
-    place-items: center;
-    width: 2.25rem;
-    height: 2.25rem;
-    border-radius: 50%;
-    background: var(--pit);
-    color: var(--ink);
-    font: 800 0.9375rem/1 var(--cond);
-    letter-spacing: 0.05em;
-    transition: transform 160ms var(--ease);
-  }
-
-  .adm-account:active .adm-av {
-    transform: scale(0.97);
-  }
-
-  .adm-account .adm-icon {
-    display: none;
-  }
-
-  @media (min-width: 64rem) {
-    .adm-bar {
-      grid-template-columns: auto minmax(0, 1fr) auto;
-      grid-template-areas: "brand tabs account";
-      align-items: stretch;
-      height: 4.75rem;
-      padding: 0 2.5rem;
-      border-bottom-width: 6px;
-    }
-
-    .adm-brand {
-      align-self: center;
-      margin-right: 1.5rem;
-      padding: 0;
-      font-size: 1.625rem;
-    }
-
-    /* Eight tabs fit beside the account from 90rem; narrower desktops get
-       tighter tabs and, below about 80rem, scroll them sideways like phones
-       (shell.js keeps the current one in view). */
-    .adm-tabs {
-      padding: 0;
-    }
-
-    .adm-tab {
-      height: auto;
-      padding: 0 0.8125rem;
-      font-size: 1.0625rem;
-    }
-
-    .adm-account {
-      height: auto;
-      margin-right: -0.75rem;
-      padding: 0 0.75rem;
-    }
-
-    .adm-who,
-    .adm-account .adm-icon {
-      display: block;
-    }
-
-    .adm-av {
-      width: 2.5rem;
-      height: 2.5rem;
-      font-size: 1rem;
-    }
-  }
-
-  @media (min-width: 90rem) {
-    .adm-brand {
-      margin-right: 2.75rem;
-    }
-
-    .adm-tabs {
-      overflow: visible;
-    }
-
-    .adm-tab {
-      padding: 0 1.25rem;
-      font-size: 1.1875rem;
-    }
-  }
-
-  /* The account menu (popover): who, account, purge (owners), log out. */
-  .adm-menu {
-    position: fixed;
-    inset: 3.75rem 0.75rem auto auto;
-    margin: 0;
-    min-width: 15rem;
-    padding: 0.375rem;
-    border: 2px solid var(--edge);
-    border-radius: 6px;
-    background: var(--surface);
-    color: var(--ink);
-    opacity: 0;
-    transform: translateY(-4px) scale(0.97);
-    transform-origin: top right;
-    transition:
-      opacity 120ms var(--ease),
-      transform 120ms var(--ease),
-      overlay 120ms allow-discrete,
-      display 120ms allow-discrete;
-  }
-
-  .adm-menu:popover-open {
-    opacity: 1;
-    transform: none;
-    transition-duration: 180ms;
-  }
-
-  @starting-style {
-    .adm-menu:popover-open {
-      opacity: 0;
-      transform: translateY(-4px) scale(0.97);
-    }
-  }
-
-  @media (min-width: 64rem) {
-    .adm-menu {
-      inset: 4.5rem 1.5rem auto auto;
-    }
-  }
-
-  .adm-menu-who {
-    padding: 0.5rem 0.625rem 0.625rem;
-    margin-bottom: 0.375rem;
-    border-bottom: 1px solid var(--line);
-    font-size: 0.8125rem;
-    color: var(--muted);
-  }
-
-  .adm-menu-who strong {
-    display: block;
-    font-size: 0.9375rem;
-    font-weight: 600;
-    color: var(--ink);
-  }
-
-  .adm-menu-item {
-    display: flex;
-    width: 100%;
-    padding: 0.5rem 0.625rem;
-    border: 0;
-    border-radius: 4px;
-    background: transparent;
-    color: var(--ink);
-    font: 700 1.0625rem/1.2 var(--cond);
-    letter-spacing: 0.06em;
-    text-align: left;
-    text-transform: uppercase;
-    text-decoration: none;
-    cursor: pointer;
-    transition: background-color 160ms var(--ease), color 160ms var(--ease);
-  }
-
-  .adm-menu-item[aria-current="page"] {
-    color: var(--go);
-  }
-
-  .adm-menu-group,
-  .adm-menu-group + form {
-    margin-top: 0.375rem;
-    padding-top: 0.375rem;
-    border-top: 1px solid var(--line);
-  }
-
-  .adm-menu-status {
-    padding: 0.125rem 0.625rem 0.375rem;
-    font-size: 0.875rem;
-  }
-
-  .adm-menu-status:empty {
-    display: none;
-  }
-
-  /* ---- Page-head band: title, status line, actions ---- */
-  .adm-band {
-    background: var(--shell);
-  }
-
-  .adm-band-in {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 1.125rem 2rem;
-    padding: 1.25rem 1rem 1.5rem;
-  }
-
-  .adm-band-in > :first-child {
-    min-width: 0;
-  }
-
-  .adm-h1 {
-    font: 800 2.75rem/0.9 var(--cond);
-    letter-spacing: 0.01em;
-    text-transform: uppercase;
-    overflow-wrap: anywhere;
-  }
-
-  .adm-band-sub {
-    margin-top: 0.5rem;
-    font-size: 0.875rem;
-    color: var(--soft);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .adm-band .adm-pill {
-    vertical-align: 0.5em;
-  }
-
-  .adm-back {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.375rem;
-    margin-bottom: 0.75rem;
-    font: 700 0.9375rem/1 var(--cond);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--soft);
-    text-decoration: none;
-  }
-
-  .adm-back .adm-icon {
-    width: 1rem;
-    height: 1rem;
-  }
-
-  .adm-acts {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    width: 100%;
-  }
-
-  /* The band's big actions: icon, condensed label, a small hint. */
-  .adm-act {
-    display: flex;
-    align-items: center;
-    gap: 0.875rem;
-    height: 3.625rem;
-    padding: 0 1.25rem;
-    border: 2px solid var(--navy-btn);
-    border-radius: 6px;
-    background: var(--navy-btn);
-    color: var(--ink);
-    box-shadow: 0 4px 0 var(--ledge);
-    font: inherit;
-    text-align: left;
-    text-decoration: none;
-    cursor: pointer;
-    transition:
-      background-color 160ms var(--ease),
-      transform 110ms var(--ease),
-      box-shadow 110ms var(--ease);
-  }
-
-  /* The press: the button drops onto its ledge. */
-  .adm-act:active {
-    transform: translateY(3px);
-    box-shadow: 0 1px 0 var(--ledge);
-  }
-
-  /* Phones: label left, hint right, on one line. */
-  .adm-act > span {
-    display: flex;
-    flex: 1;
-    align-items: baseline;
-    min-width: 0;
-    gap: 0.75rem;
-  }
-
-  .adm-act b {
-    flex: none;
-    font: 700 1.3125rem/1 var(--cond);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
-
-  .adm-act small {
-    margin-left: auto;
-    overflow: hidden;
-    font-size: 0.75rem;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    color: var(--soft);
-  }
-
-  .adm-act-pri {
-    border-color: var(--go);
-    background: var(--go);
-    color: var(--go-ink);
-    box-shadow: 0 4px 0 var(--go-ledge);
-  }
-
-  .adm-act-pri:active {
-    box-shadow: 0 1px 0 var(--go-ledge);
-  }
-
-  .adm-act-pri small {
-    color: var(--go-ink);
-  }
-
-  @media (min-width: 64rem) {
-    .adm-band-in {
-      flex-wrap: nowrap;
-      padding: 1.375rem 2.5rem 1.875rem;
-    }
-
-    .adm-h1 {
-      font-size: 3.75rem;
-      line-height: 0.88;
-    }
-
-    .adm-band-sub {
-      margin-top: 0.625rem;
-      font-size: 0.9375rem;
-    }
-
-    .adm-acts {
-      flex-direction: row;
-      flex: none;
-      gap: 0.875rem;
-      width: auto;
-    }
-
-    .adm-act {
-      height: 4.25rem;
-      padding: 0 1.75rem 0 1.25rem;
-    }
-
-    .adm-act .adm-icon {
-      width: 1.5rem;
-      height: 1.5rem;
-    }
-
-    .adm-act > span {
-      display: block;
-      flex: none;
-    }
-
-    .adm-act b {
-      display: block;
-      font-size: 1.4375rem;
-    }
-
-    .adm-act small {
-      display: block;
-      margin: 0.3125rem 0 0;
-      font-size: 0.8125rem;
-    }
-  }
-
-  /* ---- Work area ---- */
-  .adm-body {
-    padding: 1.25rem 1rem 4rem;
-  }
-
-  @media (min-width: 64rem) {
-    .adm-body {
-      padding: 1.75rem 2.5rem 5rem;
-    }
-  }
-
-  .adm-hd {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.5rem 1rem;
-  }
-
-  .adm-hd > span {
-    font-size: 0.875rem;
-    color: var(--muted);
-  }
-
-  .adm-h2 {
-    font: 800 1.5rem/1 var(--cond);
-    letter-spacing: 0.02em;
-    text-transform: uppercase;
-  }
-
-  .adm-h3 {
-    font: 700 1.25rem/1 var(--cond);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-
-  @media (min-width: 64rem) {
-    .adm-h2 {
-      font-size: 1.875rem;
-    }
-  }
-
-  .adm-lede {
-    margin-top: 0.375rem;
-    font-size: 0.9375rem;
-    color: var(--muted);
-  }
-
-  .adm-section {
-    margin-top: 2.75rem;
-  }
-
-  .adm-link {
-    color: var(--ink);
-    text-decoration: underline;
-    text-decoration-color: var(--go);
-    text-decoration-thickness: 2px;
-    transition: color 160ms var(--ease);
-  }
-
-  .adm-title-link {
-    color: var(--ink);
-    font-weight: 500;
-    text-decoration: none;
-    transition: color 160ms var(--ease);
-  }
-
-  .adm-subtabs {
-    display: flex;
-    gap: 1.5rem;
-    margin-bottom: 1.25rem;
-    border-bottom: 2px solid var(--edge);
-  }
-
-  .adm-subtab {
-    position: relative;
-    padding: 0.5rem 0;
-    font: 700 1.125rem/1 var(--cond);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--muted);
-    text-decoration: none;
-    transition: color 160ms var(--ease);
-  }
-
-  .adm-subtab[aria-current="page"] {
-    color: var(--ink);
-  }
-
-  .adm-subtab[aria-current="page"]::after {
-    content: "";
-    position: absolute;
-    inset: auto 0 -2px;
-    height: 5px;
-    background: var(--go);
-  }
-
-  /* ---- Buttons: one shape; outline (default), primary, navy, danger ---- */
-  .adm-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    min-height: 2.75rem;
-    padding: 0.375rem 1.125rem;
-    border: 2px solid var(--edge);
-    border-radius: 6px;
-    background: transparent;
-    color: var(--ink);
-    font: 700 1.0625rem/1 var(--cond);
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
-    text-decoration: none;
-    white-space: nowrap;
-    cursor: pointer;
-    user-select: none;
-    transition:
-      background-color 160ms var(--ease),
-      border-color 160ms var(--ease),
-      color 160ms var(--ease),
-      transform 110ms var(--ease),
-      box-shadow 110ms var(--ease);
-  }
-
-  /* Outline buttons press by shrinking; ledged ones (below) drop instead. */
-  .adm-btn:active:not(:disabled) {
-    transform: scale(0.97);
-  }
-
-  .adm-btn:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
-
-  .adm-btn-primary,
-  .adm-btn-navy,
-  .adm-btn-danger-solid {
-    box-shadow: 0 3px 0 var(--ledge);
-  }
-
-  .adm-btn-primary:active:not(:disabled),
-  .adm-btn-navy:active:not(:disabled),
-  .adm-btn-danger-solid:active:not(:disabled) {
-    transform: translateY(2px);
-    box-shadow: 0 1px 0 var(--ledge);
-  }
-
-  .adm-btn-primary:active:not(:disabled) {
-    box-shadow: 0 1px 0 var(--go-ledge);
-  }
-
-  .adm-btn-primary {
-    border-color: var(--go);
-    background: var(--go);
-    color: var(--go-ink);
-    box-shadow: 0 3px 0 var(--go-ledge);
-  }
-
-  /* On the deep ground a navy button takes the lighter navy step. */
-  .adm-btn-navy {
-    border-color: var(--navy-hi);
-    background: var(--navy-hi);
-    color: var(--ink);
-  }
-
-  .adm-btn-danger {
-    border-color: var(--red);
-    color: var(--red);
-  }
-
-  .adm-btn-danger-solid {
-    border-color: var(--ledge);
-    background: var(--red-fill);
-    color: var(--ink);
-  }
-
-  /* The band's save buttons (post editor): as tall as the band's actions. */
-  .adm-btn-lg {
-    min-height: 3.5rem;
-    padding: 0 1.75rem;
-    font-size: 1.3125rem;
-  }
-
-  .adm-btn-sm {
-    min-height: 2.25rem;
-    padding: 0.25rem 0.75rem;
-    font-size: 0.9375rem;
-  }
-
-  @media (pointer: coarse) {
-    .adm-btn-sm {
-      min-height: 2.75rem;
-    }
-  }
-
-  /* ---- Form controls ---- */
-  .adm-label {
-    display: block;
-    margin-bottom: 0.375rem;
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: var(--ink);
-  }
-
-  .adm-opt {
-    font-weight: 400;
-    color: var(--muted);
-  }
-
-  .adm-field {
-    display: block;
-    width: 100%;
-    min-height: 2.75rem;
-    padding: 0.5rem 0.75rem;
-    /* --edge, not --rule: a field's outline needs 3:1 against the ground. */
-    border: 1.5px solid var(--edge);
-    border-radius: 6px;
-    background: var(--ground);
-    color: var(--ink);
-    font: inherit;
-    font-size: 1rem;
-    transition:
-      border-color 160ms var(--ease),
-      box-shadow 160ms var(--ease);
-  }
-
-  .adm-field::placeholder {
-    color: var(--placeholder);
-  }
-
-  .adm-field:focus {
-    outline: none;
-    border-color: var(--go);
-    box-shadow: 0 0 0 3px var(--go-ring);
-  }
-
-  .adm-field:user-invalid {
-    border-color: var(--red);
-  }
-
-  .adm-field:read-only {
-    background: var(--hover);
-  }
-
-  .adm-field.adm-mono,
-  .adm-editor .adm-field {
-    font-family: var(--mono);
-    font-variant-ligatures: none;
-    font-feature-settings: "calt" 0, "liga" 0;
-  }
-
-  .adm-field.adm-mono {
-    font-size: 0.9375rem;
-  }
-
-  .adm-hint {
-    margin-top: 0.375rem;
-    font-size: 0.8125rem;
-    color: var(--muted);
-  }
-
-  /* Selects share the field look; the native arrow is replaced by a drawn chevron. */
-  select.adm-field {
-    appearance: none;
-    padding-right: 2.5rem;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2399a1af' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 0.875rem center;
-    background-size: 1rem;
-    cursor: pointer;
-  }
-
-  select.adm-field option {
-    background: var(--ground);
-    color: var(--ink);
-  }
-
-  /* Segmented control: a radio group drawn as one framed strip of condensed
-     tabs; the chosen one fills green, like the active nav tab. The radios stay
-     real inputs (keyboard arrows, form values), only visually hidden. */
-  .adm-seg {
-    display: inline-flex;
-    max-width: 100%;
-    margin: 0;
-    padding: 0;
-    border: 1.5px solid var(--edge);
-    border-radius: 6px;
-    overflow: hidden;
-  }
-
-  .adm-seg label {
-    position: relative;
-    display: flex;
-    flex: 1 1 auto;
-  }
-
-  .adm-seg label + label {
-    border-left: 1px solid var(--line);
-  }
-
-  .adm-seg input {
-    position: absolute;
-    inset: 0;
-    margin: 0;
-    opacity: 0;
-    cursor: pointer;
-  }
-
-  .adm-seg span {
-    display: flex;
-    flex: 1;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    min-height: 2.75rem;
-    padding: 0.5rem 1rem;
-    color: var(--soft);
-    font: 700 0.9375rem/1 var(--cond);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    white-space: nowrap;
-    transition:
-      background-color 160ms var(--ease),
-      color 160ms var(--ease);
-  }
-
-  .adm-seg input:checked + span {
-    background: var(--go);
-    color: var(--go-ink);
-  }
-
-  .adm-seg input:focus-visible + span {
-    outline: 3px solid var(--go-hi);
-    outline-offset: -3px;
-  }
-
-  .adm-seg input:disabled + span {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .adm-seg input:not(:checked):not(:disabled):hover + span {
-      background: var(--hover);
-      color: var(--ink);
-    }
-  }
-
-  /* A strip that would overflow a phone fills the width instead. */
-  @media (max-width: 40rem) {
-    .adm-seg {
-      display: flex;
-      width: 100%;
-    }
-  }
-
-  .adm-seg-note {
-    margin-top: 0.375rem;
-    font-size: 0.8125rem;
-    color: var(--muted);
-  }
-
-  /* ---- Status: pills, notices, live lines ---- */
-  .adm-pill {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.3125rem 0.75rem 0.25rem;
-    border: 1.5px solid var(--edge);
-    border-radius: 999px;
-    color: var(--ink);
-    font: 700 0.8125rem/1 var(--cond);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    white-space: nowrap;
-  }
-
-  .adm-pill-pub {
-    border-color: var(--go);
-    background: var(--pit);
-    color: var(--go);
-  }
-
-  .adm-pill-role {
-    border-color: var(--rule);
-    color: var(--muted);
-  }
-
-  .adm-pill-bad {
-    border-color: var(--red);
-    color: var(--red);
-  }
-
-  .adm-note,
-  .adm-alert {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.625rem;
-    margin-bottom: 1.5rem;
-    padding: 0.75rem 1rem;
-    border: 2px solid var(--edge);
-    border-radius: 6px;
-    background: var(--surface);
-    font-weight: 500;
-  }
-
-  .adm-note .adm-icon {
-    color: var(--go);
-  }
-
-  .adm-alert {
-    border-color: var(--red);
-    color: var(--red);
-    white-space: pre-line;
-  }
-
-  .adm-status {
-    font-size: 0.9375rem;
-    font-weight: 500;
-  }
-
-  .adm-status:empty {
-    display: none;
-  }
-
-  .adm .htmx-indicator,
-  .adm .htmx-request .htmx-indicator,
-  .adm .htmx-request.htmx-indicator {
-    transition: opacity 180ms var(--ease);
-  }
-
-  /* A status line htmx swaps in: fades in once. */
-  .adm-flash {
-    display: inline-block;
-    transition:
-      opacity 180ms var(--ease),
-      transform 180ms var(--ease);
-  }
-
-  @starting-style {
-    .adm-flash {
-      opacity: 0;
-      transform: translateY(3px);
-    }
-  }
-
-  .adm-panel {
-    padding: 1.25rem;
-    border: 2px solid var(--edge);
-    border-radius: 6px;
-    background: var(--surface);
-  }
-
-  @media (min-width: 64rem) {
-    .adm-panel {
-      padding: 1.5rem;
-    }
-  }
-
-  /* ---- Lists and tables ---- */
-  .adm-scroll {
-    overflow-x: auto;
-  }
-
-  .adm-table {
-    width: 100%;
-    border-collapse: collapse;
-  }
-
-  .adm-table th {
-    padding: 0.5rem 0.75rem;
-    border-bottom: 2px solid var(--edge);
-    font: 700 0.9375rem/1 var(--cond);
-    letter-spacing: 0.09em;
-    text-align: left;
-    text-transform: uppercase;
-    white-space: nowrap;
-  }
-
-  .adm-table td {
-    padding: 0.75rem;
-    border-bottom: 1px solid var(--line);
-    vertical-align: middle;
-  }
-
-  .adm-table tr > :first-child {
-    padding-left: 0;
-  }
-
-  .adm-table tr > :last-child {
-    padding-right: 0;
-  }
-
-  .adm-table .adm-end {
-    text-align: right;
-  }
-
-  .adm-sub {
-    display: block;
-    margin-top: 0.125rem;
-    font-size: 0.8125rem;
-    color: var(--muted);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .adm-rows > li {
-    padding: 1rem 0;
-    border-bottom: 1px solid var(--line);
-  }
-
-  .adm-rows > li:first-child {
-    border-top: 2px solid var(--edge);
-  }
-
-  /* ---- Home: recent changes, totals board, top links ---- */
-  .adm-home {
-    display: grid;
-    gap: 2.5rem;
-  }
-
-  @media (min-width: 64rem) {
-    .adm-home {
-      grid-template-columns: minmax(0, 1fr) 22.5rem;
-      gap: 3.5rem;
-      align-items: start;
-    }
-  }
-
-  /* The totals travel with the change log instead of leaving the rest of
-     their column empty (as the public home's signup does); only where the
-     window is tall enough to show them whole. */
-  @media (min-width: 64rem) and (min-height: 48rem) {
-    .adm-home > aside {
-      position: sticky;
-      top: 1.5rem;
-    }
-  }
-
-  .adm-day {
-    display: flex;
-    align-items: baseline;
-    gap: 0.625rem;
-    padding: 1rem 0 0.4375rem;
-    border-bottom: 2px solid var(--edge);
-  }
-
-  .adm-day h3 {
-    font: 700 1.1875rem/1 var(--cond);
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
-  }
-
-  .adm-day span,
-  .adm-day em {
-    font-size: 0.8125rem;
-    font-style: normal;
-    color: var(--muted);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .adm-day em {
-    margin-left: auto;
-  }
-
-  .adm-row {
-    display: grid;
-    grid-template-columns: 2.625rem minmax(0, 1fr) auto;
-    align-items: center;
-    min-height: 3.625rem;
-    border-bottom: 1px solid var(--line);
-    color: inherit;
-    text-decoration: none;
-    transition: background-color 160ms var(--ease);
-  }
-
-  .adm-row:focus-visible {
-    outline-offset: -3px;
-  }
-
-  .adm-rn {
-    display: grid;
-    place-items: center;
-    width: 2rem;
-    height: 2rem;
-    padding-top: 1px;
-    border: 2px solid var(--mark);
-    border-radius: 50%;
-    background: var(--ground);
-    color: var(--mark);
-    font: 800 1.0625rem/1 var(--cond);
-  }
-
-  .adm-t {
-    display: none;
-    font-size: 0.9375rem;
-    font-weight: 500;
-    color: var(--muted);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .adm-what {
-    min-width: 0;
-  }
-
-  .adm-what b {
-    display: block;
-    overflow: hidden;
-    font-size: 0.9375rem;
-    font-weight: 500;
-    line-height: 1.25;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .adm-what > span {
-    display: block;
-    font-size: 0.8125rem;
-    line-height: 1.35;
-    color: var(--muted);
-  }
-
-  .adm-what code {
-    font: 500 0.875rem/1.2 var(--mono);
-    font-variant-ligatures: none;
-  }
-
-  .adm-what code.adm-dst {
-    font-size: 0.8125rem;
-    font-weight: 400;
-    color: var(--muted);
-  }
-
-  .adm-arrow {
-    margin: 0 0.375rem;
-    font-size: 0.8125rem;
-    color: var(--muted);
-  }
-
-  .adm-meta {
-    display: flex;
-    justify-self: end;
-    align-items: baseline;
-    gap: 0.3125rem;
-    padding-left: 0.625rem;
-  }
-
-  .adm-meta small {
-    font-size: 0.75rem;
-    color: var(--muted);
-  }
-
-  .adm-v {
-    font: 700 1.3125rem/1 var(--cond);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .adm-chev {
-    display: none;
-    justify-self: end;
-    width: 1rem;
-    height: 1rem;
-    color: var(--muted);
-  }
-
-  .adm-row .adm-when {
-    display: inline;
-  }
-
-  @media (min-width: 64rem) {
-    .adm-row {
-      grid-template-columns: 2.875rem 3.75rem minmax(0, 1fr) 9.375rem 1.375rem;
-      min-height: 3.125rem;
-    }
-
-    .adm-t,
-    .adm-chev {
-      display: block;
-    }
-
-    .adm-row .adm-when {
-      display: none;
-    }
-
-    .adm-meta {
-      padding-left: 0;
-    }
-  }
-
-  .adm-board {
-    display: grid;
-    gap: 6px;
-    margin-top: 0.875rem;
-    padding: 6px;
-    border: 2px solid var(--edge);
-    border-radius: 6px;
-    background: var(--surface);
-  }
-
-  /* Slabs share the board's columns (subgrid), so the numeral column fits
-     the widest count (e.g. 2,995) and every label still starts at one edge. */
-  .adm-board:has(> .adm-slab) {
-    grid-template-columns: minmax(7.5rem, max-content) minmax(0, 1fr) 1rem;
-  }
-
-  .adm-slab {
-    display: grid;
-    grid-column: 1 / -1;
-    grid-template-columns: subgrid;
-    align-items: center;
-    gap: 1rem;
-    height: 4.5rem;
-    padding: 0 1.125rem;
-    border-radius: 3px;
-    background: var(--pit);
-    color: var(--ink);
-    text-decoration: none;
-    transition: background-color 160ms var(--ease);
-  }
-
-  .adm-slab b {
-    font: 800 3.5rem/1 var(--cond);
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .adm-slab span {
-    font: 700 1.125rem/1 var(--cond);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--label);
-  }
-
-  .adm-slab small {
-    display: block;
-    margin-top: 0.3125rem;
-    font: 400 0.8125rem/1 var(--sans);
-    letter-spacing: 0;
-    text-transform: none;
-    color: var(--soft);
-  }
-
-  .adm-slab .adm-chev {
-    display: block;
-    color: var(--soft);
-  }
-
-  .adm-lk {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: baseline;
-    gap: 0.4375rem 0.75rem;
-    padding: 0.625rem 0 0.6875rem;
-    border-bottom: 1px solid var(--line);
-    color: inherit;
-    text-decoration: none;
-  }
-
-  .adm-lk code {
-    overflow: hidden;
-    font: 500 0.875rem/1.2 var(--mono);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .adm-lk b {
-    font: 700 1.1875rem/1 var(--cond);
-    font-variant-numeric: tabular-nums;
-  }
-
-  /* A share bar: --w is the link's share of the top link's views. */
-  .adm-lk i {
-    grid-column: 1 / -1;
-    display: block;
-    height: 4px;
-    border-radius: 2px;
-    background: var(--line);
-  }
-
-  .adm-lk i::before {
-    content: "";
-    display: block;
-    width: var(--w);
-    height: 100%;
-    border-radius: 2px;
-    background: var(--go);
-  }
-
-  /* ---- Post editor ---- */
-  .adm-editor {
-    display: grid;
-    gap: 1.25rem;
-  }
-
-  .adm-editor .adm-field {
-    min-height: 55vh;
-    padding: 1rem;
-    font-size: 1rem;
-    line-height: 1.7;
-    resize: vertical;
-    tab-size: 2;
-  }
-
-  .adm-preview {
-    max-height: 70vh;
-    overflow-y: auto;
-    padding: 1rem 1.25rem;
-    border: 2px solid var(--edge);
-    border-radius: 6px;
-    background: var(--preview-ground);
-    color: var(--preview-ink);
-  }
-
-  @media (min-width: 64rem) {
-    .adm-editor {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      align-items: start;
-    }
-
-    .adm-editor .adm-field {
-      height: 70vh;
-      font-size: 0.875rem;
-    }
-
-    .adm-preview {
-      height: 70vh;
-      max-height: none;
-    }
-  }
-
-  /* Phones: the save actions stay at hand (the band holds them on desktop). */
-  .adm-actionbar {
-    position: sticky;
-    bottom: 0;
-    z-index: 10;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.625rem;
-    margin-top: 1.5rem;
-    padding: 0.75rem 0 calc(0.75rem + env(safe-area-inset-bottom));
-    border-top: 5px solid var(--go);
-    background: var(--shell);
-    box-shadow: 0 0 0 100vmax var(--shell);
-    clip-path: inset(0 -100vmax);
-  }
-
-  /* Fields scrolled into view (focus, Tab) stop above the sticky bar. */
-  html:has(.adm-actionbar) {
-    scroll-padding-bottom: 6.5rem;
-  }
-
-  @media (min-width: 64rem) {
-    .adm-actionbar {
-      display: none;
-    }
-
-    html:has(.adm-actionbar) {
-      scroll-padding-bottom: 0;
-    }
-  }
-
-  .adm-skeleton {
-    display: grid;
-    gap: 0.75rem;
-    padding: 0.25rem 0;
-  }
-
-  .adm-skeleton span {
-    display: block;
-    height: 0.75rem;
-    border-radius: 3px;
-    background: var(--skeleton);
-    animation: adm-pulse 1.4s ease-in-out infinite;
-  }
-
-  .adm-skeleton span:nth-child(1) {
-    width: 55%;
-    height: 1.25rem;
-  }
-
-  .adm-skeleton span:nth-child(3n) {
-    width: 80%;
-  }
-
-  .adm-skeleton span:nth-child(4n) {
-    width: 65%;
-  }
-
-  @keyframes adm-pulse {
-    50% {
-      opacity: 0.45;
-    }
-  }
-
-  /* ---- Assets ---- */
-  .adm-drop {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 2rem 1rem;
-    border: 2px dashed var(--rule);
-    border-radius: 6px;
-    background: var(--ground);
-    text-align: center;
-    cursor: pointer;
-    transition:
-      border-color 160ms var(--ease),
-      background-color 160ms var(--ease);
-  }
-
-  .adm-drop:focus-within,
-  .adm-drop[data-dragging] {
-    border-color: var(--go);
-    background: var(--drop);
-  }
-
-  .adm-drop .adm-icon {
-    width: 2rem;
-    height: 2rem;
-    color: var(--soft);
-  }
-
-  .adm progress {
-    width: 12rem;
-    height: 0.375rem;
-  }
-
-  .adm-files {
-    display: grid;
-    gap: 1.5rem 1rem;
-    grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
-  }
-
-  .adm-thumb {
-    display: grid;
-    place-items: center;
-    width: 100%;
-    aspect-ratio: 4 / 3;
-    border: 2px solid var(--edge);
-    border-radius: 6px;
-    background: var(--surface);
-    color: var(--muted);
-    object-fit: contain;
-  }
-
-  /* Hover only where a pointer hovers. */
-  @media (hover: hover) and (pointer: fine) {
-    .adm-tab:not([aria-current]):hover,
-    .adm-account:hover {
-      background: rgb(255 255 255 / 0.07);
-    }
-
-    .adm-menu-item:hover {
-      background: var(--hover);
-    }
-
-    .adm-menu-item.adm-danger-hover:hover {
-      color: var(--red);
-    }
-
-    .adm-act:hover {
-      background: var(--navy-hi);
-    }
-
-    .adm-act-pri:hover {
-      background: var(--go-hi);
-    }
-
-    .adm-btn:hover:not(:disabled) {
-      background: rgb(255 255 255 / 0.06);
-    }
-
-    .adm-btn-primary:hover:not(:disabled) {
-      background: var(--go-hi);
-    }
-
-    .adm-btn-navy:hover:not(:disabled) {
-      border-color: var(--rule);
-      background: var(--rule);
-    }
-
-    .adm-btn-danger:hover:not(:disabled) {
-      background: rgb(255 100 103 / 0.12);
-    }
-
-    .adm-btn-danger-solid:hover:not(:disabled) {
-      background: var(--red-fill-hi);
-    }
-
-    .adm-field:hover:not(:focus, :read-only) {
-      border-color: var(--muted);
-    }
-
-    .adm-row:hover,
-    .adm-lk:hover {
-      background: var(--hover);
-    }
-
-    .adm-slab:hover {
-      background: var(--navy-hi);
-    }
-
-    .adm-title-link:hover,
-    .adm-link:hover,
-    .adm-back:hover,
-    .adm-subtab:hover {
-      color: var(--go);
-    }
-
-    .adm-drop:hover {
-      border-color: var(--go);
-    }
-  }
-
-  /* Reduced motion: keep the fades, drop the movement. Layered `!important`
-     outranks the site-wide reduced-motion rule above. */
-  @media (prefers-reduced-motion: reduce) {
-    .adm-menu,
-    .adm-menu:popover-open,
-    .adm-flash {
-      transform: none;
-      transition-duration: 150ms !important;
-    }
-
-    .adm-btn:active,
-    .adm-act:active,
-    .adm-account:active .adm-av {
-      transform: none !important;
-    }
-
-    /* Keep each ledge at its resting depth; the press shows by colour only. */
-    .adm-act:active {
-      box-shadow: 0 4px 0 var(--ledge) !important;
-    }
-
-    .adm-btn-primary:active,
-    .adm-btn-navy:active,
-    .adm-btn-danger-solid:active {
-      box-shadow: 0 3px 0 var(--ledge) !important;
-    }
-
-    .adm-act-pri:active {
-      box-shadow: 0 4px 0 var(--go-ledge) !important;
-    }
-
-    .adm-btn-primary:active {
-      box-shadow: 0 3px 0 var(--go-ledge) !important;
-    }
-
-    .adm-btn-danger-solid:active {
-      background: var(--red-fill-hi);
-    }
-
-    .adm-act:active {
-      background: var(--navy-hi);
-    }
-
-    .adm-btn-navy:active {
-      background: var(--rule);
-    }
-
-    .adm-act-pri:active,
-    .adm-btn-primary:active {
-      background: var(--go-hi);
-    }
-  }
-}
-
-@layer components {
-  /* Signed-out pages: the bar carries only the wordmark. */
-  .adm-bar-solo {
-    min-height: 3.625rem;
-    align-content: center;
-  }
-
-  /* A key or slug as a page title: mono, as typed. */
-  .adm-h1.adm-mono {
-    font: 500 2rem/1.1 var(--mono);
-    text-transform: none;
-  }
-
-  @media (min-width: 64rem) {
-    .adm-h1.adm-mono {
-      font-size: 2.75rem;
-    }
-  }
-}
-
-@layer components {
-  /* ---- Signed-out pages: a pit-navy plate on the card-navy shell, full height ---- */
-  .adm-plate-page {
-    display: flex;
-    flex-direction: column;
-    min-height: 100dvh;
-    background: var(--shell);
-  }
-
-  .adm-plate-wrap {
-    display: grid;
-    flex: 1;
-    place-items: center;
-    padding: 2rem 1rem 3rem;
-  }
-
-  .adm-plate {
-    width: 100%;
-    max-width: 30rem;
-    padding: 1.75rem 1.25rem 1.75rem;
-    /* Square, like the bar: the stripe is livery, not a card accent. */
-    border-top: 6px solid var(--go);
-    background: var(--pit);
-    color: var(--ink);
-  }
-
-  .adm-plate .adm-h1 {
-    font-size: 3rem;
-  }
-
-  .adm-plate .adm-band-sub,
-  .adm-plate .adm-lede,
-  .adm-plate .adm-hint,
-  .adm-plate .adm-opt {
-    color: var(--soft);
-  }
-
-  .adm-plate .adm-label,
-  .adm-plate .adm-status {
-    color: var(--ink);
-  }
-
-  .adm-plate .adm-acts {
-    flex-direction: column;
-    width: 100%;
-    margin-top: 1.5rem;
-  }
-
-  .adm-plate .adm-act-pri small {
-    color: var(--go-ink);
-  }
-
-  /* In the plate the hint sits under the label, never cut short. */
-  .adm-plate .adm-act {
-    height: auto;
-    min-height: 3.625rem;
-    padding-block: 0.75rem;
-  }
-
-  .adm-plate .adm-act > span {
-    display: block;
-  }
-
-  .adm-plate .adm-act b,
-  .adm-plate .adm-act small {
-    display: block;
-  }
-
-  .adm-plate .adm-act small {
-    margin: 0.3125rem 0 0;
-    white-space: normal;
-  }
-
-  .adm-plate-body {
-    margin-top: 1.5rem;
-    padding-top: 1.25rem;
-    border-top: 1px solid var(--line);
-  }
-
-  .adm-plate-body:empty {
-    display: none;
-  }
-
-  @media (min-width: 64rem) {
-    .adm-plate {
-      padding: 2.25rem 2.25rem 2.25rem;
-    }
-
-    .adm-plate .adm-h1 {
-      font-size: 3.75rem;
-    }
-  }
-
-  /* ---- The band's mini pit board: real counts for the section ---- */
-  .adm-band-side {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    gap: 0.875rem;
-    width: 100%;
-  }
-
-  .adm-minis {
-    display: flex;
-    gap: 4px;
-    padding: 4px;
-    border: 2px solid var(--edge);
-    border-radius: 6px;
-    background: var(--surface);
-  }
-
-  .adm-mini {
-    display: grid;
-    min-width: 6.25rem;
-    padding: 0.5rem 0.875rem 0.5625rem;
-    border-radius: 3px;
-    background: var(--pit);
-    color: var(--ink);
-  }
-
-  .adm-mini b {
-    font: 800 2.25rem/1 var(--cond);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .adm-mini span {
-    margin-top: 0.25rem;
-    font: 700 0.875rem/1 var(--cond);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--label);
-  }
-
-  @media (min-width: 64rem) {
-    .adm-band-side {
-      flex-wrap: nowrap;
-      width: auto;
-    }
-
-    .adm-mini b {
-      font-size: 2.75rem;
-    }
-  }
-
-  /* ---- Table rows lead with a roundel; phones reflow them like Home ---- */
-  .adm-table .adm-c-rn {
-    width: 3rem;
-    padding-right: 0;
-  }
-
-  @media (max-width: 39.999rem) {
-    .adm-table thead {
-      display: none;
-    }
-
-    .adm-table,
-    .adm-table tbody {
-      display: block;
-    }
-
-    /* Roundel at left; the title and its lines full width; then the
-       status, numbers and actions together on one line. */
-    .adm-table tr {
-      position: relative;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 0.5rem 0.75rem;
-      padding: 0.875rem 0 0.875rem 2.875rem;
-      border-bottom: 1px solid var(--line);
-    }
-
-    .adm-table td,
-    .adm-table tr > :first-child,
-    .adm-table tr > :last-child {
-      display: block;
-      padding: 0;
-      border: 0;
-    }
-
-    .adm-table .adm-c-rn {
-      position: absolute;
-      top: 0.875rem;
-      left: 0;
-      width: auto;
-    }
-
-    .adm-table .adm-c-main {
-      flex: 1 0 100%;
-      width: auto;
-      max-width: 100%;
-    }
-
-    .adm-table .adm-end {
-      text-align: left;
-    }
-
-    .adm-table .adm-c-act {
-      margin-left: auto;
-    }
-  }
-
-  /* ---- A page's work beside its record slab ---- */
-  .adm-split {
-    display: grid;
-    gap: 2.5rem;
-  }
-
-  @media (min-width: 64rem) {
-    .adm-split {
-      grid-template-columns: minmax(0, 1fr) 22.5rem;
-      gap: 3.5rem;
-      align-items: start;
-    }
-  }
-
-  .adm-record-in {
-    padding: 1.125rem 1.125rem 0.375rem;
-    border-radius: 3px;
-    background: var(--pit);
-    color: var(--ink);
-  }
-
-  .adm-record-num {
-    display: flex;
-    align-items: baseline;
-    gap: 0.75rem;
-    padding-bottom: 0.875rem;
-    border-bottom: 1px solid var(--line);
-  }
-
-  .adm-record-num b {
-    font: 800 3.5rem/1 var(--cond);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .adm-record dt,
-  .adm-record-num span {
-    font: 700 1rem/1.2 var(--cond);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--label);
-  }
-
-  .adm-record dl > div {
-    padding: 0.75rem 0;
-    border-bottom: 1px solid var(--line);
-  }
-
-  .adm-record dl > div:last-child {
-    border-bottom: 0;
-  }
-
-  /* A slab without a numeral starts its first fact at the slab's top
-     padding, where a numeral-led slab starts its number. */
-  .adm-record-in > dl:first-child > div:first-child {
-    padding-top: 0;
-  }
-
-  .adm-record dd {
-    margin-top: 0.25rem;
-    overflow-wrap: anywhere;
-    color: var(--soft);
-  }
-
-  .adm-record dd strong {
-    font-weight: 500;
-    color: var(--ink);
-  }
-
-  .adm-record a {
-    color: var(--ink);
-    text-decoration: underline;
-    text-decoration-color: var(--go);
-    text-decoration-thickness: 2px;
-  }
-
-  /* Between phone and desktop the record slab falls below the work and runs
-     the full width: its facts sit in two columns (as the public facts slab). */
-  @media (min-width: 40rem) and (max-width: 63.999rem) {
-    .adm-record dl {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      column-gap: 2rem;
-    }
-
-    .adm-record dl > div {
-      border-bottom: 0;
-    }
-
-    .adm-record dl > div:nth-child(n + 3) {
-      border-top: 1px solid var(--line);
-    }
-
-    .adm-record-in > dl:first-child > div:nth-child(2) {
-      padding-top: 0;
-    }
-  }
-
-  /* A form's closing row: the save action first, then secondary links, and
-     a destructive action pushed to the far end (`ml-auto` on it). */
-  .adm-form-acts {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.75rem;
-    margin-top: 1.25rem;
-  }
-
-  /* ---- Zero: an empty section as a slab with its main action ---- */
-  .adm-zero {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.75rem 1rem;
-    padding: 0.875rem 1.125rem;
-    border-radius: 3px;
-    background: var(--pit);
-    color: var(--ink);
-  }
-
-  .adm-zero > b {
-    min-width: 2.5rem;
-    font: 800 3.5rem/1 var(--cond);
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .adm-zero > span {
-    flex: 1 1 12rem;
-    font: 700 1.125rem/1 var(--cond);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--label);
-  }
-
-  .adm-zero small {
-    display: block;
-    margin-top: 0.3125rem;
-    font: 400 0.875rem/1.35 var(--sans);
-    letter-spacing: 0;
-    text-transform: none;
-    color: var(--soft);
-  }
-
-  .adm-zero .adm-btn {
-    flex: none;
-  }
-
-  /* ---- Delete confirmation: the record, with the act beside it ---- */
-  .adm-confirm {
-    display: grid;
-    overflow: hidden;
-    border: 2px solid var(--edge);
-    border-radius: 6px;
-    background: var(--surface);
-  }
-
-  .adm-confirm-rec {
-    display: grid;
-    grid-template-columns: 2.875rem minmax(0, 1fr);
-    gap: 0.25rem 0;
-    padding: 1.25rem;
-  }
-
-  .adm-confirm-rec .adm-rn {
-    grid-row: span 3;
-  }
-
-  .adm-confirm-name {
-    font: 700 1.5rem/1.15 var(--cond);
-    letter-spacing: 0.02em;
-    overflow-wrap: anywhere;
-  }
-
-  .adm-confirm-name.adm-mono {
-    font: 500 1.125rem/1.3 var(--mono);
-  }
-
-  .adm-confirm-detail {
-    color: var(--muted);
-    overflow-wrap: anywhere;
-  }
-
-  .adm-confirm-msg {
-    margin-top: 0.5rem;
-  }
-
-  .adm-confirm form {
-    display: flex;
-    border-top: 2px solid var(--edge);
-  }
-
-  .adm-confirm form .adm-btn {
-    flex: 1;
-    min-height: 4rem;
-    border: 0;
-    border-radius: 0;
-    box-shadow: none;
-    font-size: 1.3125rem;
-  }
-
-  .adm-confirm form .adm-btn + .adm-btn {
-    border-left: 2px solid var(--edge);
-  }
-
-  @media (min-width: 48rem) {
-    .adm-confirm {
-      grid-template-columns: minmax(0, 1fr) auto;
-    }
-
-    .adm-confirm form {
-      border-top: 0;
-      border-left: 2px solid var(--edge);
-    }
-
-    .adm-confirm form .adm-btn {
-      min-width: 9.5rem;
-      min-height: 100%;
-    }
-  }
-}
+/* The admin area (`<body class="adm">`) lives in admin.css, imported at the top. */
 
 /*
  * ===========================================================================
  * The public site (templates/layout.html and the pages extending it,
- * `<body class="pub">`): the admin's night livery around the site's Rust
- * code voice. A card-navy bar with the one green stripe, card-navy page
- * bands, hairline-ruled lists, pink roundels for the code-voice marks
- * (`fn`, kinds) and darker pit-board slabs only where there is real data
- * (dates, page and post counts). Roboto Flex for reading, "Roboto Flex Cond"
- * (the public cut of the admin's condensed face) uppercase for headings,
- * nav, buttons and numerals, JetBrains Mono for the code voice, dates and
- * tags. Separate from `.adm`: nothing here styles the admin, and the post
- * body keeps its own typography (post.min.css).
+ * `<body class="pub">`): "Annotated source". Pages read like a well-annotated
+ * Rust source file in rustc's diagnostic typography: one thin gutter rail runs
+ * down every page (`.src-b`: a gutter label, then content on the rail),
+ * `-->` locators say where you are, green carets underline what matters and
+ * `= note:` lines (`.src-eq`) carry facts. One navy ground, no bands, cards
+ * or slabs; frames only hold forms. Roboto Flex for prose and headings,
+ * JetBrains Mono (ligatures off) for the code voice: gutter, locators, notes,
+ * dates, tags and nav. Green marks state and the one primary action; pink
+ * only marks `fn`/`mod` and `Post::`. Motion: the post-title carets draw in
+ * on hover/focus (200ms, strong ease-out); nothing animates on load.
+ * The post body keeps its own sheet (post.min.css). Surface brief:
+ * .impeccable/surfaces/templates-layout-html.md
  * ===========================================================================
  */
 @layer components {
   .pub {
-    /* The same values the admin uses (see `.adm`). */
-    --ground: #101828;
-    --shell: #1e2939;
-    --pit: #0b1220;
-    --hover: #162032;
-    --raise: #364153;
-    --line: #2b3546;
-    --edge: #6a7282;
-    --ink: #f3f4f6;
-    --soft: #d1d5dc;
-    --muted: #99a1af;
-    --faint: #6a7282;
-    --go: #05df72;
-    --go-hi: #7bf1a8;
-    --go-ink: #03170b;
-    --go-ledge: #016630;
-    --go-ring: rgb(5 223 114 / 0.3);
-    --mark: #ff79c6;
-    --mark-soft: rgb(255 121 198 / 0.8);
-    /* Dracula's green and comment blue: the code voice's names and `///`. */
-    --name: rgb(80 250 123 / 0.85);
-    --comment: #6272a4;
-    --red: #ff6467;
-    --red-fill: #c62828;
+    /* Pure e-ink-dark (the owner's Ghostty theme) on a darker ground: a grey
+       ramp, light-grey carets and primary button, no hue. The code voice is
+       told apart by weight and slant (see "the code voice without hue"). */
+    --ground: #1c1c1c;
+    --pit: #151515;
+    --hover: #262626;
+    --line: #333333;
+    --rail: #3b3b3b;
+    --edge: #6b6b6b;
+    --ink: #dedede;
+    --soft: #c2c2c2;
+    --muted: #9a9a9a;
+    --faint: #8a8a8a;
+    --go: #d4d4d4;
+    --go-hi: #dedede;
+    --go-ink: #1c1c1c;
+    --mark: #bababa;
+    --name: #cccccc;
+    --comment: #8a8a8a;
+    --red: #dedede;
     --sans: "Roboto Flex", ui-sans-serif, system-ui, sans-serif;
-    --cond: "Roboto Flex Cond", "Roboto Flex", "Arial Narrow", sans-serif;
+    /* The chat client (shared with the admin) names a condensed face;
+       on the public site it gets the reading face instead. */
+    --cond: var(--sans);
     --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
     --ease: cubic-bezier(0.23, 1, 0.32, 1);
+    /* The gutter column and the gap between the rail and the content. */
+    --gut: 2rem;
+    --pad: 1rem;
+    /* One caret ("^") tile, repeated under text: rustc's underline. */
+    --caret: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='6' viewBox='0 0 8 6'%3E%3Cpath d='M1 5.5 4 1l3 4.5' fill='none' stroke='%23D4D4D4' stroke-width='1.3'/%3E%3C/svg%3E");
 
     display: flex;
     flex-direction: column;
     min-height: 100vh;
     background: var(--ground);
-    color: var(--ink);
+    color: var(--soft);
     font-family: var(--sans);
-    line-height: 1.5;
+    line-height: 1.6;
     accent-color: var(--go);
     caret-color: var(--go);
     -webkit-font-smoothing: antialiased;
+    scrollbar-color: var(--line) var(--ground);
+  }
+
+  @media (min-width: 48rem) {
+    .pub {
+      --gut: 4.5rem;
+      --pad: 1.75rem;
+    }
+  }
+
+  /* Code ligatures would turn `-->` into an arrow glyph: the voice is literal. */
+  .pub,
+  .pub * {
+    font-variant-ligatures: none;
+    font-feature-settings: "calt" 0, "liga" 0;
   }
 
   .pub ::selection {
-    background: rgb(5 223 114 / 0.3);
+    background: rgb(222 222 222 / 0.2);
     color: var(--ink);
   }
 
   .pub :focus-visible {
-    outline: 3px solid var(--go);
+    outline: 2px solid var(--go);
     outline-offset: 3px;
+    border-radius: 2px;
   }
 
   .pub-skip {
@@ -2292,6 +205,7 @@ html {
     padding: 0.5rem 1rem;
     background: var(--pit);
     color: var(--go);
+    font: 500 0.875rem var(--mono);
     transform: translateY(-200%);
   }
 
@@ -2299,417 +213,685 @@ html {
     transform: none;
   }
 
-  /* The shared column: one left edge for the bar, bands and body. */
   .pub-in {
     width: 100%;
     max-width: 76rem;
     margin-inline: auto;
-    padding-inline: 1rem;
+    padding-inline: clamp(1rem, 4vw, 3.5rem);
   }
 
-  .pub-go {
-    color: var(--go);
-  }
-
-  /* ---- Bar: wordmark, condensed tabs, the green stripe ---- */
-  .pub-bar {
-    background: var(--shell);
-    border-bottom: 5px solid var(--go);
-  }
-
-  .pub-bar-in {
+  .pub-main {
+    flex: 1 0 auto;
     display: flex;
-    align-items: stretch;
+    flex-direction: column;
+  }
+
+  /* ---- top row: the brand and the nav, current page underlined by carets ---- */
+  .pub-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
     gap: 1rem;
-    min-height: 3.5rem;
+    padding-block: 1.25rem 1.75rem;
+    font: 400 0.875rem/1.5 var(--mono);
   }
 
   .pub-brand {
-    align-self: center;
-    font: 800 1.3125rem/1 var(--cond);
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
-    text-decoration: none;
     color: var(--ink);
-    white-space: nowrap;
+    font-weight: 600;
+    text-decoration: none;
   }
 
   .pub-tabs {
     display: flex;
-    margin-left: auto;
+    gap: 1.25rem;
   }
 
   .pub-tab {
-    display: flex;
-    align-items: center;
-    padding: 0 0.75rem;
-    font: 700 1rem/1 var(--cond);
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
+    color: var(--muted);
     text-decoration: none;
-    color: var(--ink);
-    transition: background-color 160ms var(--ease);
+    padding-bottom: 0.5rem;
+    transition: color 160ms ease;
   }
 
-  .pub-tab:focus-visible {
-    outline-offset: -3px;
+  .pub-tab:hover,
+  .pub-brand:hover {
+    color: var(--ink);
   }
 
   .pub-tab[aria-current] {
-    background: var(--go);
-    color: var(--go-ink);
-  }
-
-  .pub-tab[aria-current]:focus-visible,
-  .pub-btn-go:focus-visible {
-    outline-color: var(--ink);
-  }
-
-  /* ---- Band: the page's title block on card navy ---- */
-  .pub-band {
-    background: var(--shell);
-  }
-
-  .pub-band-in {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 1.25rem 2rem;
-    padding-block: 1.5rem 1.75rem;
-  }
-
-  .pub-band-in > :first-child {
-    min-width: 0;
-  }
-
-  .pub-h1 {
-    font: 800 2.75rem/0.92 var(--cond);
-    letter-spacing: 0.01em;
-    text-transform: uppercase;
-    text-wrap: balance;
-    overflow-wrap: anywhere;
-  }
-
-  /* A tag as the page title: mono, as written. */
-  .pub-h1-mono {
-    font: 500 2rem/1.1 var(--mono);
-    letter-spacing: 0;
-    text-transform: none;
-  }
-
-  .pub-band-sub {
-    max-width: 40rem;
-    margin-top: 0.75rem;
-    color: var(--soft);
-  }
-
-  .pub-h2 {
-    font: 800 1.5rem/1 var(--cond);
-    letter-spacing: 0.02em;
-    text-transform: uppercase;
-  }
-
-  .pub-h3 {
-    font: 700 1.25rem/1.1 var(--cond);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
-
-  /* A section heading on its 2px rule. */
-  .pub-hd {
-    padding-bottom: 0.75rem;
-    border-bottom: 2px solid var(--edge);
-  }
-
-  /* Home and about: photo in a pink ring, heading, intro, links. */
-  .pub-hero {
-    display: grid;
-    align-items: center;
-    gap: 1.25rem;
-    padding-block: 1.75rem 2rem;
-  }
-
-  .pub-photo {
-    width: 7.5rem;
-    height: 7.5rem;
-    border: 3px solid var(--mark);
-    border-radius: 50%;
-    background: var(--pit);
-    object-fit: cover;
-  }
-
-  .pub-code-mark {
-    margin-left: 0.25em;
-    height: 0.75em;
-    vertical-align: 0.02em;
-    color: var(--mark);
-  }
-
-  .pub-lede {
-    max-width: 42rem;
-    margin-top: 1rem;
-    color: var(--soft);
-    line-height: 1.65;
-  }
-
-  .pub-name {
-    color: var(--mark);
-  }
-
-  .pub-tagline {
-    margin-top: 0.875rem;
-    font-size: 1.125rem;
-    color: var(--soft);
-  }
-
-  .pub-socials {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-top: 1.25rem;
-  }
-
-  .pub-social {
-    display: grid;
-    place-items: center;
-    width: 2.75rem;
-    height: 2.75rem;
-    border: 2px solid var(--edge);
-    border-radius: 50%;
-    color: var(--go);
-    font-size: 1.125rem;
-    transition:
-      background-color 160ms var(--ease),
-      border-color 160ms var(--ease);
-  }
-
-  .pub-social-sm {
-    font-size: 0.85em;
-  }
-
-  /* ---- Body ---- */
-  .pub-main {
-    display: flex;
-    flex: 1 0 auto;
-    flex-direction: column;
-  }
-
-  .pub-body {
-    padding-block: 1.75rem 4rem;
-  }
-
-  .pub-wide {
-    display: none;
-  }
-
-  /* ---- Post rows: `fn` roundel, title, `///` summary, chips, date slab ---- */
-  .pub-rows {
-    border-top: 2px solid var(--edge);
-  }
-
-  .pub-hd + .pub-rows {
-    border-top: 0;
-  }
-
-  .pub-post {
-    display: grid;
-    grid-template-columns: 2.625rem minmax(0, 1fr);
-    grid-template-areas: "rn main" ". date";
-    padding: 1.125rem 0 1.25rem;
-    border-bottom: 1px solid var(--line);
-    transition: background-color 160ms var(--ease);
-  }
-
-  .pub-rn {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: 2rem;
-    height: 2rem;
-    padding-top: 1px;
-    border: 2px solid var(--mark);
-    border-radius: 50%;
-    background: var(--ground);
-    color: var(--mark);
-    font: 800 1.0625rem/1 var(--cond);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .pub-rn .icon {
-    font-size: 0.875rem;
-  }
-
-  .pub-rn-fn {
-    padding-top: 0;
-    font: 500 0.75rem/1 var(--mono);
-  }
-
-  .pub-post > .pub-rn {
-    grid-area: rn;
-    margin-top: 0.0625rem;
-  }
-
-  .pub-post-main {
-    grid-area: main;
-    min-width: 0;
-  }
-
-  .pub-post-title {
-    font: 700 1.375rem/1.15 var(--cond);
-    letter-spacing: 0.01em;
-  }
-
-  .pub-post-link {
     color: var(--ink);
-    text-decoration: none;
-    transition: color 160ms var(--ease);
+    background: var(--caret) 0 100% / 8px 6px round no-repeat;
   }
 
-  .pub-parens {
-    margin-left: 0.125rem;
-    font: 400 0.8em/1 var(--mono);
-    color: var(--faint);
-    opacity: 0;
-    transition: opacity 160ms var(--ease);
+  @media (min-width: 48rem) {
+    .pub-top {
+      padding-block: 1.75rem 2.5rem;
+      font-size: 0.9375rem;
+    }
+
+    .pub-tabs {
+      gap: 1.75rem;
+    }
   }
 
-  .pub-post-link:focus-visible .pub-parens {
-    opacity: 1;
+  /* ---- the rail: gutter label + content ---- */
+  .src-b {
+    display: grid;
+    grid-template-columns: var(--gut) minmax(0, 1fr);
   }
 
-  .pub-post-desc {
-    max-width: 46rem;
-    margin-top: 0.4375rem;
-    font-size: 0.9375rem;
-    line-height: 1.55;
+  /* `--lead` is space above a block that stays on the rail: set it on a
+     block instead of a margin, which would break the rail. */
+  /* Letter-spacing keeps Chrome from forming JetBrains Mono's arrow
+     ligatures in `->` / `-->` / `<-`, wherever the `font` shorthand
+     has reset font-variant-ligatures. */
+  .pub-sec-link,
+  .pub-page,
+  .pub-next-dir,
+  .pub-entry-ext,
+  .pub-try,
+  .pub-diag {
+    letter-spacing: 0.01em;
+  }
+
+  .src-g {
+    padding: calc(var(--lead, 0px) + 0.3rem) 0.5rem 0 0;
+    font: 500 0.75rem/1.5 var(--mono);
+    letter-spacing: 0.02em;
+    color: var(--comment);
+    text-align: right;
+    white-space: nowrap;
+    user-select: none;
+  }
+
+  .src-g-fn {
+    color: var(--mark);
+  }
+
+  .src-c {
+    min-width: 0;
+    padding-top: var(--lead, 0px);
+    padding-left: var(--pad);
+    border-left: 1px solid var(--rail);
+  }
+
+  /* A stretch of bare rail between blocks. */
+  .src-gap {
+    display: grid;
+    grid-template-columns: var(--gut) minmax(0, 1fr);
+    height: 1.5rem;
+  }
+
+  .src-gap::after {
+    content: "";
+    grid-column: 2;
+    border-left: 1px solid var(--rail);
+  }
+
+  .src-gap-lg {
+    height: 3rem;
+  }
+
+  @media (min-width: 48rem) {
+    .src-g {
+      padding-right: 1rem;
+      font-size: 0.8125rem;
+    }
+
+    .src-gap {
+      height: 2rem;
+    }
+
+    .src-gap-lg {
+      height: 4.5rem;
+    }
+  }
+
+  /* `-->` locator line: the real path of the thing, then its facts. */
+  .src-loc {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+    margin: 0 0 1.25rem;
+    font: 400 0.8125rem/1.5 var(--mono);
     color: var(--muted);
   }
 
-  .pub-comment {
-    font-family: var(--mono);
-    font-size: 0.875em;
+  .src-path {
+    color: var(--soft);
+    font-weight: 500;
+  }
+
+  /* `= note:` lines. */
+  .src-eq {
+    margin: 0;
+    font: 400 0.8125rem/1.75 var(--mono);
+    color: var(--muted);
+  }
+
+  .src-k {
     color: var(--comment);
   }
 
-  .pub-post-foot {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-    margin-top: 0.875rem;
+  .src-eq a {
+    color: var(--soft);
+    text-decoration: underline;
+    text-decoration-color: var(--line);
+    text-underline-offset: 0.25em;
+    transition: color 160ms ease, text-decoration-color 160ms ease;
   }
 
-  .pub-tag {
-    display: inline-flex;
-    align-items: center;
-    min-height: 1.75rem;
-    padding: 0.125rem 0.5rem;
-    border: 1px solid var(--line);
-    border-radius: 3px;
-    background: var(--ground);
-    font: 400 0.75rem/1.2 var(--mono);
-    color: var(--soft);
-    text-decoration: none;
-    transition: border-color 160ms var(--ease);
+  .src-eq a:hover {
+    color: var(--go);
+    text-decoration-color: var(--go);
+  }
+
+  /* ---- type ---- */
+  .pub-h1 {
+    margin: 0;
+    font-size: clamp(2.25rem, 1.5rem + 3.6vw, 3.75rem);
+    font-weight: 640;
+    line-height: 1.04;
+    letter-spacing: -0.028em;
+    color: var(--ink);
+    text-wrap: balance;
+  }
+
+  .pub-h2 {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 620;
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+  }
+
+  .pub-h3 {
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+  }
+
+  .pub-mono-h {
+    font-family: var(--mono);
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    font-size: clamp(1.75rem, 1.25rem + 2.6vw, 2.75rem);
   }
 
   .pub-attr {
-    color: rgb(255 121 198 / 0.75);
+    color: var(--mark);
   }
 
   .pub-tag-name {
     color: var(--name);
   }
 
-  .pub-punct {
-    color: var(--faint);
+  .pub-lede {
+    margin: 0 0 1.25rem;
+    max-width: 62ch;
+    font-size: 1.0625rem;
+    line-height: 1.7;
+    color: var(--soft);
   }
 
-  /* No margin: the row's gap separates it from the chips, and a margin would
-     indent it when it wraps onto its own line. */
-  .pub-read {
-    display: inline-flex;
+  .pub-name {
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  .pub-link {
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: var(--edge);
+    text-underline-offset: 0.2em;
+    transition: color 160ms ease, text-decoration-color 160ms ease;
+  }
+
+  .pub-link:hover {
+    color: var(--go);
+    text-decoration-color: var(--go);
+  }
+
+  /* Green carets under a word, with an optional note beside them. */
+  .pub-carets {
+    padding-bottom: 0.3em;
+    background: var(--caret) 0 100% / 10px 7px round no-repeat;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  /* A heading whose word carries carets keeps room for them below its last line. */
+  .pub-h1:has(.pub-carets) {
+    padding-bottom: 0.32em;
+  }
+
+  .pub-h1 + .pub-lede {
+    margin-top: 1rem;
+  }
+
+  /* The home heading: its caret label hangs below the marked word. */
+  .pub-h1-hero {
+    margin-bottom: 2.75rem;
+    font-size: clamp(2.25rem, 1.6rem + 2.6vw, 3.5rem);
+  }
+
+  .pub-mark {
+    position: relative;
+  }
+
+  .pub-mark-note {
+    position: absolute;
+    right: 0;
+    top: 100%;
+    margin-top: 0.25rem;
+    font: 500 0.8125rem/1.2 var(--mono);
+    letter-spacing: 0;
+    color: var(--go);
+    white-space: nowrap;
+  }
+
+  /* ---- home / about hero ---- */
+  .pub-hero {
+    display: grid;
+    gap: 1.25rem;
+  }
+
+  .pub-photo {
+    width: 6rem;
+    height: 6rem;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1px solid var(--line);
+    background: var(--pit);
+  }
+
+  .pub-socials {
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    min-height: 1.75rem;
-    font: 400 0.8125rem/1 var(--mono);
+    gap: 0.25rem 0.375rem;
+    margin-top: 0.25rem;
+  }
+
+  .pub-socials .src-k {
+    margin-right: 0.375rem;
+  }
+
+  .pub-social {
+    display: inline-grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 2rem;
     color: var(--muted);
+    border-radius: 6px;
+    transition: color 160ms ease, background-color 160ms ease;
+  }
+
+  .pub-social:hover {
+    color: var(--go);
+    background: var(--hover);
+  }
+
+  .pub-social .icon {
+    height: 1.0625rem;
+  }
+
+  .pub-social .pub-social-sm {
+    height: 0.9375rem;
+  }
+
+  .pub-hero-row {
+    display: grid;
+    gap: 2rem;
+  }
+
+  @media (min-width: 48rem) {
+    .pub-hero {
+      grid-template-columns: 8.25rem minmax(0, 1fr);
+      gap: 2rem;
+      align-items: start;
+    }
+
+    .pub-photo {
+      width: 8.25rem;
+      height: 8.25rem;
+    }
+
+    .pub-lede {
+      font-size: 1.125rem;
+    }
+
+    .pub-social {
+      width: 2rem;
+    }
+
+  }
+
+  @media (min-width: 64rem) {
+    .pub-hero-row {
+      grid-template-columns: minmax(0, 1fr) 19rem;
+      gap: 3rem;
+      align-items: start;
+    }
+
+    /* Level with the heading: below the locator line. A page whose
+       header is only a heading (blog, tags) keeps it level with the
+       locator instead, so the signup adds less height than it takes. */
+    .pub-hero-row > .pub-news {
+      margin-top: 2.75rem;
+    }
+
+    .pub-hero-row-short > .pub-news {
+      margin-top: 0;
+    }
+  }
+
+  /* ---- section heading on the rail ---- */
+  .pub-sec-hd {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+  }
+
+  .pub-sec-link {
+    font: 400 0.8125rem var(--mono);
+    color: var(--muted);
+    text-decoration: none;
+    transition: color 160ms ease;
+  }
+
+  .pub-sec-link:hover {
+    color: var(--go);
+  }
+
+  /* ---- a post on the rail (home, blog, tags, load-more) ---- */
+  .pub-rows {
+    display: grid;
+  }
+
+  .pub-post + .pub-post,
+  #load-more > .pub-post:first-child {
+    --lead: 1.75rem;
+  }
+
+  .pub-post > .src-c {
+    padding-bottom: 0.25rem;
+  }
+
+  .pub-post-hd {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+  }
+
+  .pub-post-title {
+    margin: 0;
+    font-size: 1.1875rem;
+    font-weight: 600;
+    line-height: 1.5;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+    text-wrap: pretty;
+  }
+
+  /* The signature: carets draw in under the title. A ground-coloured layer
+     covers the caret row and shrinks to the right on hover or focus. */
+  .pub-post-link {
+    color: inherit;
+    text-decoration: none;
+    padding-bottom: 0.4rem;
+    /* The cover overshoots each line box so no caret shows at rest. */
+    background:
+      linear-gradient(var(--ground), var(--ground)) 100% 100% / calc(100% + 1rem) 8px no-repeat,
+      var(--caret) 0 100% / 8px 6px round no-repeat;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    transition: background-size 200ms var(--ease), color 160ms ease;
+  }
+
+  .pub-post:hover .pub-post-link,
+  .pub-post-link:focus-visible {
+    color: var(--ink);
+    background-size: 0% 8px, 8px 6px;
+  }
+
+  .pub-post-link:focus-visible {
+    outline: none;
+  }
+
+  .pub-post-date {
+    order: -1;
+    font: 400 0.8125rem/1.5 var(--mono);
+    color: var(--faint);
+    white-space: nowrap;
+  }
+
+  .pub-post-desc {
+    margin: 0.375rem 0 0.5rem;
+    max-width: 66ch;
+    font-size: 0.96875rem;
+    line-height: 1.65;
+    color: var(--muted);
+  }
+
+  .pub-comment {
+    font: 400 0.8125rem var(--mono);
+    color: var(--comment);
+  }
+
+  .pub-post-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.125rem 1.25rem;
+  }
+
+  .pub-tags {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.75rem;
+  }
+
+  .src-eq .pub-tag {
+    color: var(--soft);
+  }
+
+  .pub-read {
+    color: var(--muted);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color 160ms ease;
+  }
+
+  .src-eq .pub-read {
     text-decoration: none;
   }
 
   .pub-read-ty {
-    color: var(--mark-soft);
+    color: var(--mark);
   }
 
   .pub-read-fn {
     color: var(--name);
   }
 
-  .pub-read-arrow {
-    width: 1rem;
-    height: 1rem;
-    margin-left: 0.25rem;
-    transition: translate 160ms var(--ease);
+  .pub-read:hover .pub-read-fn {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
   }
 
-  /* The date on a small pit slab. */
-  .pub-post-date {
-    grid-area: date;
-    justify-self: start;
-    margin-top: 0.875rem;
-    padding: 0.375rem 0.5rem;
-    border-radius: 3px;
-    background: var(--pit);
-    font: 400 0.75rem/1 var(--mono);
-    color: var(--soft);
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
+  @media (min-width: 48rem) {
+    .pub-post-hd {
+      flex-direction: row;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 2rem;
+    }
+
+    .pub-post-date {
+      order: 0;
+    }
+
+    .pub-post-title {
+      font-size: 1.3125rem;
+    }
+
+    .pub-post + .pub-post,
+    #load-more > .pub-post:first-child {
+      --lead: 2.25rem;
+    }
   }
 
+  /* "See more" and other quiet actions on the rail. */
   .pub-more {
-    margin-top: 1.5rem;
+    --lead: 1.75rem;
   }
 
-  /* ---- Home: the articles beside the newsletter slab ---- */
-  .pub-home {
-    display: grid;
-    gap: 2.5rem;
-    grid-template-areas: "news" "latest";
+  /* ---- buttons and fields ---- */
+  .pub-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.5rem;
+    padding: 0 1rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--soft);
+    font: 600 0.875rem/1 var(--mono);
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      transform 160ms var(--ease),
+      background-color 160ms ease,
+      border-color 160ms ease,
+      color 160ms ease;
   }
 
-  /* Blog and tag pages: the same split, but on narrow screens the list the
-     reader came for comes first and the signup follows it. */
-  .pub-home-list {
-    grid-template-areas: "latest" "news";
+  .pub-btn:hover {
+    border-color: var(--edge);
+    color: var(--ink);
+    background: var(--hover);
   }
 
-  .pub-latest {
-    grid-area: latest;
-    min-width: 0;
+  .pub-btn:active {
+    transform: scale(0.97);
   }
 
-  .pub-latest > .pub-h2 {
-    margin-bottom: 0.875rem;
+  .pub-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
   }
 
-  .pub-news {
-    grid-area: news;
-    padding: 1.25rem;
-    border: 2px solid var(--edge);
+  .pub-btn-go {
+    border-color: var(--go);
+    background: var(--go);
+    color: var(--go-ink);
+  }
+
+  .pub-btn-go:hover {
+    border-color: var(--go-hi);
+    background: var(--go-hi);
+    color: var(--go-ink);
+  }
+
+  .pub-btn-lg {
+    min-height: 2.75rem;
+    padding: 0 1.25rem;
+  }
+
+  .pub-btn-block {
+    width: 100%;
+  }
+
+  .pub-btn .icon {
+    height: 0.9375rem;
+  }
+
+  .pub-label {
+    display: block;
+    margin-bottom: 0.375rem;
+    font: 500 0.8125rem/1.4 var(--mono);
+    color: var(--muted);
+  }
+
+  .pub-field {
+    width: 100%;
+    min-height: 2.5rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--line);
     border-radius: 6px;
     background: var(--pit);
+    color: var(--ink);
+    font: 400 1rem/1.5 var(--sans);
+    transition: border-color 160ms ease;
+  }
+
+  .pub-field::placeholder {
+    color: var(--faint);
+  }
+
+  .pub-field:hover {
+    border-color: var(--edge);
+  }
+
+  .pub-field:focus-visible {
+    outline: 2px solid var(--go);
+    outline-offset: 0;
+    border-color: transparent;
+  }
+
+  textarea.pub-field {
+    resize: vertical;
+  }
+
+  /* A form's frame: the only boxes on the public site. */
+  .pub-plate {
+    padding: 1.25rem;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+
+  @media (min-width: 48rem) {
+    .pub-plate {
+      padding: 1.5rem;
+    }
+  }
+
+  /* ---- the newsletter signup (home hero, blog and tag asides) ---- */
+  .pub-news {
+    padding: 1.25rem;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+
+  .pub-news-h {
+    margin: 0 0 0.25rem;
+    font: 600 0.8125rem/1.5 var(--mono);
+    color: var(--go);
   }
 
   .pub-news-text {
-    margin-top: 0.625rem;
+    margin: 0 0 0.875rem;
     font-size: 0.9375rem;
-    color: var(--soft);
+    line-height: 1.55;
+    color: var(--muted);
   }
 
   .pub-news-form {
     display: flex;
     gap: 0.5rem;
-    margin-top: 1rem;
   }
 
   .pub-news-form .pub-field {
@@ -2717,758 +899,94 @@ html {
     min-width: 0;
   }
 
-  /* ---- Buttons: outline (default) and the green action ---- */
-  .pub-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    min-height: 2.75rem;
-    padding: 0.375rem 1.125rem;
-    border: 2px solid var(--edge);
-    border-radius: 6px;
-    background: transparent;
-    color: var(--ink);
-    font: 700 1.0625rem/1 var(--cond);
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
-    text-decoration: none;
-    white-space: nowrap;
-    cursor: pointer;
-    user-select: none;
-    transition:
-      background-color 160ms var(--ease),
-      border-color 160ms var(--ease),
-      transform 110ms var(--ease),
-      box-shadow 110ms var(--ease);
-  }
-
-  .pub-btn:active:not(:disabled) {
-    transform: scale(0.97);
-  }
-
-  .pub-btn:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-
-  .pub-btn-go {
-    border-color: var(--go);
-    background: var(--go);
-    color: var(--go-ink);
-    box-shadow: 0 3px 0 var(--go-ledge);
-  }
-
-  .pub-btn-go:active:not(:disabled) {
-    transform: translateY(2px);
-    box-shadow: 0 1px 0 var(--go-ledge);
-  }
-
-  .pub-btn-lg {
-    min-height: 3.25rem;
-    padding: 0 1.5rem;
-    font-size: 1.25rem;
-  }
-
-  .pub-btn-block {
-    width: 100%;
-  }
-
-  /* ---- Fields ---- */
-  .pub-label {
-    display: block;
-    margin-bottom: 0.375rem;
-    font-size: 0.875rem;
-    font-weight: 600;
-  }
-
-  .pub-field {
-    display: block;
-    width: 100%;
-    min-height: 2.75rem;
-    padding: 0.5rem 0.75rem;
-    border: 1.5px solid var(--edge);
-    border-radius: 6px;
-    background: var(--ground);
-    color: var(--ink);
-    font: inherit;
-    transition:
-      border-color 160ms var(--ease),
-      box-shadow 160ms var(--ease);
-  }
-
-  textarea.pub-field {
-    min-height: 7.5rem;
-    resize: vertical;
-  }
-
-  .pub-field::placeholder {
-    color: var(--muted);
-  }
-
-  .pub-field:focus {
-    outline: none;
-    border-color: var(--go);
-    box-shadow: 0 0 0 3px var(--go-ring);
-  }
-
-  /* ---- Pit-board minis in a band: real counts only ---- */
-  .pub-minis {
-    display: flex;
-    gap: 4px;
-    padding: 4px;
-    border: 2px solid var(--edge);
-    border-radius: 6px;
-  }
-
-  .pub-mini {
-    display: grid;
-    min-width: 6.25rem;
-    padding: 0.5rem 0.875rem 0.5625rem;
-    border-radius: 3px;
-    background: var(--pit);
-  }
-
-  .pub-mini b {
-    font: 800 2.25rem/1 var(--cond);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .pub-mini small {
-    font-size: 0.5em;
-    color: var(--muted);
-  }
-
-  .pub-mini span {
-    margin-top: 0.25rem;
-    font: 700 0.875rem/1 var(--cond);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--muted);
-  }
-
-  /* ---- Pagination: condensed page tabs, the current one green ---- */
-  .pub-pager {
-    display: flex;
-    margin-top: 2rem;
-  }
-
-  .pub-pages {
-    display: flex;
-    overflow: hidden;
-    border: 2px solid var(--edge);
-    border-radius: 6px;
-  }
-
-  .pub-page-nums {
-    display: none;
-  }
-
-  .pub-page {
-    display: flex;
-    align-items: center;
-    gap: 0.25rem;
-    min-height: 2.75rem;
-    padding: 0 0.875rem;
-    font: 700 1.0625rem/1 var(--cond);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    text-decoration: none;
-    color: var(--ink);
-    font-variant-numeric: tabular-nums;
-    transition: background-color 160ms var(--ease);
-  }
-
-  .pub-page + .pub-page,
-  .pub-page-nums > .pub-page,
-  .pub-page-nums + .pub-page {
-    border-left: 1px solid var(--line);
-  }
-
-  .pub-page:focus-visible {
-    outline-offset: -3px;
-  }
-
-  .pub-page[aria-current] {
-    background: var(--go);
-    color: var(--go-ink);
-  }
-
-  .pub-page-p {
-    font: 400 0.8125rem/1 var(--mono);
-    text-transform: none;
-    color: var(--mark-soft);
-  }
-
-  .pub-page[aria-current] .pub-page-p {
-    color: var(--go-ink);
-  }
-
-  /* Dimmed but still 4.5:1: it is text, not a disabled control. */
-  .pub-page-off {
-    color: var(--faint);
-    cursor: not-allowed;
-  }
-
-  .pub-page-gap {
-    color: var(--muted);
-  }
-
-  .pub-page-now {
-    color: var(--go);
-  }
-
-  .pub-page-icon {
-    width: 1rem;
-    height: 1rem;
-  }
-
-  /* ---- Post page: the band, then the body at its reading measure ---- */
-  .pub-post-head {
-    padding-block: 1.75rem 2rem;
-  }
-
-  .pub-post-h1 {
-    max-width: 60rem;
-    font-size: 2.25rem;
-    line-height: 0.95;
-  }
-
-  .pub-post-meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-    margin-top: 1rem;
-    font: 400 0.8125rem/1.4 var(--mono);
-    color: var(--soft);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .pub-post-tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-top: 0.875rem;
-  }
-
-  /* Newer/older as two pit slabs in one frame; a lone one fills it. Below
-     the desktop layout the frame keeps to the article column (post.min.css
-     sets --main-content-width), lined up with the article and Contents. */
-  .pub-next {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    max-width: var(--main-content-width, none);
-    margin-block: 3rem 4rem;
-    padding: 6px;
-    border: 2px solid var(--edge);
-    border-radius: 6px;
-  }
-
-  .pub-next-link {
-    display: block;
-    flex: 1;
-    padding: 0.875rem 1.125rem 1rem;
-    border-radius: 3px;
-    background: var(--pit);
-    color: var(--ink);
-    font-weight: 500;
-    line-height: 1.35;
-    text-decoration: none;
-    transition: background-color 160ms var(--ease);
-  }
-
-  .pub-next-dir {
-    display: block;
-    margin-bottom: 0.4375rem;
-    font: 700 0.9375rem/1 var(--cond);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--muted);
-  }
-
-  /* ---- About ---- */
-  .pub-section + .pub-section {
-    margin-top: 3.5rem;
-  }
-
-  .pub-copy {
-    max-width: 42rem;
-    color: var(--soft);
-    line-height: 1.7;
-  }
-
-  .pub-hd + .pub-copy {
-    margin-top: 1.25rem;
-  }
-
-  /* Reading text at its measure beside a facts slab, so a full-width frame or
-     rule never leaves an empty strip on the right. Stacks on narrow screens. */
-  .pub-split {
-    display: grid;
-    gap: 2rem;
-  }
-
-  .pub-hd + .pub-split {
-    margin-top: 1.25rem;
-  }
-
-  @media (min-width: 64rem) {
-    .pub-split {
-      grid-template-columns: minmax(0, 42rem) minmax(16rem, 1fr);
-      gap: 3rem;
-      align-items: start;
-    }
-  }
-
-  /* Pit-board facts: condensed labels over plain values, hairline rows. */
-  .pub-facts {
-    border: 2px solid var(--edge);
-    border-radius: 6px;
-    background: var(--pit);
-    padding: 0.25rem 1.25rem;
-  }
-
-  .pub-facts dl > div {
-    padding: 0.875rem 0;
-  }
-
-  .pub-facts dl > div + div {
-    border-top: 1px solid var(--line);
-  }
-
-  .pub-facts dt {
-    color: var(--muted);
-    font: 700 0.8125rem/1 var(--cond);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-  }
-
-  .pub-facts dd {
-    margin: 0.5rem 0 0;
-    color: var(--ink);
-    font-size: 1rem;
-    line-height: 1.4;
-  }
-
-  .pub-facts-sub {
-    display: block;
-    margin-top: 0.25rem;
-    color: var(--muted);
-    font-size: 0.875rem;
-  }
-
-  .pub-copy > * + * {
-    margin-top: 1rem;
-  }
-
-  .pub-link {
-    color: var(--ink);
-    text-decoration: underline;
-    text-decoration-color: var(--go);
-    text-decoration-thickness: 2px;
-    text-underline-offset: 3px;
-    transition: color 160ms var(--ease);
-  }
-
-  .pub-panel {
-    padding: 1.25rem;
-    border: 2px solid var(--edge);
-    border-radius: 6px;
-    background: var(--shell);
-  }
-
-  .pub-panel-hd {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    margin-bottom: 1.25rem;
-    padding-bottom: 1rem;
-    border-bottom: 1px solid var(--line);
-  }
-
-  .pub-panel .pub-copy .pub-h3 {
-    color: var(--ink);
-    line-height: 1.2;
-  }
-
-  .pub-group {
-    margin-top: 1.75rem;
-  }
-
-  .pub-sub {
-    margin-bottom: 0.75rem;
-    color: var(--soft);
-  }
-
-  .pub-grid {
-    display: grid;
-    border-top: 2px solid var(--edge);
-  }
-
-  .pub-item {
-    display: grid;
-    grid-template-columns: 2.875rem minmax(0, 1fr);
-    padding: 1rem 0 1.125rem;
-    border-bottom: 1px solid var(--line);
-  }
-
-  .pub-item-title {
-    font: 700 1.1875rem/1.15 var(--cond);
-    letter-spacing: 0.02em;
-  }
-
-  .pub-item-text {
-    margin-top: 0.375rem;
-    font-size: 0.9375rem;
-    line-height: 1.6;
-    color: var(--soft);
-  }
-
-  .pub-stack {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-  }
-
-  .pub-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    min-height: 2.5rem;
-    padding: 0.375rem 0.875rem;
-    border: 1.5px solid var(--edge);
-    border-radius: 999px;
-    font: 700 0.9375rem/1 var(--cond);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
-
-  .pub-pill .icon {
-    color: var(--go);
-  }
-
-  /* Projects, experience, education: ruled entries with a date slab. */
-  .pub-entry {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "main" "when";
-    gap: 0.875rem;
-    padding: 1.125rem 0 1.25rem;
-    border-bottom: 1px solid var(--line);
-  }
-
-  .pub-project {
-    grid-template-columns: 2.875rem minmax(0, 1fr);
-    grid-template-areas: "rn main" ". when";
-    column-gap: 0;
-  }
-
-  .pub-project > .pub-rn {
-    grid-area: rn;
-  }
-
-  .pub-entry-main {
-    grid-area: main;
-    min-width: 0;
-  }
-
-  .pub-entry-title {
-    font: 700 1.375rem/1.15 var(--cond);
-    letter-spacing: 0.01em;
-  }
-
-  .pub-entry-link {
-    color: var(--ink);
-    text-decoration: none;
-    transition: color 160ms var(--ease);
-  }
-
-  .pub-entry-icon {
-    margin-right: 0.25rem;
-    font-size: 0.75em;
-    color: var(--go);
-    vertical-align: 0.05em;
-  }
-
-  .pub-entry-org {
-    margin-top: 0.25rem;
-    font-size: 0.9375rem;
-    color: var(--soft);
-  }
-
-  .pub-entry-text {
-    max-width: 46rem;
-    margin-top: 0.5rem;
-    font-size: 0.9375rem;
-    line-height: 1.6;
-    color: var(--soft);
-  }
-
-  .pub-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.375rem;
+  .pub-news-status:not(:empty) {
     margin-top: 0.75rem;
   }
 
-  .pub-chips:empty {
-    display: none;
-  }
-
-  .pub-chip {
-    padding: 0.25rem 0.5rem;
-    border: 1px solid var(--line);
-    border-radius: 3px;
-    font: 400 0.75rem/1.2 var(--mono);
-    color: var(--soft);
-  }
-
-  .pub-when {
-    grid-area: when;
-    display: inline-flex;
-    align-items: center;
-    align-self: start;
-    justify-self: start;
-    gap: 0.375rem;
-    padding: 0.4375rem 0.625rem 0.375rem;
-    border-radius: 3px;
-    background: var(--pit);
-    font: 700 0.9375rem/1 var(--cond);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--mark);
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .pub-contact {
-    display: grid;
-    gap: 2rem;
-    margin-top: 1.25rem;
-  }
-
-  .pub-channels {
-    margin-top: 1.25rem;
-    border-top: 2px solid var(--edge);
-  }
-
-  .pub-channels li {
-    display: flex;
-    align-items: center;
-    gap: 0.875rem;
-    border-bottom: 1px solid var(--line);
-  }
-
-  .pub-channels .icon {
-    flex: none;
-    width: 1.25rem;
-    font-size: 1.0625rem;
-    color: var(--go);
-  }
-
-  .pub-channels .pub-social-sm {
-    font-size: 0.9rem;
-  }
-
-  .pub-channels a {
-    flex: 1;
-    min-width: 0;
-    padding-block: 0.875rem;
-    color: var(--soft);
-    text-decoration: none;
-    overflow-wrap: anywhere;
-    transition: color 160ms var(--ease);
-  }
-
-  .pub-plate {
-    padding: 1.25rem;
-    border: 2px solid var(--edge);
-    border-radius: 6px;
-    background: var(--pit);
-  }
-
-  .pub-form {
-    display: grid;
-    gap: 1rem;
-    margin-top: 1.25rem;
-  }
-
-  /* ---- Form results (htmx fragments) ---- */
-  .pub-result {
-    margin-top: 1.25rem;
-    padding-top: 1.25rem;
-    border-top: 1px solid var(--line);
-  }
-
-  .pub-result-hd {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-  }
-
-  .pub-result-title {
-    font: 700 1.25rem/1.1 var(--cond);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
-
-  .pub-result-text {
-    margin-top: 0.625rem;
-    color: var(--soft);
-  }
-
-  .pub-result-bad .pub-go {
-    color: var(--red);
-  }
-
-  .pub-rn-ok {
-    border-color: var(--go);
-    color: var(--go);
-  }
-
-  .pub-rn-bad {
-    border-color: var(--red);
-    color: var(--red);
-  }
-
-  .pub-result-strip {
+  /* Result lines from htmx (newsletter, contact): a diagnostic line. */
+  .pub-res {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    gap: 0.625rem;
-    margin-top: 1rem;
-    padding: 0.625rem 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 3px;
-    background: var(--ground);
-    font-size: 0.875rem;
-  }
-
-  .pub-badge {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: 1.5rem;
-    height: 1.5rem;
-    border-radius: 50%;
-    font-size: 0.75rem;
-  }
-
-  .pub-badge-ok {
-    background: var(--go);
-    color: var(--go-ink);
-  }
-
-  .pub-badge-bad {
-    background: var(--red-fill);
-    color: #fff;
-  }
-
-  .pub-result-by {
-    display: flex;
-    margin-left: auto;
-    white-space: nowrap;
-    font-size: 0.75rem;
-    color: var(--muted);
-  }
-
-  /* ---- Status pages (404, 429, 500) ---- */
-  .pub-status {
-    display: flex;
-    flex: 1 0 auto;
-    flex-direction: column;
-  }
-
-  .pub-acts {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    width: 100%;
-  }
-
-  .pub-code {
+    align-items: baseline;
+    gap: 0.25rem 0.5rem;
     margin: 0;
-    padding: 1rem 1.25rem;
-    overflow-x: auto;
-    border-radius: 3px;
-    background: var(--pit);
     font: 400 0.8125rem/1.6 var(--mono);
     color: var(--soft);
   }
 
-  /* Code tokens on the status pages, in the colours highlight.js gives post
-     code (dracula.min.css): pink keywords, green function names, yellow
-     strings, types and constants; comments in the site's muted grey. */
-  .pub-code-kw {
-    color: var(--mark);
+  .pub-res-k {
+    font-weight: 600;
   }
 
-  .pub-code-fn {
-    color: #50fa7b;
+  .pub-res-ok .pub-res-k {
+    color: var(--go);
   }
 
-  .pub-code-str,
-  .pub-code-ty {
-    color: #f1fa8c;
-  }
-
-  .pub-code-cm {
-    color: var(--muted);
-  }
-
-  .pub-code-err {
+  .pub-res-bad .pub-res-k {
     color: var(--red);
   }
 
-  .pub-status-try {
-    margin-top: 2rem;
-    font: 400 0.875rem/1.5 var(--mono);
-    color: var(--muted);
+  .pub-res-by {
+    color: var(--faint);
   }
 
-  .pub-comment-line {
-    margin-bottom: 0.625rem;
+  .pub-res-by svg {
+    display: inline-block;
+    height: 0.875rem;
+    width: auto;
+    vertical-align: -0.125em;
   }
 
-  .pub-try {
-    border-top: 2px solid var(--edge);
-  }
-
-  .pub-try li {
-    padding-block: 0.625rem;
-    border-bottom: 1px solid var(--line);
-    overflow-wrap: anywhere;
-  }
-
-  .pub-try a {
-    color: var(--go);
-    text-underline-offset: 3px;
-  }
-
-  /* ---- Footer ---- */
-  .pub-foot {
-    padding-block: 1.25rem;
-    background: var(--shell);
-    font-size: 0.875rem;
-    color: var(--muted);
-  }
-
-  .pub-foot a {
+  .pub-res-text {
+    margin: 0.375rem 0 0;
+    font-size: 0.9375rem;
     color: var(--soft);
-    text-decoration: underline;
-    text-decoration-color: var(--edge);
-    text-underline-offset: 3px;
-    transition: color 160ms var(--ease);
   }
 
-  /* ---- Wider screens ---- */
-  @media (min-width: 40rem) {
-    .pub-wide {
-      display: inline;
-    }
+  /* ---- pagination: mono steps, current page under carets ---- */
+  .pub-pager {
+    --lead: 2.25rem;
+  }
 
+  .pub-pages {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5rem 1.25rem;
+    font: 500 0.875rem/1.5 var(--mono);
+  }
+
+  .pub-page-nums {
+    display: none;
+    gap: 1rem;
+  }
+
+  .pub-page {
+    color: var(--muted);
+    text-decoration: none;
+    padding-bottom: 0.4rem;
+    transition: color 160ms ease;
+  }
+
+  a.pub-page:hover {
+    color: var(--go);
+  }
+
+  .pub-page[aria-current] {
+    color: var(--ink);
+    background: var(--caret) 50% 100% / 8px 6px no-repeat;
+  }
+
+  .pub-page-off {
+    color: var(--faint);
+    opacity: 0.6;
+  }
+
+  .pub-page-now {
+    color: var(--soft);
+  }
+
+  @media (min-width: 40rem) {
     .pub-page-nums {
       display: flex;
     }
@@ -3476,274 +994,462 @@ html {
     .pub-page-now {
       display: none;
     }
+  }
 
-    .pub-acts {
-      flex-direction: row;
-      width: auto;
-    }
+  /* ---- post page ---- */
+  .pub-post-h1 {
+    font-size: clamp(2rem, 1.35rem + 3vw, 3.25rem);
+    margin-bottom: 0.875rem;
+  }
+
+  .pub-article {
+    padding-bottom: 0.5rem;
+  }
+
+  .pub-next {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .pub-next-link {
+    display: block;
+    color: var(--ink);
+    font-size: 1.0625rem;
+    font-weight: 550;
+    line-height: 1.45;
+    text-decoration: none;
+    transition: color 160ms ease;
+  }
+
+  .pub-next-link:hover {
+    color: var(--go);
+  }
+
+  .pub-next-dir {
+    display: block;
+    font: 400 0.8125rem/1.6 var(--mono);
+    color: var(--comment);
   }
 
   @media (min-width: 48rem) {
-    .pub-hero {
-      grid-template-columns: 10rem minmax(0, 1fr);
-      gap: 2.5rem;
-      padding-block: 2.5rem 2.75rem;
-    }
-
-    .pub-photo {
-      width: 10rem;
-      height: 10rem;
-    }
-
-    .pub-post {
-      grid-template-columns: 2.875rem minmax(0, 1fr) auto;
-      grid-template-areas: "rn main date";
-    }
-
-    .pub-post-date {
-      align-self: start;
-      margin: 0.1875rem 0 0 1.5rem;
-    }
-
-    .pub-grid {
-      grid-template-columns: 1fr 1fr;
-      column-gap: 2.5rem;
-    }
-
-    .pub-entry {
-      grid-template-columns: minmax(0, 1fr) auto;
-      grid-template-areas: "main when";
-      column-gap: 1.5rem;
-    }
-
-    .pub-project {
-      grid-template-columns: 2.875rem minmax(0, 1fr) auto;
-      grid-template-areas: "rn main when";
-    }
-
-    .pub-when {
-      justify-self: end;
-    }
-
-    .pub-contact {
-      grid-template-columns: 1fr 1fr;
-      gap: 2.5rem;
-      align-items: start;
-    }
-
     .pub-next {
-      flex-direction: row;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 2.5rem;
     }
 
     .pub-next-older {
+      grid-column: 2;
       text-align: right;
     }
+  }
 
-    .pub-code {
-      font-size: 0.875rem;
-    }
+  /* ---- about ---- */
+  .pub-copy {
+    max-width: 64ch;
+    font-size: 1.0625rem;
+    line-height: 1.75;
+    color: var(--soft);
+  }
+
+  .pub-copy > * {
+    margin: 0;
+  }
+
+  .pub-copy > * + * {
+    margin-top: 1rem;
+  }
+
+  .pub-sec-hd + .pub-split,
+  .pub-sec-hd + .pub-copy,
+  .pub-sec-hd + .pub-group,
+  .pub-sec-hd + .pub-entries,
+  .pub-sec-hd + .pub-contact {
+    margin-top: 1.25rem;
+  }
+
+  /* Prose beside its `= note:` facts (no empty strip on wide screens). */
+  .pub-split {
+    display: grid;
+    gap: 1.25rem;
+  }
+
+  .pub-notes {
+    margin: 0;
+    display: grid;
+    gap: 0.125rem;
+    align-content: start;
+  }
+
+  .pub-notes > div {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 0 0.5rem;
+    font: 400 0.8125rem/1.75 var(--mono);
+  }
+
+  .pub-notes dt {
+    color: var(--comment);
+  }
+
+  .pub-notes dd {
+    margin: 0;
+    color: var(--soft);
+  }
+
+  .pub-notes dd small {
+    display: block;
+    color: var(--muted);
+    font-size: inherit;
   }
 
   @media (min-width: 64rem) {
-    .pub-in {
-      padding-inline: 2.5rem;
+    .pub-split {
+      grid-template-columns: minmax(0, 40rem) minmax(16rem, 1fr);
+      gap: 3.5rem;
     }
 
-    .pub-bar {
-      border-bottom-width: 6px;
-    }
-
-    .pub-bar-in {
-      min-height: 4.75rem;
-      gap: 0;
-    }
-
-    .pub-brand {
-      margin-right: 2.75rem;
-      font-size: 1.625rem;
-    }
-
-    .pub-tabs {
-      margin-left: 0;
-    }
-
-    .pub-tab {
-      padding: 0 1.25rem;
-      font-size: 1.1875rem;
-    }
-
-    .pub-band-in {
-      flex-wrap: nowrap;
-      padding-block: 2rem 2.25rem;
-    }
-
-    .pub-h1 {
-      font-size: 3.75rem;
-      line-height: 0.88;
-    }
-
-    .pub-h1-mono {
-      font-size: 2.75rem;
-      line-height: 1.1;
-    }
-
-    .pub-post-h1 {
-      font-size: 3.25rem;
-      line-height: 0.92;
-    }
-
-    .pub-post-head {
-      padding-block: 2.5rem 2.75rem;
-    }
-
-    /* Beside the Contents column the frame spans the container; a lone link
-       (first or last post) hugs its own side, newer at the left and older at
-       the right, instead of stretching an empty slab. */
-    .pub-next {
-      max-width: none;
-    }
-
-    .pub-next:has(> .pub-next-link:only-child) {
-      width: fit-content;
-      max-width: 100%;
-      min-width: min(100%, 22rem);
-    }
-
-    .pub-next:has(> .pub-next-older:only-child) {
-      margin-left: auto;
-    }
-
-    .pub-h2 {
-      font-size: 1.875rem;
-    }
-
-    .pub-mini b {
-      font-size: 2.75rem;
-    }
-
-    .pub-body {
-      padding-block: 2.5rem 5rem;
-    }
-
-    .pub-home {
-      grid-template-columns: minmax(0, 1fr) 22.5rem;
-      grid-template-areas: "latest news";
-      column-gap: 3.5rem;
-      align-items: start;
-    }
-
-    /* The signup travels with the article list instead of leaving the rest of
-       its column empty. */
-    .pub-home > .pub-news {
+    .pub-notes {
       position: sticky;
       top: 1.5rem;
+      padding-top: 0.25rem;
+    }
+  }
+
+  .pub-group + .pub-group {
+    margin-top: 2.25rem;
+  }
+
+  /* Skills: name, then what it means, as plain rows. */
+  /* Phones: each name sits on its description; the space goes between pairs. */
+  .pub-skills {
+    margin: 0;
+    display: grid;
+  }
+
+  .pub-skills dt {
+    margin: 0 0 0.25rem;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .pub-skills dd {
+    margin: 0 0 1.5rem;
+    max-width: 66ch;
+    font-size: 0.96875rem;
+    line-height: 1.7;
+    color: var(--muted);
+  }
+
+  @media (min-width: 48rem) {
+    .pub-skills {
+      grid-template-columns: 15rem minmax(0, 1fr);
+      gap: 1.25rem 2.5rem;
     }
 
-    .pub-post-title {
-      font-size: 1.5rem;
+    .pub-skills dt,
+    .pub-skills dd {
+      margin: 0;
+    }
+  }
+
+  .pub-group-h {
+    margin: 0 0 1rem;
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: var(--soft);
+  }
+
+  /* Projects, experience, education: entries on the rail, like posts. */
+  .pub-entries {
+    display: grid;
+  }
+
+  .pub-entries > .src-b + .src-b {
+    --lead: 2rem;
+  }
+
+  .pub-entry-hd {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+  }
+
+  .pub-entry-title {
+    margin: 0;
+    font-size: 1.1875rem;
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+  }
+
+  .pub-entry-link {
+    color: inherit;
+    text-decoration: none;
+    transition: color 160ms ease;
+  }
+
+  .pub-entry-link:hover {
+    color: var(--go);
+  }
+
+  .pub-entry-ext {
+    display: inline-block;
+    margin-left: 0.25rem;
+    font: 400 0.875em var(--mono);
+    color: var(--faint);
+  }
+
+  .pub-entry-org {
+    margin: 0;
+    font: 400 0.875rem/1.6 var(--mono);
+    color: var(--muted);
+  }
+
+  .pub-when {
+    order: -1;
+    font: 400 0.8125rem/1.5 var(--mono);
+    color: var(--faint);
+    white-space: nowrap;
+  }
+
+  .pub-entry-text {
+    margin: 0.5rem 0 0.5rem;
+    max-width: 70ch;
+    font-size: 0.96875rem;
+    line-height: 1.7;
+    color: var(--muted);
+  }
+
+  .pub-entry-text a {
+    color: var(--soft);
+    text-decoration: underline;
+    text-decoration-color: var(--line);
+    text-underline-offset: 0.2em;
+  }
+
+  @media (min-width: 48rem) {
+    .pub-entry-hd {
+      flex-direction: row;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 2rem;
     }
 
-    .pub-panel,
-    .pub-plate {
-      padding: 1.75rem;
+    .pub-entry-hd .pub-when {
+      order: 0;
     }
+  }
 
-    /* Status pages: the code beside the "try these" list, so neither leaves
-       the rest of the column empty. */
-    .pub-status-body {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 20rem;
-      gap: 3rem;
+  /* Contact: channels as notes beside the quick-message form. */
+  .pub-contact {
+    display: grid;
+    gap: 2rem;
+  }
+
+  .pub-channels {
+    margin: 1.25rem 0 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 0.25rem;
+  }
+
+  .pub-channels li {
+    display: grid;
+    grid-template-columns: 1.25rem minmax(0, 1fr);
+    align-items: center;
+    gap: 0.75rem;
+    font: 400 0.875rem/1.9 var(--mono);
+  }
+
+  .pub-channels .icon {
+    justify-self: center;
+    color: var(--muted);
+    height: 0.9375rem;
+  }
+
+  .pub-channels a {
+    color: var(--soft);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    transition: color 160ms ease;
+  }
+
+  .pub-channels a:hover {
+    color: var(--go);
+  }
+
+  .pub-form {
+    display: grid;
+    gap: 1rem;
+    margin-top: 1rem;
+  }
+
+  .pub-form-h {
+    margin: 0;
+    font: 600 0.8125rem/1.5 var(--mono);
+    color: var(--go);
+  }
+
+  #contact-status:not(:empty) {
+    margin-top: 1rem;
+  }
+
+  @media (min-width: 64rem) {
+    .pub-contact {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
+      gap: 3.5rem;
       align-items: start;
     }
+  }
 
-    .pub-status-body > .pub-status-try {
-      margin-top: 0;
+  /* ---- status pages (404 / 429 / 500): a real diagnostic ---- */
+  .pub-diag {
+    margin: 0;
+    overflow-x: auto;
+    font: 400 0.875rem/1.75 var(--mono);
+    color: var(--soft);
+    white-space: pre;
+  }
+
+  /* Phones: the diagnostic wraps rather than hiding its ends off-screen. */
+  @media (max-width: 40rem) {
+    .pub-diag {
+      font-size: 0.8125rem;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
     }
   }
 
-  /* Between phone and desktop a stacked facts slab runs the full column:
-     its facts sit in two columns rather than leaving each row half empty. */
-  @media (min-width: 40rem) and (max-width: 63.999rem) {
-    .pub-facts dl {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      column-gap: 2rem;
-    }
-
-    .pub-facts dl > div:nth-child(2) {
-      border-top: 0;
-    }
+  .pub-diag-err {
+    color: var(--red);
+    font-weight: 600;
   }
 
-  /* Hover only where a pointer hovers. */
-  @media (hover: hover) and (pointer: fine) {
-    .pub-tab:not([aria-current]):hover,
-    .pub-social:hover {
-      background: rgb(255 255 255 / 0.07);
-    }
-
-    .pub-social:hover {
-      border-color: var(--go);
-    }
-
-    .pub-post:hover {
-      background: var(--hover);
-    }
-
-    .pub-post-link:hover,
-    .pub-entry-link:hover,
-    .pub-channels a:hover,
-    .pub-link:hover,
-    .pub-foot a:hover,
-    .pub-read:hover {
-      color: var(--go);
-    }
-
-    .pub-post-link:hover .pub-parens {
-      opacity: 1;
-    }
-
-    .pub-read:hover .pub-read-arrow {
-      translate: 4px 0;
-    }
-
-    .pub-tag:hover {
-      border-color: var(--go);
-    }
-
-    .pub-btn:hover:not(:disabled) {
-      background: rgb(255 255 255 / 0.06);
-    }
-
-    .pub-btn-go:hover:not(:disabled) {
-      background: var(--go-hi);
-    }
-
-    .pub-page:is(a):hover {
-      background: rgb(255 255 255 / 0.07);
-      color: var(--go);
-    }
-
-    .pub-next-link:hover {
-      background: var(--raise);
-    }
-
-    .pub-field:hover:not(:focus) {
-      border-color: var(--muted);
-    }
+  .pub-diag-k {
+    color: var(--comment);
   }
 
-  /* Reduced motion: keep colour changes, drop movement. Layered `!important`
-     outranks the site-wide reduced-motion rule above. */
+  .pub-diag-hl {
+    color: var(--go);
+  }
+
+  .pub-acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+  }
+
+  .pub-try {
+    margin: 0.5rem 0 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 0.125rem;
+    font: 400 0.875rem/1.9 var(--mono);
+  }
+
+  .pub-try a {
+    color: var(--soft);
+    text-decoration: none;
+    transition: color 160ms ease;
+  }
+
+  .pub-try a:hover {
+    color: var(--go);
+  }
+
+  .pub-try .src-k {
+    margin-right: 0.5rem;
+  }
+
+  .pub-tagline {
+    margin-top: 0.75rem;
+  }
+
+  .pub-status-help {
+    margin-top: 1.5rem;
+  }
+
+  .pub-try li {
+    overflow-wrap: anywhere;
+  }
+
+  .pub-stack-y {
+    display: grid;
+    gap: 1.25rem;
+    justify-items: start;
+  }
+
+  .pub-stack-y > * {
+    width: 100%;
+  }
+
+  /* ---- footer: the last note on the rail ---- */
+  .pub-foot {
+    padding-block: 2rem 2.5rem;
+  }
+
+  .pub-foot .src-c {
+    padding-top: 0.25rem;
+  }
+
+  /* ---- chat guest page and secrets: the shared client in this world ---- */
+  .pub .chat-h {
+    font: 600 1.125rem/1.3 var(--sans);
+    text-transform: none;
+    letter-spacing: -0.01em;
+  }
+
+  .pub .chat-join {
+    max-width: 34rem;
+  }
+
+  .pub .secret-plate {
+    max-width: 40rem;
+  }
+
+  .pub .chat-join .pub-h3,
+  .pub .secret-plate .pub-h3 {
+    font: 600 0.8125rem/1.5 var(--mono);
+    color: var(--go);
+  }
+
+  /* The code voice without hue: kinds are told apart by weight and slant.
+     Kept last in the layer: earlier `font` shorthands would reset it. */
+  .src-g-fn,
+  .pub-attr,
+  .pub-read-ty {
+    font-weight: 700;
+  }
+
+  .pub-comment,
+  .src-k,
+  .pub-news-h,
+  .pub-form-h,
+  .pub-notes dt {
+    font-style: italic;
+  }
+
+  .pub-news-h,
+  .pub-form-h {
+    color: var(--ink);
+  }
+
+  .pub-diag-err {
+    color: var(--ink);
+  }
+
   @media (prefers-reduced-motion: reduce) {
-    .pub-btn:active,
-    .pub-btn-go:active {
+    .pub-btn:active {
       transform: none !important;
     }
 
-    .pub-read:hover .pub-read-arrow {
-      translate: none;
+    .pub-post-link {
+      transition: none;
     }
   }
 }

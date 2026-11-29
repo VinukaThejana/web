@@ -1,10 +1,12 @@
 {#- Shared pieces of the admin pages; import with
     `{% import "admin/macros.html" as ui %}`. The styles they use are the
-    `adm-*` classes in public/assets/css/global.css. #}
+    `adm-*` classes in public/assets/css/admin.css. #}
 
-{#- A decorative stroke icon (24px grid, drawn in currentColor), one family
-    for the whole admin: pen, link, upload, key, copy, chev-r, chev-d,
-    arrow-l, check, alert, plus, lock, user-plus. `class` is added after `adm-icon`. #}
+{#- A decorative stroke icon (24px grid, drawn in currentColor). The world is
+    typographic, so only the account menu's chevron uses one now; the rest
+    stay for small affordances: pen, link, upload, key, copy, chev-r, chev-d,
+    arrow-l, check, alert, plus, lock, user-plus. `class` is added after
+    `adm-icon`. #}
 {% macro icon(name, class) %}
 <svg class="adm-icon {{ class }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 {%- if name == "pen" %}<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>
@@ -24,42 +26,43 @@
 </svg>
 {% endmacro %}
 
-{#- A saved message above a page's content; `notice` is an `Option`. #}
+{#- A saved message as a `= note:` line; `notice` is an `Option`. #}
 {% macro notice(notice) %}
 {% if let Some(notice) = notice %}
-<p role="status" class="adm-note">{% call icon("check", "") %}<span>{{ notice }}</span></p>
+<p role="status" class="adm-note"><span class="adm-k" aria-hidden="true">= note: </span>{{ notice }}</p>
 {% endif %}
 {% endmacro %}
 
-{#- Why the last action failed, above a page's content; `error` is an `Option`. #}
+{#- Why the last action failed, as rustc's `error:` line; `error` is an `Option`. #}
 {% macro alert(error) %}
 {% if let Some(error) = error %}
-<p role="alert" class="adm-alert">{% call icon("alert", "") %}<span>{{ error }}</span></p>
+<p role="alert" class="adm-alert"><b aria-hidden="true">error: </b>{{ error }}</p>
 {% endif %}
 {% endmacro %}
 
-{#- The link back to a list page, above the band's title. #}
+{#- The link back to a list page, first on a page's locator line. #}
 {% macro back(href, label) %}
-<a href="{{ href }}" class="adm-back">{% call icon("arrow-l", "") %}{{ label }}</a>
+<a href="{{ href }}" class="adm-back"><span aria-hidden="true">&lt;- </span>{{ label }}</a>
 {% endmacro %}
 
-{#- One slab of a band's mini pit board: a real count and its label. #}
-{% macro mini(count, label) %}
-<div class="adm-mini"><b>{{ crate::pages::admin::grouped(count) }}</b><span>{{ label }}</span></div>
-{% endmacro %}
+{#- A count and its noun for locator lines: `5 posts`, `1 draft`. #}
+{% macro count(n, one, many) %}{{ crate::pages::admin::grouped(n) }} {% if n == 1 %}{{ one }}{% else %}{{ many }}{% endif %}{% endmacro %}
 
-{#- An empty section as a pit-board slab: 0, what is missing, and the
-    section's main action. The action is a link to `href`, or, when `form`
-    is not empty, a submit button for the form with that id. #}
+{#- An empty list as its own rail block: `= note: 0 posts`, what goes there,
+    and the section's main action. The action is a link to `href`, or, when
+    `form` is not empty, a submit button for the form with that id. #}
 {% macro zero(label, sub, href, action, form) %}
-<div class="adm-board">
-  <div class="adm-zero">
-    <b>0</b><span>{{ label }}<small>{{ sub }}</small></span>
-    {% if form.is_empty() %}
-    <a href="{{ href }}" class="adm-btn adm-btn-primary">{{ action }}</a>
-    {% else %}
-    <button type="submit" form="{{ form }}" class="adm-btn adm-btn-primary">{{ action }}</button>
-    {% endif %}
+<div class="adm-b adm-zero adm-row">
+  <span class="adm-g" aria-hidden="true">=</span>
+  <div class="adm-c">
+    <p class="adm-eq"><span class="adm-k">note:</span> <b>0</b> {{ label|lower }}. {{ sub }}</p>
+    <div class="adm-acts">
+      {% if form.is_empty() %}
+      <a href="{{ href }}" class="adm-btn">{{ action }}</a>
+      {% else %}
+      <button type="submit" form="{{ form }}" class="adm-btn">{{ action }}</button>
+      {% endif %}
+    </div>
   </div>
 </div>
 {% endmacro %}
@@ -67,16 +70,17 @@
 {#- The About section's two lists; `current` is "projects" or "experience". #}
 {% macro about_tabs(current) %}
 <nav aria-label="About lists" class="adm-subtabs">
-  <a href="/admin/projects" class="adm-subtab" {% if current == "projects" %}aria-current="page"{% endif %}>Projects</a>
-  <a href="/admin/experience" class="adm-subtab" {% if current == "experience" %}aria-current="page"{% endif %}>Experience</a>
+  <a href="/admin/projects" class="adm-subtab" {% if current == "projects" %}aria-current="page"{% endif %}>projects</a>
+  <a href="/admin/experience" class="adm-subtab" {% if current == "experience" %}aria-current="page"{% endif %}>experience</a>
 </nav>
 {% endmacro %}
 
 {#- Registers a new account's first passkey (setup and invites) through
     public/assets/js/admin/passkey.js, which posts the fields as JSON to
-    `{action}/start` and the passkey to `{action}/finish`. #}
+    `{action}/start` and the passkey to `{action}/finish`. Drawn as a form
+    plate, the signed-out pages' one framed surface. #}
 {% macro register_form(action, token) %}
-<form data-passkey-register="{{ action }}" class="space-y-5">
+<form data-passkey-register="{{ action }}" class="adm-plate">
   {% if !token.is_empty() %}<input type="hidden" name="token" value="{{ token }}">{% endif %}
   <div>
     <label for="display_name" class="adm-label">Your name</label>
@@ -87,8 +91,8 @@
     <input id="label" name="label" type="text" maxlength="100" placeholder="e.g. MacBook Touch ID" aria-describedby="label-hint" class="adm-field">
     <p id="label-hint" class="adm-hint">Helps you tell your passkeys apart later.</p>
   </div>
-  <button type="submit" class="adm-btn adm-btn-primary">{% call icon("key", "") %}Create passkey</button>
+  <button type="submit" class="adm-btn adm-btn-primary">Create passkey</button>
   <p data-passkey-status role="status" aria-live="polite" class="adm-status"></p>
-  <noscript><p class="adm-alert">Creating a passkey needs JavaScript.</p></noscript>
+  <noscript><p class="adm-alert"><b>error: </b>Creating a passkey needs JavaScript.</p></noscript>
 </form>
 {% endmacro %}

@@ -44,7 +44,8 @@
 
       const highlightTocOnScroll = () => {
         const scrollPos = window.scrollY + 100;
-        let currentHeadingId = null;
+        // Before the first heading scrolls past, the first one is current.
+        let currentHeadingId = headings[0].id;
 
         headings.forEach(heading => {
           const headingTop = heading.getBoundingClientRect().top + window.scrollY;

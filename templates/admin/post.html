@@ -1,7 +1,9 @@
 {#- The post editor (`pages::admin::posts`). The content's preview comes from
     `POST /admin/posts/preview` through htmx, rendered like the public page.
-    The save buttons sit in the head band on desktop and in a sticky bar on
-    phones (only one set is displayed); both submit `#post-form`. #}
+    The save buttons sit in the head on desktop and in a sticky bar on
+    phones (only one set is displayed); both submit `#post-form`, and the
+    draft-safe button stays first so Enter in a field never publishes a
+    draft. The record's facts sit beside the fields as `= note:` lines. #}
 {% extends "admin/layout.html" %}
 {% import "admin/macros.html" as ui %}
 
@@ -14,102 +16,130 @@
 {% macro save_buttons(class, published) %}
 {% if published %}
 <button type="submit" form="post-form" name="action" value="publish" class="{{ class }} adm-btn-primary">Save</button>
-<button type="submit" form="post-form" name="action" value="draft" class="{{ class }} adm-btn-navy">Unpublish</button>
+<button type="submit" form="post-form" name="action" value="draft" class="{{ class }}">Unpublish</button>
 {% else %}
-<button type="submit" form="post-form" name="action" value="draft" class="{{ class }} adm-btn-navy">Save draft</button>
+<button type="submit" form="post-form" name="action" value="draft" class="{{ class }}">Save draft</button>
 <button type="submit" form="post-form" name="action" value="publish" class="{{ class }} adm-btn-primary">Publish</button>
 {% endif %}
 {% endmacro %}
 
 {% block band %}
-<div>
+<p class="adm-loc">
   {% call ui::back("/admin/posts", "Posts") %}
-  <h1 class="adm-h1">{% if id.is_some() %}Edit post{% else %}New post{% endif %} {% if id.is_some() %}{% include "admin/status-badge.html" %}{% endif %}</h1>
-  <p class="adm-band-sub">
+  <span class="adm-path">admin/posts/{% if let Some(id) = id %}{{ id }}{% else %}new{% endif %}</span>
+  {% if id.is_some() %}{% include "admin/status-badge.html" %}{% else %}<span>not saved yet</span>{% endif %}
+</p>
+<div>
+  <h1 class="adm-h1">{% if id.is_some() %}Edit post{% else %}New post{% endif %}</h1>
+  <p class="adm-eq">
     {% if let Some(id) = id %}
-    <span class="adm-mono">/posts/{{ form.slug }}</span> ·
-    <a href="/admin/posts/{{ id }}/preview" target="_blank" rel="noopener" class="adm-link">Preview page</a>
-    {% if published %} · <a href="/posts/{{ form.slug }}" target="_blank" rel="noopener" class="adm-link">View live</a>{% endif %}
+    <span class="adm-k" aria-hidden="true">--&gt; </span>/posts/{{ form.slug }} ·
+    <a href="/admin/posts/{{ id }}/preview" target="_blank" rel="noopener">Preview page</a>
+    {% if published %} · <a href="/posts/{{ form.slug }}" target="_blank" rel="noopener">View live</a>{% endif %}
     {% else %}
-    A draft until you publish it.
+    <span class="adm-k">= note:</span> A draft until you publish it.
     {% endif %}
   </p>
 </div>
-<div class="adm-acts hidden lg:flex">
-  {% call save_buttons("adm-btn adm-btn-lg", published) %}
+<div class="adm-acts adm-lg-only">
+  {% call save_buttons("adm-btn", published) %}
 </div>
 {% endblock %}
 
 {% block content %}
-{% call ui::notice(notice) %}
-{% call ui::alert(error) %}
+<div class="adm-b">
+  <span class="adm-g" aria-hidden="true"></span>
+  <div class="adm-c">
+    {% call ui::notice(notice) %}
+    {% call ui::alert(error) %}
 
-<form id="post-form" method="post" action="/admin/posts{% if let Some(id) = id %}/{{ id }}{% endif %}">
-  <div class="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-    <div class="md:col-span-2 xl:col-span-1">
-      <label for="title" class="adm-label">Title</label>
-      <input id="title" name="title" type="text" required minlength="5" maxlength="50" value="{{ form.title }}" aria-describedby="title-hint" class="adm-field">
-      <p id="title-hint" class="adm-hint">5 to 50 characters; shown on cards.</p>
-    </div>
-    <div>
-      <label for="slug" class="adm-label">Slug</label>
-      <input id="slug" name="slug" type="text" required minlength="2" maxlength="30" value="{{ form.slug }}" aria-describedby="slug-hint" autocapitalize="off" spellcheck="false" class="adm-field adm-mono">
-      <p id="slug-hint" class="adm-hint"><span class="adm-mono">/posts/&lt;slug&gt;</span>: letters, digits, - and _ (stored lowercase).</p>
-    </div>
-    <div>
-      <label for="date" class="adm-label">Publish date <span class="adm-opt">(UTC)</span></label>
-      <input id="date" name="date" type="datetime-local" step="1" required value="{{ form.date }}" aria-describedby="date-hint" class="adm-field">
-      <p id="date-hint" class="adm-hint">Orders the post on the blog; set it when you publish a draft.</p>
-    </div>
-    <div class="md:col-span-2 xl:col-span-1">
-      <label for="seo_title" class="adm-label">SEO title</label>
-      <input id="seo_title" name="seo_title" type="text" required minlength="5" maxlength="255" value="{{ form.seo_title }}" aria-describedby="seo-hint" class="adm-field">
-      <p id="seo-hint" class="adm-hint">The full title: page title and search results.</p>
-    </div>
-    <div>
-      <label for="tags" class="adm-label">Tags <span class="adm-opt">(optional)</span></label>
-      <input id="tags" name="tags" type="text" maxlength="50" value="{{ form.tags }}" placeholder="rust, docker, api" aria-describedby="tags-hint" autocapitalize="off" class="adm-field adm-mono">
-      <p id="tags-hint" class="adm-hint">Comma-separated, up to 50 characters in all.</p>
-    </div>
-    <div>
-      <label for="photo_url" class="adm-label">Photo URL <span class="adm-opt">(optional)</span></label>
-      <input id="photo_url" name="photo_url" type="url" maxlength="255" value="{{ form.photo_url }}" placeholder="https://res.cloudinary.com/…" class="adm-field adm-mono">
-    </div>
-    <div class="md:col-span-2 xl:col-span-3">
-      <label for="summary" class="adm-label">Summary</label>
-      <textarea id="summary" name="summary" rows="2" required minlength="50" maxlength="160" aria-describedby="summary-hint" class="adm-field">{{ form.summary }}</textarea>
-      <p id="summary-hint" class="adm-hint">50 to 160 characters; used on cards and in search results.</p>
-    </div>
-  </div>
-
-  <div class="adm-editor mt-8">
-    <div class="min-w-0">
-      <label for="content" class="adm-label">Content <span class="adm-opt">(Markdown)</span></label>
-      <textarea id="content" name="content" rows="30" maxlength="100000" spellcheck="true"
-        hx-post="/admin/posts/preview" hx-trigger="input changed delay:500ms, load" hx-params="content"
-        hx-target="#preview" hx-sync="this:replace" hx-indicator="#preview-busy"
-        class="adm-field">{{ form.content }}</textarea>
-    </div>
-    <section aria-labelledby="preview-heading" class="min-w-0">
-      <div class="adm-label flex items-center justify-between gap-3">
-        <h2 id="preview-heading">Preview</h2>
-        <span id="preview-busy" class="htmx-indicator font-normal adm-muted">Rendering…</span>
-      </div>
-      <div class="adm-preview">
-        <div id="preview" class="prose" aria-live="polite">
-          <div class="adm-skeleton" aria-label="Loading the preview"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    <form id="post-form" method="post" action="/admin/posts{% if let Some(id) = id %}/{{ id }}{% endif %}">
+      <div class="adm-split">
+        <div class="adm-grid">
+          <div class="adm-wide">
+            <label for="title" class="adm-label">Title</label>
+            <input id="title" name="title" type="text" required minlength="5" maxlength="50" value="{{ form.title }}" aria-describedby="title-hint" class="adm-field">
+            <p id="title-hint" class="adm-hint">5 to 50 characters; shown on cards.</p>
+          </div>
+          <div>
+            <label for="slug" class="adm-label">Slug</label>
+            <div class="adm-pre">
+              <span aria-hidden="true">/posts/</span>
+              <input id="slug" name="slug" type="text" required minlength="2" maxlength="30" value="{{ form.slug }}" aria-describedby="slug-hint" autocapitalize="off" spellcheck="false" class="adm-field adm-mono">
+            </div>
+            <p id="slug-hint" class="adm-hint"><span class="adm-mono">/posts/&lt;slug&gt;</span>: letters, digits, - and _ (stored lowercase).</p>
+          </div>
+          <div>
+            <label for="date" class="adm-label">Publish date <span class="adm-opt">(UTC)</span></label>
+            <input id="date" name="date" type="datetime-local" step="1" required value="{{ form.date }}" aria-describedby="date-hint" class="adm-field adm-mono">
+            <p id="date-hint" class="adm-hint">Orders the post on the blog; set it when you publish a draft.</p>
+          </div>
+          <div class="adm-wide">
+            <label for="seo_title" class="adm-label">SEO title</label>
+            <input id="seo_title" name="seo_title" type="text" required minlength="5" maxlength="255" value="{{ form.seo_title }}" aria-describedby="seo-hint" class="adm-field">
+            <p id="seo-hint" class="adm-hint">The full title: page title and search results.</p>
+          </div>
+          <div>
+            <label for="tags" class="adm-label">Tags <span class="adm-opt">(optional)</span></label>
+            <input id="tags" name="tags" type="text" maxlength="50" value="{{ form.tags }}" placeholder="rust, docker, api" aria-describedby="tags-hint" autocapitalize="off" class="adm-field adm-mono">
+            <p id="tags-hint" class="adm-hint">Comma-separated, up to 50 characters in all.</p>
+          </div>
+          <div>
+            <label for="photo_url" class="adm-label">Photo URL <span class="adm-opt">(optional)</span></label>
+            <input id="photo_url" name="photo_url" type="url" maxlength="255" value="{{ form.photo_url }}" placeholder="https://res.cloudinary.com/…" class="adm-field adm-mono">
+          </div>
+          <div class="adm-wide">
+            <label for="summary" class="adm-label">Summary</label>
+            <textarea id="summary" name="summary" rows="2" required minlength="50" maxlength="160" aria-describedby="summary-hint" class="adm-field">{{ form.summary }}</textarea>
+            <p id="summary-hint" class="adm-hint">50 to 160 characters; used on cards and in search results.</p>
+          </div>
         </div>
-      </div>
-    </section>
-  </div>
 
-  <div class="adm-actionbar">
-    {% call save_buttons("adm-btn", published) %}
+        <dl class="adm-notes" aria-label="This post">
+          <div><dt>status</dt><dd>{% if id.is_none() %}new, not saved yet{% else if published %}<b>published</b>{% else %}draft{% endif %}</dd></div>
+          {% if id.is_some() %}
+          <div><dt>words</dt><dd>{{ crate::pages::admin::grouped(form.content.split_whitespace().count()) }} <span class="adm-faint">as saved</span></dd></div>
+          {% endif %}
+          {% if !form.slug.is_empty() %}
+          <div><dt>url</dt><dd>/posts/{{ form.slug }}</dd></div>
+          {% endif %}
+          {% if !form.date.is_empty() %}
+          <div><dt>date</dt><dd>{{ form.date.replace("T", " ") }} UTC</dd></div>
+          {% endif %}
+          <div><dt>body</dt><dd>Markdown, previewed live</dd></div>
+        </dl>
+      </div>
+
+      <div class="adm-editor">
+        <div class="min-w-0">
+          <label for="content" class="adm-label">Content <span class="adm-opt">(Markdown)</span></label>
+          <textarea id="content" name="content" rows="30" maxlength="100000" spellcheck="true"
+            hx-post="/admin/posts/preview" hx-trigger="input changed delay:500ms, load" hx-params="content"
+            hx-target="#preview" hx-sync="this:replace" hx-indicator="#preview-busy"
+            class="adm-field">{{ form.content }}</textarea>
+        </div>
+        <section aria-labelledby="preview-heading" class="min-w-0">
+          <div class="adm-label adm-preview-hd">
+            <h2 id="preview-heading">Preview</h2>
+            <span id="preview-busy" class="htmx-indicator adm-faint">Rendering…</span>
+          </div>
+          <div class="adm-preview">
+            <div id="preview" class="prose" aria-live="polite">
+              <div class="adm-skeleton" aria-label="Loading the preview"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="adm-actionbar">
+        {% call save_buttons("adm-btn", published) %}
+      </div>
+    </form>
+    {% if let Some(id) = id %}
+    <div class="adm-form-acts">
+      <a href="/admin/posts/{{ id }}/delete" class="adm-btn adm-btn-danger adm-end">Delete post</a>
+    </div>
+    {% endif %}
   </div>
-</form>
-{% if let Some(id) = id %}
-<p class="mt-8 flex justify-end">
-  <a href="/admin/posts/{{ id }}/delete" class="adm-btn adm-btn-danger">Delete post</a>
-</p>
-{% endif %}
+</div>
 {% endblock %}

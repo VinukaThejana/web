@@ -1,29 +1,35 @@
-{#- The confirm step before a delete: see `pages::admin::confirm`. #}
+{#- The confirm step before a delete: see `pages::admin::confirm`. The record
+    sits on the rail after a red `-`, the line a diff would remove, with the
+    consequence as a `warning:` line and the filled red Delete under it. #}
 {% extends "admin/layout.html" %}
 {% import "admin/macros.html" as ui %}
 
 {% block title %}{{ title }}{% endblock %}
 
 {% block band %}
-<div>
+<p class="adm-loc">
   {% call ui::back(cancel, "Back") %}
+  <span class="adm-path">{{ cancel.trim_start_matches("/") }}</span>
+  <span>delete</span>
+</p>
+<div>
   <h1 class="adm-h1">{{ title }}</h1>
 </div>
 {% endblock %}
 
 {% block content %}
-<section class="adm-confirm" aria-label="The record to delete">
-  <div class="adm-confirm-rec">
-    <span class="adm-rn" aria-hidden="true">{{ subject.mark }}</span>
+<section class="adm-b" aria-label="The record to delete">
+  <span class="adm-g adm-g-del" aria-hidden="true">-</span>
+  <div class="adm-c">
     <p class="adm-confirm-name{% if subject.mono %} adm-mono{% endif %}">{{ subject.name }}
-      {% if let Some(published) = subject.published %}{% include "admin/status-badge.html" %}{% endif %}</p>
-    <p class="adm-confirm-detail{% if subject.mono %} adm-mono{% endif %}">{{ subject.detail }}</p>
-    <p class="adm-confirm-msg">{{ message }}</p>
+      {%- if let Some(published) = subject.published %}{% include "admin/status-badge.html" %}{% endif %}</p>
+    <p class="adm-eq"><span class="adm-k" aria-hidden="true">{% if subject.mono %}-&gt; {% else %}= {% endif %}</span>{{ subject.detail }}</p>
+    <p class="adm-eq adm-warn adm-mt"><b>warning:</b> {{ message }}</p>
+    <form method="post" action="{{ action }}" class="adm-form-acts">
+      {% if let Some(key) = key %}<input type="hidden" name="key" value="{{ key }}">{% endif %}
+      <button type="submit" class="adm-btn adm-btn-danger-solid">Delete</button>
+      <a href="{{ cancel }}" class="adm-btn">Cancel</a>
+    </form>
   </div>
-  <form method="post" action="{{ action }}">
-    {% if let Some(key) = key %}<input type="hidden" name="key" value="{{ key }}">{% endif %}
-    <button type="submit" class="adm-btn adm-btn-danger-solid">Delete</button>
-    <a href="{{ cancel }}" class="adm-btn">Cancel</a>
-  </form>
 </section>
 {% endblock %}
