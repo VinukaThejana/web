@@ -1,8 +1,9 @@
-{#- The newsletter signup slab, beside the article list on home, blog and
-    tag pages (`.pub-news` in global.css). The page must include
-    components/scripts/htmx.html, turnstile.html and actions.html. #}
-<section class="pub-news">
-  <h2 class="pub-h3"><span class="pub-go">Stay</span> up to date</h2>
+{#- The newsletter signup, the one framed form on list pages: beside the
+    intro on home, the sticky aside on blog and tag pages (`.pub-news`). The
+    page must include components/scripts/htmx.html, turnstile.html and
+    actions.html. #}
+<section class="pub-news" aria-labelledby="newsletter-h">
+  <h2 id="newsletter-h" class="pub-news-h">help: stay up to date</h2>
   <p class="pub-news-text">
     Get notified when I publish something new, and unsubscribe at any time.
   </p>
@@ -33,6 +34,5 @@
     </button>
   </form>
 
-  <!-- Newsletter success or fail message -->
   <div id="newsletter-status" class="pub-news-status" role="status" aria-live="polite"></div>
 </section>

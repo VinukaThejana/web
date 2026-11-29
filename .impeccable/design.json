@@ -1,615 +1,540 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-29T02:54:18+00:00",
+  "generatedAt": "2026-11-29T00:00:00Z",
   "title": "Design System: vinuka.dev",
   "extensions": {
     "colorMeta": {
-      "go": {
-        "role": "primary",
-        "displayName": "Pit-Lane Green",
-        "canonical": "#05df72",
-        "tonalRamp": [
-          "#0f2f1f",
-          "#145c38",
-          "#148f52",
-          "#0cda73",
-          "#37f094",
-          "#7beab3",
-          "#b6ecd1",
-          "#e5f5ed"
-        ]
-      },
-      "go-hi": {
-        "role": "primary",
-        "displayName": "Mint Flash",
-        "canonical": "#7bf1a8",
-        "tonalRamp": [
-          "#112c1b",
-          "#1a5631",
-          "#1e8545",
-          "#1cca5e",
-          "#46e281",
-          "#84e1a7",
-          "#bae8cc",
-          "#e6f4eb"
-        ]
-      },
-      "go-ink": {
-        "role": "primary",
-        "displayName": "Green-Black Ink",
-        "canonical": "#03170b",
-        "tonalRamp": [
-          "#122b1c",
-          "#1b5532",
-          "#208348",
-          "#20c662",
-          "#49de85",
-          "#86dfaa",
-          "#bbe7cd",
-          "#e7f4ec"
-        ]
-      },
-      "go-ledge": {
-        "role": "primary",
-        "displayName": "Deep Green Ledge",
-        "canonical": "#016630",
-        "tonalRamp": [
-          "#0e2f1d",
-          "#145d36",
-          "#13904d",
-          "#09dd6b",
-          "#35f38d",
-          "#79ecaf",
-          "#b5edcf",
-          "#e5f6ed"
-        ]
-      },
-      "mark": {
-        "role": "secondary",
-        "displayName": "Dracula Pink",
-        "canonical": "#ff79c6",
-        "tonalRamp": [
-          "#2f0e21",
-          "#5d133e",
-          "#92125b",
-          "#df0783",
-          "#f533a2",
-          "#ed78bb",
-          "#edb5d5",
-          "#f6e5ee"
-        ]
-      },
-      "name": {
-        "role": "tertiary",
-        "displayName": "Code Name Green",
-        "canonical": "rgb(80 250 123 / 0.85)",
-        "tonalRamp": [
-          "#0f2e17",
-          "#155b27",
-          "#158e34",
-          "#0dd940",
-          "#38ef67",
-          "#7ce997",
-          "#b6ecc4",
-          "#e5f5e9"
-        ]
-      },
-      "code-fn": {
-        "role": "tertiary",
-        "displayName": "Code Function Green",
-        "canonical": "#50fa7b",
-        "tonalRamp": [
-          "#0f2e17",
-          "#155b27",
-          "#158e34",
-          "#0dd940",
-          "#38ef67",
-          "#7ce997",
-          "#b6ecc4",
-          "#e5f5e9"
-        ]
-      },
-      "code-str": {
-        "role": "tertiary",
-        "displayName": "Code String Yellow",
-        "canonical": "#f1fa8c",
-        "tonalRamp": [
-          "#2b2e0f",
-          "#555a16",
-          "#838c17",
-          "#c5d610",
-          "#deed3b",
-          "#dfe87d",
-          "#e7ebb7",
-          "#f4f5e5"
-        ]
-      },
-      "comment": {
-        "role": "tertiary",
-        "displayName": "Doc-Comment Blue",
-        "canonical": "#6272a4",
-        "tonalRamp": [
-          "#1a1c23",
-          "#2e3342",
-          "#414963",
-          "#56648f",
-          "#7a87ae",
-          "#a3abc2",
-          "#cacdd9",
-          "#ebecef"
-        ]
-      },
-      "red": {
-        "role": "tertiary",
-        "displayName": "Signal Red",
-        "canonical": "#ff6467",
-        "tonalRamp": [
-          "#2f0e0f",
-          "#5d1314",
-          "#921214",
-          "#df070b",
-          "#f53337",
-          "#ed787b",
-          "#edb5b6",
-          "#f6e5e5"
-        ]
-      },
-      "red-fill": {
-        "role": "tertiary",
-        "displayName": "Danger Fill",
-        "canonical": "#c62828",
-        "tonalRamp": [
-          "#2a1414",
-          "#511f1f",
-          "#7c2727",
-          "#ba2b2b",
-          "#d45454",
-          "#d98c8c",
-          "#e4bebe",
-          "#f3e7e7"
-        ]
-      },
-      "red-fill-hi": {
-        "role": "tertiary",
-        "displayName": "Danger Fill Hover",
-        "canonical": "#dc2f2f",
-        "tonalRamp": [
-          "#2a1313",
-          "#531e1e",
-          "#7f2424",
-          "#c02626",
-          "#d94f4f",
-          "#dc8989",
-          "#e5bdbd",
-          "#f3e7e7"
-        ]
-      },
       "ground": {
         "role": "neutral",
-        "displayName": "Night Ground",
-        "canonical": "#101828",
+        "displayName": "Charcoal Ground",
+        "canonical": "oklch(22.6% 0 0)",
         "tonalRamp": [
-          "#171c26",
-          "#283348",
-          "#36486d",
-          "#4563a1",
-          "#6a86bd",
-          "#9aaacb",
-          "#c5cddd",
-          "#e9ecf1"
-        ]
-      },
-      "shell": {
-        "role": "neutral",
-        "displayName": "Card Navy",
-        "canonical": "#1e2939",
-        "tonalRamp": [
-          "#191e24",
-          "#2d3644",
-          "#3e4e65",
-          "#516d94",
-          "#768eb2",
-          "#a0afc5",
-          "#c8cfda",
-          "#eaedf0"
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
         ]
       },
       "pit": {
         "role": "neutral",
-        "displayName": "Pit Navy",
-        "canonical": "#0b1220",
+        "displayName": "Pit Black",
+        "canonical": "oklch(19.6% 0 0)",
         "tonalRamp": [
-          "#161c27",
-          "#26324a",
-          "#324771",
-          "#3e61a7",
-          "#6584c3",
-          "#96a9cf",
-          "#c3ccdf",
-          "#e9ecf1"
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
         ]
       },
       "hover": {
         "role": "neutral",
-        "displayName": "Row Hover",
-        "canonical": "#162032",
+        "displayName": "Hover Grey",
+        "canonical": "oklch(26.9% 0 0)",
         "tonalRamp": [
-          "#181d25",
-          "#2a3447",
-          "#394a6a",
-          "#49679d",
-          "#6e89ba",
-          "#9cacc9",
-          "#c6cedc",
-          "#eaecf1"
-        ]
-      },
-      "raise": {
-        "role": "neutral",
-        "displayName": "Raised Navy",
-        "canonical": "#364153",
-        "tonalRamp": [
-          "#1b1e22",
-          "#303640",
-          "#444e5f",
-          "#5c6d8a",
-          "#7f8fa8",
-          "#a6b0bf",
-          "#cbd0d7",
-          "#ebedef"
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
         ]
       },
       "line": {
         "role": "neutral",
         "displayName": "Hairline",
-        "canonical": "#2b3546",
+        "canonical": "oklch(32.1% 0 0)",
         "tonalRamp": [
-          "#1b1e23",
-          "#2f3641",
-          "#424e61",
-          "#596c8d",
-          "#7d8eab",
-          "#a5afc0",
-          "#cacfd8",
-          "#ebedef"
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
         ]
       },
-      "rule": {
+      "rail": {
         "role": "neutral",
-        "displayName": "Scrollbar Rule",
-        "canonical": "#4a5565",
+        "displayName": "Rail Grey",
+        "canonical": "oklch(35.2% 0 0)",
         "tonalRamp": [
-          "#1c1e21",
-          "#32373e",
-          "#48505b",
-          "#627083",
-          "#8591a3",
-          "#aab1bb",
-          "#cdd0d5",
-          "#ecedee"
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
         ]
       },
       "edge": {
         "role": "neutral",
-        "displayName": "Edge",
-        "canonical": "#6a7282",
+        "displayName": "Edge Grey",
+        "canonical": "oklch(52.8% 0 0)",
         "tonalRamp": [
-          "#1d1e20",
-          "#34373c",
-          "#4b4f58",
-          "#686f7e",
-          "#8a919e",
-          "#adb1b8",
-          "#ced0d4",
-          "#ecedee"
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
         ]
       },
       "ink": {
         "role": "neutral",
         "displayName": "Ink",
-        "canonical": "#f3f4f6",
+        "canonical": "oklch(90.1% 0 0)",
         "tonalRamp": [
-          "#1c1e21",
-          "#33363d",
-          "#484f5b",
-          "#636e82",
-          "#868fa2",
-          "#aab0bb",
-          "#cdd0d5",
-          "#ecedee"
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
         ]
       },
       "soft": {
         "role": "neutral",
         "displayName": "Soft",
-        "canonical": "#d1d5dc",
+        "canonical": "oklch(81.4% 0 0)",
         "tonalRamp": [
-          "#1c1e21",
-          "#33373d",
-          "#494f5a",
-          "#646f81",
-          "#8790a1",
-          "#abb0ba",
-          "#cdd0d5",
-          "#ecedee"
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
         ]
       },
       "muted": {
         "role": "neutral",
         "displayName": "Muted",
-        "canonical": "#99a1af",
+        "canonical": "oklch(68.6% 0 0)",
         "tonalRamp": [
-          "#1d1e21",
-          "#34373d",
-          "#4a4f59",
-          "#666f80",
-          "#8891a0",
-          "#abb1ba",
-          "#ced0d5",
-          "#ecedee"
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
         ]
       },
-      "ledge": {
+      "faint": {
         "role": "neutral",
-        "displayName": "Ledge Black",
-        "canonical": "#03060c",
+        "displayName": "Faint",
+        "canonical": "oklch(63.3% 0 0)",
         "tonalRamp": [
-          "#151b29",
-          "#22314e",
-          "#2b4578",
-          "#325db3",
-          "#5a81ce",
-          "#90a7d5",
-          "#c0cbe2",
-          "#e8ebf2"
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
+        ]
+      },
+      "comment": {
+        "role": "tertiary",
+        "displayName": "Comment Grey",
+        "canonical": "oklch(63.3% 0 0)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
+        ]
+      },
+      "go": {
+        "role": "primary",
+        "displayName": "Caret Grey",
+        "canonical": "oklch(87.0% 0 0)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
+        ]
+      },
+      "go-hi": {
+        "role": "primary",
+        "displayName": "Caret Lift",
+        "canonical": "oklch(90.1% 0 0)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
+        ]
+      },
+      "go-ink": {
+        "role": "primary",
+        "displayName": "Caret Ink",
+        "canonical": "oklch(22.6% 0 0)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
+        ]
+      },
+      "mark": {
+        "role": "secondary",
+        "displayName": "Keyword Grey",
+        "canonical": "oklch(78.9% 0 0)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
+        ]
+      },
+      "name": {
+        "role": "secondary",
+        "displayName": "Identifier Grey",
+        "canonical": "oklch(84.5% 0 0)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
+        ]
+      },
+      "red": {
+        "role": "tertiary",
+        "displayName": "Danger Red",
+        "canonical": "oklch(70.2% 0.189 22)",
+        "tonalRamp": [
+          "#1b0303",
+          "#480f12",
+          "#792025",
+          "#af3339",
+          "#e15155",
+          "#fb8784",
+          "#fcbfbc",
+          "#ffe8e7"
+        ]
+      },
+      "red-line": {
+        "role": "tertiary",
+        "displayName": "Danger Hairline",
+        "canonical": "oklch(35.1% 0.071 20)",
+        "tonalRamp": [
+          "#120808",
+          "#342020",
+          "#5b3b3b",
+          "#855858",
+          "#ae7978",
+          "#cea1a0",
+          "#eac7c6",
+          "#fee9e8"
         ]
       }
     },
     "typographyMeta": {
       "display": {
         "displayName": "Display",
-        "purpose": "Page titles in the card-navy band; condensed 800 uppercase, 2.75rem phone to 3.75rem desktop."
+        "purpose": "Public page headings after the --> locator; home to 3.5rem, post to 3.25rem."
+      },
+      "display-admin": {
+        "displayName": "Display admin",
+        "purpose": "Admin page heads (2.125rem on phones)."
       },
       "headline": {
         "displayName": "Headline",
-        "purpose": "Section headings, often on a 2px edge rule; 1.5rem to 1.875rem."
+        "purpose": "Public mod section heads; admin section heads use 1.25rem."
       },
       "title": {
         "displayName": "Title",
-        "purpose": "Post and entry titles in ruled list rows; 1.375rem to 1.5rem."
+        "purpose": "Public post and entry titles on the rail (1.1875rem on phones)."
       },
-      "numeral": {
-        "displayName": "Numeral",
-        "purpose": "Real counts on pit slabs: minis 2.25 to 2.75rem, record and zero 3.5rem, tabular figures."
+      "title-row": {
+        "displayName": "Row title",
+        "purpose": "Admin list row titles; keys and paths drop to mono 500 0.875rem."
       },
       "body": {
         "displayName": "Body",
-        "purpose": "All running text; reading copy at 1.65 to 1.7 line-height and a 42rem measure."
+        "purpose": "Post prose at 68ch; lede and about copy."
+      },
+      "body-sm": {
+        "displayName": "Body small",
+        "purpose": "Post summaries, entry text, skill descriptions."
       },
       "label": {
         "displayName": "Label",
-        "purpose": "Slab captions, fact terms, next/previous direction, back links; muted condensed caps."
+        "purpose": "Locators, note lines, dates, tags, pager, form results, admin hints and error: lines; ligatures off."
       },
-      "button": {
-        "displayName": "Button",
-        "purpose": "Buttons, nav tabs, pager and segmented options."
-      },
-      "code": {
-        "displayName": "Code",
-        "purpose": "The Rust code voice, dates, chips, keys, slugs, URLs; status-page code."
+      "gutter": {
+        "displayName": "Gutter",
+        "purpose": "Gutter marks beside the rail (0.75rem on phones); ligatures off."
       }
     },
-    "shadows": [
-      {
-        "name": "ledge-go",
-        "value": "0 3px 0 #016630",
-        "purpose": "Under the green primary button; pressed becomes translateY(2px) and 0 1px 0."
-      },
-      {
-        "name": "ledge-navy",
-        "value": "0 3px 0 #03060c",
-        "purpose": "Under navy and danger-solid buttons; same press."
-      },
-      {
-        "name": "ledge-band-act",
-        "value": "0 4px 0 #03060c",
-        "purpose": "Under the admin band's large icon actions; pressed becomes translateY(3px) and 0 1px 0."
-      },
-      {
-        "name": "focus-ring-field",
-        "value": "0 0 0 3px rgb(5 223 114 / 0.3)",
-        "purpose": "Fields on focus, with the border turning green."
-      },
-      {
-        "name": "focus-outline",
-        "value": "outline: 3px solid #05df72; outline-offset: 3px",
-        "purpose": "Every focus-visible element; ink-coloured on green fills, inset (-3px) on tabs and segments."
-      }
-    ],
+    "shadows": [],
     "motion": [
       {
         "name": "ease",
         "value": "cubic-bezier(0.23, 1, 0.32, 1)",
-        "purpose": "The one easing for every state transition."
+        "purpose": "Strong ease-out for the caret draw-in, button press, menu and contents chevron."
       },
       {
-        "name": "duration-state",
-        "value": "160ms",
-        "purpose": "Colour, border and background changes (up to 200ms for htmx fades)."
+        "name": "caret-draw",
+        "value": "background-size 200ms cubic-bezier(0.23, 1, 0.32, 1)",
+        "purpose": "Ground-coloured cover shrinks off the caret row under a row title on hover/focus."
       },
       {
-        "name": "duration-press",
-        "value": "110ms",
-        "purpose": "Button press: ledged buttons drop 2 to 3px, outline buttons scale to 0.97."
+        "name": "state",
+        "value": "160ms ease",
+        "purpose": "Colour, border and fill changes on links, tabs and controls."
       },
       {
-        "name": "hover-gate",
-        "value": "@media (hover: hover) and (pointer: fine)",
-        "purpose": "All hover styles live behind this query."
+        "name": "press",
+        "value": "transform scale(0.97) 160ms",
+        "purpose": "Button press; disabled under reduced motion."
       },
       {
-        "name": "reduced-motion",
-        "value": "@media (prefers-reduced-motion: reduce)",
-        "purpose": "Keep colour changes; drop transforms, slides and the switch knob travel."
+        "name": "menu",
+        "value": "opacity + translateY(-4px), 180ms in / 120ms out, cubic-bezier(0.23, 1, 0.32, 1)",
+        "purpose": "Admin account menu popover, entering via @starting-style."
+      },
+      {
+        "name": "flash",
+        "value": "opacity + translateY(3px), 180ms cubic-bezier(0.23, 1, 0.32, 1)",
+        "purpose": "A status line htmx swaps into the account menu fades up once."
       }
     ],
     "breakpoints": [
       {
-        "name": "sm",
+        "name": "pager",
         "value": "40rem"
       },
       {
-        "name": "md",
+        "name": "rail-wide",
         "value": "48rem"
       },
       {
-        "name": "lg",
+        "name": "two-column",
         "value": "64rem"
+      },
+      {
+        "name": "admin-three-column",
+        "value": "80rem"
+      },
+      {
+        "name": "post-contents",
+        "value": "1024px"
       }
-    ]
+    ],
+    "caret": {
+      "value": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='6' viewBox='0 0 8 6'%3E%3Cpath d='M1 5.5 4 1l3 4.5' fill='none' stroke='%23D4D4D4' stroke-width='1.3'/%3E%3C/svg%3E\")",
+      "tiling": "background-size 8px 6px (10px 7px under display headings), round no-repeat, anchored bottom-left; a single centred caret under the current page",
+      "purpose": "rustc's ^^^^ underline in Caret Grey."
+    }
   },
   "components": [
     {
-      "name": "Primary Button (green, ledged)",
+      "name": "Primary Button",
       "kind": "button",
-      "refersTo": "button-go",
-      "description": "The one action per region; drops onto its ledge when pressed.",
-      "html": "<button class=\"ds-btn ds-btn-go\">Save target</button>",
-      "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;min-height:2.75rem;padding:.375rem 1.125rem;border:2px solid #6a7282;border-radius:6px;background:transparent;color:#f3f4f6;font-family:'Roboto Flex Cond','Roboto Flex Condensed','Roboto Flex','Arial Narrow',sans-serif;font-weight:700;font-size:1.0625rem;line-height:1;letter-spacing:.07em;text-transform:uppercase;cursor:pointer;transition:background-color 160ms cubic-bezier(0.23,1,0.32,1),border-color 160ms cubic-bezier(0.23,1,0.32,1),transform 110ms cubic-bezier(0.23,1,0.32,1),box-shadow 110ms cubic-bezier(0.23,1,0.32,1)} .ds-btn-go{border-color:#05df72;background:#05df72;color:#03170b;box-shadow:0 3px 0 #016630} .ds-btn-go:hover{background:#7bf1a8} .ds-btn-go:active{transform:translateY(2px);box-shadow:0 1px 0 #016630} .ds-btn-go:focus-visible{outline:3px solid #f3f4f6;outline-offset:3px}"
+      "refersTo": "button-primary",
+      "description": "The one filled light-grey action per view (Join, Send, New post, Publish).",
+      "html": "<button class=\"ds-btn ds-btn-go\">Join</button>",
+      "css": ":host{--ground:#1c1c1c;--pit:#151515;--hover:#262626;--line:#333333;--rail:#3b3b3b;--edge:#6b6b6b;--ink:#dedede;--soft:#c2c2c2;--muted:#9a9a9a;--faint:#8a8a8a;--comment:#8a8a8a;--go:#d4d4d4;--go-hi:#dedede;--go-ink:#1c1c1c;--mark:#bababa;--name:#cccccc;--red:#ff6467;--red-line:#5a2a2b;--red-wash:rgb(255 100 103 / 0.08);--sans:'Roboto Flex',ui-sans-serif,system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;--ease:cubic-bezier(0.23,1,0.32,1);--caret:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='6' viewBox='0 0 8 6'%3E%3Cpath d='M1 5.5 4 1l3 4.5' fill='none' stroke='%23D4D4D4' stroke-width='1.3'/%3E%3C/svg%3E\");} .ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:2.5rem;padding:0 1rem;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--soft);font:600 .875rem/1 var(--mono);letter-spacing:.01em;font-variant-ligatures:none;font-feature-settings:'calt' 0,'liga' 0;cursor:pointer;transition:transform 160ms var(--ease),background-color 160ms ease,border-color 160ms ease,color 160ms ease;} .ds-btn:active{transform:scale(.97);} .ds-btn:focus-visible{outline:2px solid var(--go);outline-offset:3px;} .ds-btn-go{border-color:var(--go);background:var(--go);color:var(--go-ink);} .ds-btn-go:hover{border-color:var(--go-hi);background:var(--go-hi);}"
     },
     {
-      "name": "Outline Button",
+      "name": "Quiet Button",
       "kind": "button",
-      "refersTo": "button-outline",
-      "description": "Default secondary action; presses by shrinking.",
-      "html": "<button class=\"ds-btn-o\">See more</button>",
-      "css": ".ds-btn-o{display:inline-flex;align-items:center;min-height:2.75rem;padding:.375rem 1.125rem;border:2px solid #6a7282;border-radius:6px;background:transparent;color:#f3f4f6;font-family:'Roboto Flex Cond','Roboto Flex Condensed','Roboto Flex','Arial Narrow',sans-serif;font-weight:700;font-size:1.0625rem;line-height:1;letter-spacing:.07em;text-transform:uppercase;cursor:pointer;transition:background-color 160ms cubic-bezier(0.23,1,0.32,1),transform 110ms cubic-bezier(0.23,1,0.32,1)} .ds-btn-o:hover{background:rgb(255 255 255 / .06)} .ds-btn-o:active{transform:scale(.97)} .ds-btn-o:focus-visible{outline:3px solid #05df72;outline-offset:3px}"
+      "refersTo": "button-quiet",
+      "description": "Every other action: outlined, transparent, mono.",
+      "html": "<button class=\"ds-btn\">See more</button>",
+      "css": ":host{--ground:#1c1c1c;--pit:#151515;--hover:#262626;--line:#333333;--rail:#3b3b3b;--edge:#6b6b6b;--ink:#dedede;--soft:#c2c2c2;--muted:#9a9a9a;--faint:#8a8a8a;--comment:#8a8a8a;--go:#d4d4d4;--go-hi:#dedede;--go-ink:#1c1c1c;--mark:#bababa;--name:#cccccc;--red:#ff6467;--red-line:#5a2a2b;--red-wash:rgb(255 100 103 / 0.08);--sans:'Roboto Flex',ui-sans-serif,system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;--ease:cubic-bezier(0.23,1,0.32,1);--caret:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='6' viewBox='0 0 8 6'%3E%3Cpath d='M1 5.5 4 1l3 4.5' fill='none' stroke='%23D4D4D4' stroke-width='1.3'/%3E%3C/svg%3E\");} .ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:2.5rem;padding:0 1rem;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--soft);font:600 .875rem/1 var(--mono);letter-spacing:.01em;font-variant-ligatures:none;font-feature-settings:'calt' 0,'liga' 0;cursor:pointer;transition:transform 160ms var(--ease),background-color 160ms ease,border-color 160ms ease,color 160ms ease;} .ds-btn:active{transform:scale(.97);} .ds-btn:focus-visible{outline:2px solid var(--go);outline-offset:3px;} .ds-btn:hover{border-color:var(--edge);color:var(--ink);background:var(--hover);}"
     },
     {
-      "name": "Danger Button",
+      "name": "Danger Buttons",
       "kind": "button",
       "refersTo": "button-danger",
-      "description": "Destructive action, red outline, at the far end of a form's closing row.",
-      "html": "<button class=\"ds-btn-d\">Delete link</button>",
-      "css": ".ds-btn-d{display:inline-flex;align-items:center;min-height:2.75rem;padding:.375rem 1.125rem;border:2px solid #ff6467;border-radius:6px;background:transparent;color:#ff6467;font-family:'Roboto Flex Cond','Roboto Flex Condensed','Roboto Flex','Arial Narrow',sans-serif;font-weight:700;font-size:1.0625rem;line-height:1;letter-spacing:.07em;text-transform:uppercase;cursor:pointer;transition:background-color 160ms cubic-bezier(0.23,1,0.32,1),transform 110ms cubic-bezier(0.23,1,0.32,1)} .ds-btn-d:hover{background:rgb(255 255 255 / .06)} .ds-btn-d:active{transform:scale(.97)} .ds-btn-d:focus-visible{outline:3px solid #05df72;outline-offset:3px}"
+      "description": "Admin only: the outlined red action, and the one filled red Delete on a confirm page.",
+      "html": "<div class=\"ds-row\"><button class=\"ds-btn ds-btn-x\">Delete</button><button class=\"ds-btn ds-btn-xs\">Delete</button><button class=\"ds-btn\">Cancel</button></div>",
+      "css": ":host{--ground:#1c1c1c;--pit:#151515;--hover:#262626;--line:#333333;--rail:#3b3b3b;--edge:#6b6b6b;--ink:#dedede;--soft:#c2c2c2;--muted:#9a9a9a;--faint:#8a8a8a;--comment:#8a8a8a;--go:#d4d4d4;--go-hi:#dedede;--go-ink:#1c1c1c;--mark:#bababa;--name:#cccccc;--red:#ff6467;--red-line:#5a2a2b;--red-wash:rgb(255 100 103 / 0.08);--sans:'Roboto Flex',ui-sans-serif,system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;--ease:cubic-bezier(0.23,1,0.32,1);--caret:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='6' viewBox='0 0 8 6'%3E%3Cpath d='M1 5.5 4 1l3 4.5' fill='none' stroke='%23D4D4D4' stroke-width='1.3'/%3E%3C/svg%3E\");} .ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:2.5rem;padding:0 1rem;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--soft);font:600 .875rem/1 var(--mono);letter-spacing:.01em;font-variant-ligatures:none;font-feature-settings:'calt' 0,'liga' 0;cursor:pointer;transition:transform 160ms var(--ease),background-color 160ms ease,border-color 160ms ease,color 160ms ease;} .ds-btn:active{transform:scale(.97);} .ds-btn:focus-visible{outline:2px solid var(--go);outline-offset:3px;} .ds-row{display:flex;gap:.75rem;} .ds-btn{min-height:2.375rem;padding:0 .875rem;font-size:.8125rem;} .ds-btn:hover{border-color:var(--edge);color:var(--ink);background:var(--hover);} .ds-btn-x{border-color:var(--red-line);color:var(--red);} .ds-btn-x:hover{border-color:var(--red);background:var(--red-wash);color:var(--red);} .ds-btn-xs{border-color:var(--red);background:var(--red);color:var(--go-ink);} .ds-btn-xs:hover{border-color:#ff7d80;background:#ff7d80;color:var(--go-ink);}"
     },
     {
       "name": "Field",
       "kind": "input",
       "refersTo": "field",
-      "description": "Ground-filled field with an edge outline; green border and ring on focus.",
-      "html": "<label class=\"ds-label\">Target URL<input class=\"ds-field\" placeholder=\"https://\"></label>",
-      "css": ".ds-label{display:block;font:600 .875rem/1.5 'Roboto Flex',sans-serif;color:#f3f4f6} .ds-field{display:block;width:100%;margin-top:.375rem;min-height:2.75rem;padding:.5rem .75rem;border:1.5px solid #6a7282;border-radius:6px;background:#101828;color:#f3f4f6;font:400 1rem/1.5 'Roboto Flex',sans-serif;transition:border-color 160ms cubic-bezier(0.23,1,0.32,1),box-shadow 160ms cubic-bezier(0.23,1,0.32,1)} .ds-field::placeholder{color:#99a1af} .ds-field:hover:not(:focus){border-color:#99a1af} .ds-field:focus{outline:none;border-color:#05df72;box-shadow:0 0 0 3px rgb(5 223 114 / .3)}"
+      "description": "Pit-black text field; Caret Grey outline on focus.",
+      "html": "<input class=\"ds-field\" type=\"email\" placeholder=\"johndoe@example.com\" aria-label=\"Email\">",
+      "css": ":host{--ground:#1c1c1c;--pit:#151515;--hover:#262626;--line:#333333;--rail:#3b3b3b;--edge:#6b6b6b;--ink:#dedede;--soft:#c2c2c2;--muted:#9a9a9a;--faint:#8a8a8a;--comment:#8a8a8a;--go:#d4d4d4;--go-hi:#dedede;--go-ink:#1c1c1c;--mark:#bababa;--name:#cccccc;--red:#ff6467;--red-line:#5a2a2b;--red-wash:rgb(255 100 103 / 0.08);--sans:'Roboto Flex',ui-sans-serif,system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;--ease:cubic-bezier(0.23,1,0.32,1);--caret:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='6' viewBox='0 0 8 6'%3E%3Cpath d='M1 5.5 4 1l3 4.5' fill='none' stroke='%23D4D4D4' stroke-width='1.3'/%3E%3C/svg%3E\");} .ds-field{width:100%;min-height:2.5rem;padding:.5rem .75rem;border:1px solid var(--line);border-radius:6px;background:var(--pit);color:var(--ink);font:400 1rem/1.5 var(--sans);transition:border-color 160ms ease;} .ds-field::placeholder{color:var(--faint);} .ds-field:hover{border-color:var(--edge);} .ds-field:focus-visible{outline:2px solid var(--go);outline-offset:0;border-color:transparent;}"
     },
     {
-      "name": "Segmented Control",
-      "kind": "chip",
-      "refersTo": "segmented-on",
-      "description": "A radio group as one framed strip; the chosen option fills green.",
-      "html": "<fieldset class=\"ds-seg\"><label><input type=\"radio\" name=\"ds-v\" checked><span>1 view</span></label><label><input type=\"radio\" name=\"ds-v\"><span>3 views</span></label><label><input type=\"radio\" name=\"ds-v\"><span>10 views</span></label></fieldset>",
-      "css": ".ds-seg{display:inline-flex;margin:0;padding:0;border:1.5px solid #6a7282;border-radius:6px;overflow:hidden} .ds-seg label{position:relative;display:flex} .ds-seg label+label{border-left:1px solid #2b3546} .ds-seg input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer} .ds-seg span{display:flex;align-items:center;min-height:2.75rem;padding:.5rem 1rem;color:#d1d5dc;font-family:'Roboto Flex Cond','Roboto Flex Condensed','Roboto Flex','Arial Narrow',sans-serif;font-weight:700;font-size:.9375rem;line-height:1;letter-spacing:.08em;text-transform:uppercase;transition:background-color 160ms cubic-bezier(0.23,1,0.32,1),color 160ms cubic-bezier(0.23,1,0.32,1)} .ds-seg input:checked+span{background:#05df72;color:#03170b} .ds-seg input:not(:checked):hover+span{background:#162032;color:#f3f4f6} .ds-seg input:focus-visible+span{outline:3px solid #7bf1a8;outline-offset:-3px}"
-    },
-    {
-      "name": "Green Switch",
-      "kind": "input",
-      "description": "A checkbox drawn as a track and knob; green when on.",
-      "html": "<label class=\"ds-sw\"><input type=\"checkbox\" checked> Send as secret</label>",
-      "css": ".ds-sw{display:inline-flex;align-items:center;gap:.5rem;color:#d1d5dc;font:400 .9375rem/1.4 'Roboto Flex',sans-serif;cursor:pointer} .ds-sw:has(input:checked){color:#05df72} .ds-sw input{appearance:none;position:relative;width:2.5rem;height:1.375rem;margin:0;border:1px solid #6a7282;border-radius:999px;background:#0b1220;cursor:pointer;transition:background-color 160ms cubic-bezier(0.23,1,0.32,1),border-color 160ms cubic-bezier(0.23,1,0.32,1)} .ds-sw input::after{content:'';position:absolute;top:3px;left:3px;width:calc(1.375rem - 8px);height:calc(1.375rem - 8px);border-radius:50%;background:#99a1af;transition:transform 160ms cubic-bezier(0.23,1,0.32,1),background-color 160ms cubic-bezier(0.23,1,0.32,1)} .ds-sw input:checked{border-color:#05df72;background:#05df72} .ds-sw input:checked::after{background:#03170b;transform:translateX(1.125rem)} .ds-sw input:focus-visible{outline:3px solid #05df72;outline-offset:2px}"
-    },
-    {
-      "name": "Top Bar",
-      "kind": "nav",
-      "refersTo": "top-bar",
-      "description": "Card-navy bar, condensed tabs, current tab filled green, the green stripe beneath.",
-      "html": "<nav class=\"ds-bar\"><a class=\"ds-brand\" href=\"#\">vinuka.dev</a><a class=\"ds-tab\" href=\"#\" aria-current=\"page\">Home</a><a class=\"ds-tab\" href=\"#\">Blog</a><a class=\"ds-tab\" href=\"#\">About</a></nav>",
-      "css": ".ds-bar{display:flex;align-items:stretch;min-height:3.5rem;padding-left:1rem;background:#1e2939;border-bottom:5px solid #05df72} .ds-brand{align-self:center;margin-right:1.5rem;font-family:'Roboto Flex Cond','Roboto Flex Condensed','Roboto Flex','Arial Narrow',sans-serif;font-weight:800;font-size:1.3125rem;line-height:1;letter-spacing:.03em;text-transform:uppercase;color:#f3f4f6;text-decoration:none} .ds-tab{display:flex;align-items:center;padding:0 .75rem;font-family:'Roboto Flex Cond','Roboto Flex Condensed','Roboto Flex','Arial Narrow',sans-serif;font-weight:700;font-size:1rem;line-height:1;letter-spacing:.07em;text-transform:uppercase;color:#f3f4f6;text-decoration:none;transition:background-color 160ms cubic-bezier(0.23,1,0.32,1)} .ds-tab:not([aria-current]):hover{background:rgb(255 255 255 / .07)} .ds-tab[aria-current]{background:#05df72;color:#03170b} .ds-tab:focus-visible{outline:3px solid #05df72;outline-offset:-3px}"
-    },
-    {
-      "name": "Post Row (roundel + Rust voice)",
+      "name": "Newsletter Plate",
       "kind": "custom",
-      "refersTo": "roundel",
-      "description": "A ruled list row led by a pink race-number roundel, fn title, /// summary, derive chip and a date pit slab.",
-      "html": "<article class=\"ds-row\"><span class=\"ds-rn\">fn</span><div><a class=\"ds-rt\" href=\"#\">Consistent hashing in Rust</a><p class=\"ds-rd\"><span class=\"ds-cm\">///</span> Measuring how evenly a hash ring spreads keys.</p><span class=\"ds-tag\"><span class=\"ds-at\">#[derive(</span><span class=\"ds-nm\">rust</span><span class=\"ds-at\">)]</span></span></div><time class=\"ds-date\">#[2026-11-19]</time></article>",
-      "css": ".ds-row{display:grid;grid-template-columns:2.875rem minmax(0,1fr) auto;padding:1.125rem 0 1.25rem;border-bottom:1px solid #2b3546;transition:background-color 160ms cubic-bezier(0.23,1,0.32,1)} .ds-row:hover{background:#162032} .ds-rn{display:grid;place-items:center;width:2rem;height:2rem;border:2px solid #ff79c6;border-radius:50%;background:#101828;color:#ff79c6;font:500 .75rem/1 'JetBrains Mono',monospace} .ds-rt{font-family:'Roboto Flex Cond','Roboto Flex Condensed','Roboto Flex','Arial Narrow',sans-serif;font-weight:700;font-size:1.5rem;line-height:1.15;color:#f3f4f6;text-decoration:none;transition:color 160ms cubic-bezier(0.23,1,0.32,1)} .ds-rt:hover{color:#05df72} .ds-rd{margin:.5rem 0 .75rem;font:400 .9375rem/1.5 'Roboto Flex',sans-serif;color:#99a1af} .ds-cm{color:#6272a4} .ds-tag{display:inline-flex;align-items:center;min-height:1.75rem;padding:.125rem .5rem;border:1px solid #2b3546;border-radius:3px;background:#101828;font:400 .75rem/1.2 'JetBrains Mono',monospace} .ds-tag:hover{border-color:#05df72} .ds-at{color:rgb(255 121 198 / .75)} .ds-nm{color:rgb(80 250 123 / .85)} .ds-date{align-self:start;margin-left:1.5rem;padding:.375rem .5rem;border-radius:3px;background:#0b1220;font:400 .75rem/1 'JetBrains Mono',monospace;color:#d1d5dc;white-space:nowrap}"
+      "refersTo": "form-plate",
+      "description": "A public form's frame, opened by a mono help: heading.",
+      "html": "<section class=\"ds-plate\"><h2 class=\"ds-plate-h\">help: stay up to date</h2><p class=\"ds-plate-t\">Get notified when I publish something new, and unsubscribe at any time.</p><div class=\"ds-row\"><input class=\"ds-field\" placeholder=\"johndoe@example.com\" aria-label=\"Email\"><button class=\"ds-go\">Join</button></div></section>",
+      "css": ":host{--ground:#1c1c1c;--pit:#151515;--hover:#262626;--line:#333333;--rail:#3b3b3b;--edge:#6b6b6b;--ink:#dedede;--soft:#c2c2c2;--muted:#9a9a9a;--faint:#8a8a8a;--comment:#8a8a8a;--go:#d4d4d4;--go-hi:#dedede;--go-ink:#1c1c1c;--mark:#bababa;--name:#cccccc;--red:#ff6467;--red-line:#5a2a2b;--red-wash:rgb(255 100 103 / 0.08);--sans:'Roboto Flex',ui-sans-serif,system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;--ease:cubic-bezier(0.23,1,0.32,1);--caret:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='6' viewBox='0 0 8 6'%3E%3Cpath d='M1 5.5 4 1l3 4.5' fill='none' stroke='%23D4D4D4' stroke-width='1.3'/%3E%3C/svg%3E\");} .ds-plate{background:var(--ground);padding:1.25rem;border:1px solid var(--line);border-radius:8px;max-width:19rem;} .ds-plate-h{margin:0 0 .25rem;font:600 .8125rem/1.5 var(--mono);color:var(--go);} .ds-plate-t{margin:0 0 .875rem;font:400 .9375rem/1.55 var(--sans);color:var(--muted);} .ds-row{display:flex;gap:.5rem;} .ds-field{flex:1;min-width:0;min-height:2.5rem;padding:.5rem .75rem;border:1px solid var(--line);border-radius:6px;background:var(--pit);color:var(--ink);font:400 1rem/1.5 var(--sans);} .ds-field:focus-visible{outline:2px solid var(--go);outline-offset:0;border-color:transparent;} .ds-go{min-height:2.5rem;padding:0 1rem;border:1px solid var(--go);border-radius:6px;background:var(--go);color:var(--go-ink);font:600 .875rem/1 var(--mono);cursor:pointer;} .ds-go:hover{background:var(--go-hi);border-color:var(--go-hi);}"
     },
     {
-      "name": "Mini Pit Board",
-      "kind": "card",
-      "refersTo": "pit-slab",
-      "description": "Real counts on pit slabs inside a 2px edge frame, set in the page band.",
-      "html": "<div class=\"ds-minis\"><div class=\"ds-mini\"><b>24</b><span>Posts</span></div><div class=\"ds-mini\"><b>2<small>/3</small></b><span>Page</span></div></div>",
-      "css": ".ds-minis{display:inline-flex;gap:4px;padding:4px;border:2px solid #6a7282;border-radius:6px;background:#1e2939} .ds-mini{display:grid;min-width:6.25rem;padding:.5rem .875rem .5625rem;border-radius:3px;background:#0b1220;color:#f3f4f6} .ds-mini b{font-family:'Roboto Flex Cond','Roboto Flex Condensed','Roboto Flex','Arial Narrow',sans-serif;font-weight:800;font-size:2.75rem;line-height:1;font-variant-numeric:tabular-nums} .ds-mini small{font-size:.5em;color:#99a1af} .ds-mini span{margin-top:.25rem;font-family:'Roboto Flex Cond','Roboto Flex Condensed','Roboto Flex','Arial Narrow',sans-serif;font-weight:700;font-size:.875rem;line-height:1;letter-spacing:.12em;text-transform:uppercase;color:#99a1af}"
+      "name": "Admin Top Row",
+      "kind": "nav",
+      "description": "Mono lowercase brand, tabs with carets under the current one, the signed-in person at the right.",
+      "html": "<header class=\"ds-top\"><a href=\"#\" class=\"ds-brand\">vinuka.dev<small>/admin</small></a><nav class=\"ds-tabs\"><a href=\"#\" class=\"ds-tab\">home</a><a href=\"#\" class=\"ds-tab\" aria-current=\"page\">posts</a><a href=\"#\" class=\"ds-tab\">links</a><a href=\"#\" class=\"ds-tab\">assets</a></nav><button class=\"ds-acct\"><b>Vinuka Kodituwakku</b> · owner</button></header>",
+      "css": ":host{--ground:#1c1c1c;--pit:#151515;--hover:#262626;--line:#333333;--rail:#3b3b3b;--edge:#6b6b6b;--ink:#dedede;--soft:#c2c2c2;--muted:#9a9a9a;--faint:#8a8a8a;--comment:#8a8a8a;--go:#d4d4d4;--go-hi:#dedede;--go-ink:#1c1c1c;--mark:#bababa;--name:#cccccc;--red:#ff6467;--red-line:#5a2a2b;--red-wash:rgb(255 100 103 / 0.08);--sans:'Roboto Flex',ui-sans-serif,system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;--ease:cubic-bezier(0.23,1,0.32,1);--caret:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='6' viewBox='0 0 8 6'%3E%3Cpath d='M1 5.5 4 1l3 4.5' fill='none' stroke='%23D4D4D4' stroke-width='1.3'/%3E%3C/svg%3E\");} .ds-top{display:flex;align-items:baseline;gap:1.5rem;padding:1.25rem 1rem;background:var(--ground);font:400 .875rem/1.5 var(--mono);letter-spacing:.01em;font-variant-ligatures:none;font-feature-settings:'calt' 0,'liga' 0;} .ds-brand{color:var(--ink);font-weight:600;text-decoration:none;white-space:nowrap;} .ds-brand small{color:var(--faint);font-size:inherit;font-weight:400;} .ds-tabs{display:flex;flex:1;gap:1.25rem;} .ds-tab{color:var(--muted);text-decoration:none;padding-bottom:.4375rem;transition:color 160ms ease;} .ds-tab:hover{color:var(--ink);} .ds-tab:focus-visible,.ds-acct:focus-visible{outline:2px solid var(--go);outline-offset:3px;} .ds-tab[aria-current]{color:var(--ink);background:var(--caret) 0 100%/8px 6px round no-repeat;} .ds-acct{margin-left:auto;padding:0;border:0;background:none;color:var(--muted);font:inherit;letter-spacing:inherit;white-space:nowrap;cursor:pointer;transition:color 160ms ease;} .ds-acct:hover{color:var(--ink);} .ds-acct b{color:var(--soft);font-weight:500;}"
     },
     {
-      "name": "Zero Slab",
-      "kind": "card",
-      "refersTo": "pit-slab",
-      "description": "An empty section as one pit slab: the zero, a caption, and the section's main action.",
-      "html": "<div class=\"ds-zero\"><b>0</b><span>No links yet<small>Short links you create appear here.</small></span><button class=\"ds-zb\">New link</button></div>",
-      "css": ".ds-zero{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem 1rem;padding:.875rem 1.125rem;border-radius:3px;background:#0b1220;color:#f3f4f6} .ds-zero>b{min-width:2.5rem;font-family:'Roboto Flex Cond','Roboto Flex Condensed','Roboto Flex','Arial Narrow',sans-serif;font-weight:800;font-size:3.5rem;line-height:1;text-align:right} .ds-zero>span{flex:1 1 12rem;font-family:'Roboto Flex Cond','Roboto Flex Condensed','Roboto Flex','Arial Narrow',sans-serif;font-weight:700;font-size:1.125rem;line-height:1;letter-spacing:.12em;text-transform:uppercase;color:#99a1af} .ds-zero small{display:block;margin-top:.3125rem;font:400 .875rem/1.35 'Roboto Flex',sans-serif;letter-spacing:0;text-transform:none;color:#d1d5dc} .ds-zb{min-height:2.75rem;padding:.375rem 1.125rem;border:2px solid #05df72;border-radius:6px;background:#05df72;color:#03170b;box-shadow:0 3px 0 #016630;font-family:'Roboto Flex Cond','Roboto Flex Condensed','Roboto Flex','Arial Narrow',sans-serif;font-weight:700;font-size:1.0625rem;letter-spacing:.07em;text-transform:uppercase;cursor:pointer;transition:background-color 160ms cubic-bezier(0.23,1,0.32,1),transform 110ms cubic-bezier(0.23,1,0.32,1),box-shadow 110ms cubic-bezier(0.23,1,0.32,1)} .ds-zb:hover{background:#7bf1a8} .ds-zb:active{transform:translateY(2px);box-shadow:0 1px 0 #016630}"
+      "name": "Rail Block with Locator",
+      "kind": "custom",
+      "description": "The signature: a gutter label, a 1px rail, a -->-marked locator, a heading, and = note: lines with italic keys.",
+      "html": "<div class=\"ds-b\"><span class=\"ds-g\">--&gt;</span><div class=\"ds-c\"><p class=\"ds-loc\"><span class=\"ds-path\">src/vinuka.rs</span><span>Sri Lanka · 15:03 local</span></p><h1 class=\"ds-h1\">Software <span class=\"ds-car\">Engineer</span></h1><p class=\"ds-eq\"><span class=\"ds-k\">= note:</span> co-founder of <a href=\"#\">Kernel70</a></p></div></div>",
+      "css": ":host{--ground:#1c1c1c;--pit:#151515;--hover:#262626;--line:#333333;--rail:#3b3b3b;--edge:#6b6b6b;--ink:#dedede;--soft:#c2c2c2;--muted:#9a9a9a;--faint:#8a8a8a;--comment:#8a8a8a;--go:#d4d4d4;--go-hi:#dedede;--go-ink:#1c1c1c;--mark:#bababa;--name:#cccccc;--red:#ff6467;--red-line:#5a2a2b;--red-wash:rgb(255 100 103 / 0.08);--sans:'Roboto Flex',ui-sans-serif,system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;--ease:cubic-bezier(0.23,1,0.32,1);--caret:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='6' viewBox='0 0 8 6'%3E%3Cpath d='M1 5.5 4 1l3 4.5' fill='none' stroke='%23D4D4D4' stroke-width='1.3'/%3E%3C/svg%3E\");} .ds-b{display:grid;grid-template-columns:4.5rem minmax(0,1fr);background:var(--ground);padding:1rem 0;} .ds-g{padding:.3rem 1rem 0 0;font:500 .8125rem/1.5 var(--mono);font-variant-ligatures:none;font-feature-settings:'calt' 0,'liga' 0;letter-spacing:.02em;color:var(--comment);text-align:right;} .ds-c{padding-left:1.75rem;border-left:1px solid var(--rail);} .ds-loc{display:flex;gap:.75rem;margin:0 0 1.25rem;font:400 .8125rem/1.5 var(--mono);letter-spacing:.01em;color:var(--muted);} .ds-path{color:var(--soft);font-weight:500;} .ds-h1{margin:0 0 1rem;padding-bottom:.32em;font:640 3rem/1.04 var(--sans);letter-spacing:-.028em;color:var(--ink);} .ds-car{padding-bottom:.3em;background:var(--caret) 0 100%/10px 7px round no-repeat;} .ds-eq{margin:0;font:400 .8125rem/1.75 var(--mono);letter-spacing:.01em;color:var(--muted);} .ds-k{color:var(--comment);font-style:italic;} .ds-eq a{color:var(--soft);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:.25em;transition:color 160ms ease,text-decoration-color 160ms ease;} .ds-eq a:hover{color:var(--go);text-decoration-color:var(--go);}"
+    },
+    {
+      "name": "Rows on the Rail",
+      "kind": "custom",
+      "description": "Bold fn for published, italic // for drafts; hover or focus draws carets in under the title (200ms, strong ease-out).",
+      "html": "<div class=\"ds-list\"><article class=\"ds-row\"><span class=\"ds-g ds-g-c\">//</span><div class=\"ds-c\"><div class=\"ds-hd\"><h3 class=\"ds-t\"><a href=\"#\" class=\"ds-link\">Notes on HTMX and a strict CSP</a></h3><span class=\"ds-tag\">draft</span></div><p class=\"ds-eq\">--&gt; /posts/htmx-csp · updated 2026-11-23 07:48</p></div></article><article class=\"ds-row\"><span class=\"ds-g ds-g-fn\">fn</span><div class=\"ds-c\"><div class=\"ds-hd\"><h3 class=\"ds-t\"><a href=\"#\" class=\"ds-link\">Shipping Rust on AWS Lambda</a></h3><span class=\"ds-date\">published 2026-11-09</span></div><p class=\"ds-eq\">--&gt; /posts/rust-on-lambda · updated 2026-11-29 12:23</p></div></article></div>",
+      "css": ":host{--ground:#1c1c1c;--pit:#151515;--hover:#262626;--line:#333333;--rail:#3b3b3b;--edge:#6b6b6b;--ink:#dedede;--soft:#c2c2c2;--muted:#9a9a9a;--faint:#8a8a8a;--comment:#8a8a8a;--go:#d4d4d4;--go-hi:#dedede;--go-ink:#1c1c1c;--mark:#bababa;--name:#cccccc;--red:#ff6467;--red-line:#5a2a2b;--red-wash:rgb(255 100 103 / 0.08);--sans:'Roboto Flex',ui-sans-serif,system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;--ease:cubic-bezier(0.23,1,0.32,1);--caret:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='6' viewBox='0 0 8 6'%3E%3Cpath d='M1 5.5 4 1l3 4.5' fill='none' stroke='%23D4D4D4' stroke-width='1.3'/%3E%3C/svg%3E\");} .ds-list{background:var(--ground);padding:.5rem 0 1rem;} .ds-row{display:grid;grid-template-columns:4.5rem minmax(0,1fr);} .ds-g{padding:1.3rem 1rem 0 0;font:500 .8125rem/1.5 var(--mono);font-variant-ligatures:none;font-feature-settings:'calt' 0,'liga' 0;letter-spacing:.02em;color:var(--faint);text-align:right;} .ds-g-fn{color:var(--ink);font-weight:700;} .ds-g-c{font-style:italic;} .ds-c{padding:1rem 0 0 1.75rem;border-left:1px solid var(--rail);} .ds-hd{display:flex;align-items:baseline;justify-content:space-between;gap:1.5rem;} .ds-t{margin:0;font:600 1.03125rem/1.45 var(--sans);letter-spacing:-.01em;color:var(--ink);} .ds-link{color:inherit;text-decoration:none;padding-bottom:.35rem;background:linear-gradient(var(--ground),var(--ground)) 100% 100%/calc(100% + 1rem) 8px no-repeat,var(--caret) 0 100%/8px 6px round no-repeat;-webkit-box-decoration-break:clone;box-decoration-break:clone;transition:background-size 200ms var(--ease),color 160ms ease;} .ds-row:hover .ds-link,.ds-link:focus-visible{background-size:0% 8px,8px 6px;outline:none;} .ds-date,.ds-tag{font:400 .8125rem/1.5 var(--mono);letter-spacing:.01em;color:var(--faint);white-space:nowrap;} .ds-tag{font-style:italic;color:var(--muted);} .ds-eq{margin:0;font:400 .8125rem/1.75 var(--mono);letter-spacing:.01em;font-variant-ligatures:none;font-feature-settings:'calt' 0,'liga' 0;color:var(--muted);} @media (prefers-reduced-motion:reduce){.ds-link{transition:none;}}"
+    },
+    {
+      "name": "Note List and Error Line",
+      "kind": "custom",
+      "description": "Admin record facts as = key: lines with italic keys, and a rustc-style error: line in Danger Red.",
+      "html": "<div class=\"ds-wrap\"><p class=\"ds-alert\" role=\"alert\"><b>error: </b>That slug is already taken by another post.</p><dl class=\"ds-notes\"><div><dt>status</dt><dd>draft</dd></div><div><dt>slug</dt><dd>/posts/htmx-csp</dd></div><div><dt>updated</dt><dd><b>2026-11-23</b> 07:48</dd></div></dl></div>",
+      "css": ":host{--ground:#1c1c1c;--pit:#151515;--hover:#262626;--line:#333333;--rail:#3b3b3b;--edge:#6b6b6b;--ink:#dedede;--soft:#c2c2c2;--muted:#9a9a9a;--faint:#8a8a8a;--comment:#8a8a8a;--go:#d4d4d4;--go-hi:#dedede;--go-ink:#1c1c1c;--mark:#bababa;--name:#cccccc;--red:#ff6467;--red-line:#5a2a2b;--red-wash:rgb(255 100 103 / 0.08);--sans:'Roboto Flex',ui-sans-serif,system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;--ease:cubic-bezier(0.23,1,0.32,1);--caret:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='6' viewBox='0 0 8 6'%3E%3Cpath d='M1 5.5 4 1l3 4.5' fill='none' stroke='%23D4D4D4' stroke-width='1.3'/%3E%3C/svg%3E\");} .ds-wrap{background:var(--ground);padding:1rem;} .ds-alert{margin:0 0 1.25rem;font:400 .8125rem/1.7 var(--mono);letter-spacing:.01em;color:var(--red);} .ds-alert b{font-weight:700;} .ds-notes{display:grid;gap:.125rem;margin:0;} .ds-notes>div{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:0 .5rem;font:400 .8125rem/1.8 var(--mono);letter-spacing:.01em;} .ds-notes dt{color:var(--faint);font-style:italic;} .ds-notes dt::before{content:'= ';} .ds-notes dt::after{content:':';} .ds-notes dd{margin:0;color:var(--soft);} .ds-notes dd b{color:var(--ink);font-weight:600;}"
+    },
+    {
+      "name": "Status Diagnostic",
+      "kind": "custom",
+      "description": "404/429/500 as a rustc diagnostic; error in bold Ink, no hue.",
+      "html": "<pre class=\"ds-diag\"><span class=\"ds-err\">error[404]</span>: no route matches this path\n  <span class=\"ds-k\">--&gt;</span> /nope\n   <span class=\"ds-k\">|</span>\n   <span class=\"ds-k\">=</span> <span class=\"ds-hl\">note</span>: the router fell through to its fallback handler</pre>",
+      "css": ":host{--ground:#1c1c1c;--pit:#151515;--hover:#262626;--line:#333333;--rail:#3b3b3b;--edge:#6b6b6b;--ink:#dedede;--soft:#c2c2c2;--muted:#9a9a9a;--faint:#8a8a8a;--comment:#8a8a8a;--go:#d4d4d4;--go-hi:#dedede;--go-ink:#1c1c1c;--mark:#bababa;--name:#cccccc;--red:#ff6467;--red-line:#5a2a2b;--red-wash:rgb(255 100 103 / 0.08);--sans:'Roboto Flex',ui-sans-serif,system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;--ease:cubic-bezier(0.23,1,0.32,1);--caret:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='6' viewBox='0 0 8 6'%3E%3Cpath d='M1 5.5 4 1l3 4.5' fill='none' stroke='%23D4D4D4' stroke-width='1.3'/%3E%3C/svg%3E\");} .ds-diag{margin:0;letter-spacing:.01em;padding:1rem;background:var(--ground);font:400 .875rem/1.75 var(--mono);font-variant-ligatures:none;font-feature-settings:'calt' 0,'liga' 0;color:var(--soft);white-space:pre;overflow-x:auto;} .ds-err{color:var(--ink);font-weight:600;} .ds-k{color:var(--comment);} .ds-hl{color:var(--go);}"
     }
   ],
   "narrative": {
-    "northStar": "The Night Pit Wall",
-    "overview": "One team livery, worn by both the public site and the `/admin` back office: a card-navy top bar with a single green stripe under it, card-navy page bands carrying condensed heavy uppercase titles, a deep navy ground, and darker pit-board slabs that hold real numbers. Inside the livery the public site speaks Rust: post titles are `fn` rows, summaries are `///` doc comments, tags are `#[derive(...)]` chips, links read `Post::read_more()`. The admin speaks the same livery in an operator's register: totals boards, record slabs, segmented controls, a change log.\n\nThe system is dense and ruled rather than boxed. Lists are hairline-ruled rows led by race-number roundels, not stacks of rounded cards. Frames exist only to group slabs (a pit board, a facts slab, a pager) or to hold a single-purpose form. Measure-limited text never sits alone in a full-width frame: it is split beside a slab or an aside that fills the rest of the column. Motion is state feedback only (150 to 200ms, strong ease-out); pages are edge-cached HTML with no load choreography.\n\nThe site is dark only (`color-scheme: dark`). Both scopes (`.pub`, `.adm`) define the same tokens independently; chat and secrets markup is shared and uses only tokens both scopes define. The post body keeps its own reading typography (post.min.css) and is not restyled by the livery.",
+    "northStar": "Annotated source",
+    "overview": "Every page, public or admin, reads like a well-annotated Rust source file printed in rustc's diagnostic typography. One thin vertical rail runs down the page; a narrow gutter to its left carries short code-voice labels that say what each block is (`-->` for the page head, `mod` for a section, `fn` for a post, `//` for something commented out, a number or a time for an entry, `=` for notes and totals). Content hangs off the rail's right side. A `-->` locator line names the real path of the thing you are looking at; `= note:` lines carry facts; `^^^^` carets underline what matters, the way rustc underlines a span.\n\nThe world is pure e-ink-dark: one charcoal ground, a ramp of greys, and no hue. It is two-tone in commitment: ground, rail, type. There are no bands, cards or slabs. The only boxes hold something you type into (fields, the newsletter and contact forms, the secret and chat-join plates, the admin's signed-out plates) or code you read in a post. State is a mark, not a fill: the current tab, the current page, the hovered row and the current contents heading are all marked by carets or a `-->`, never by a coloured background. Because there is no hue, the code voice is told apart by weight and slant. The single exception is the admin's danger red, kept for destructive actions and errors so that a delete never looks like a save.\n\nProse and headings are calm, tightly tracked Roboto Flex; everything that belongs to the code voice (gutter, locators, notes, dates, tags, tabs, buttons, keys, slugs) is JetBrains Mono with ligatures off so `-->` stays three literal characters. Motion is restrained to one signature: carets drawing in under a row title on hover or focus. Nothing animates on load.",
     "keyCharacteristics": [
-      "Card-navy bar, 5px green stripe (6px from 64rem), condensed uppercase tabs; the current tab fills green.",
-      "Card-navy page band for every page title, actions and mini pit board at its right.",
-      "Pink race-number roundels lead every list row (`fn`, P/L/U kinds, project positions, sender initials).",
-      "Pit-navy slabs only where there is real data: dates, counts, totals, record facts, empty-state zeros.",
-      "Green is the single action and selection colour; pink is the single code-voice and roundel colour.",
-      "Three faces: Roboto Flex for reading, condensed Roboto Flex for headings/nav/buttons/numerals/labels, JetBrains Mono for code, keys, slugs, URLs and dates."
+      "One charcoal ground everywhere; depth comes from a darker pit for inputs and code, never from shadows.",
+      "A 1px rail with a gutter of mono labels structures every page, public and admin.",
+      "Light-grey carets (an SVG `^` tile) mark the current and the important.",
+      "No hue: bold and italic carry the code voice's distinctions; red appears only in the admin, for danger.",
+      "Frames only around forms, fields and code.",
+      "Two voices: Roboto Flex prose, JetBrains Mono annotations with ligatures off.",
+      "Live facts in the locator (real paths, counts, the live Sri Lanka time on home, the last change on admin home)."
     ],
     "rules": [
       {
-        "name": "The Two Signals Rule",
-        "body": "Green means \"act here / this is selected\"; pink means \"this is code voice or a race number\". A pink button or a green roundel ring is wrong (the one exception: the success roundel in a form result turns green, the failure roundel red, because they report an outcome).",
+        "name": "The No Hue Rule",
+        "body": "Every colour on the public site is a grey. Distinctions that a palette would carry are carried by weight, slant and position instead. A new hue on a public surface is a bug.",
         "section": "colors"
       },
       {
-        "name": "The Real Numbers Rule",
-        "body": "A pit slab carries a real value: a date, a count, a total, a record fact. No decorative stat tiles and no invented metrics.",
+        "name": "The Code Voice Without Hue Rule",
+        "body": "Keywords are bold: `fn` and `mod` gutter marks, `#[derive]`, `Post::`. Comments and annotation keys are italic: `///` summaries, `//` drafts and disabled people, `= key:` note keys, `help:` form headings, highlight.js comments. Weight and slant never decorate; they only classify.",
         "section": "colors"
       },
       {
-        "name": "The Mono Is Literal Rule",
-        "body": "Mono only for text a person would type or a machine emits: code, keys, slugs, URLs, dates, tags. Never for decoration or labels.",
+        "name": "The Red Means Danger Rule",
+        "body": "Red (#ff6467) exists only in the admin, and only on destructive actions, the record a delete removes, and errors. Nothing decorative is red, and the public site has no red at all.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Primary Button Rule",
+        "body": "Each view has at most one filled Caret Grey button; every other action is a quiet outlined button or a mono link. A confirm page's one action is the filled red Delete instead.",
+        "section": "colors"
+      },
+      {
+        "name": "The Literal Arrow Rule",
+        "body": "Ligatures are off in the mono voice (`font-variant-ligatures: none; font-feature-settings: \"calt\" 0, \"liga\" 0`). `-->`, `<-` and `->` are typed characters, never arrow glyphs. A later `font` shorthand resets `font-variant-ligatures`, and Chrome then forms the arrow anyway, so every mono element that can carry an arrow also sets a non-zero letter-spacing (0.01em; the gutter uses 0.02em), which suppresses the ligature. New mono elements carrying `->` add it.",
         "section": "typography"
       },
       {
-        "name": "The Green Lead Word Rule",
-        "body": "A section or page heading may set its first word in green (`Latest articles`, `Software Engineer`, `About Me`). One lead word per heading, the rest in ink.",
+        "name": "The No-Caps Rule",
+        "body": "Headings are sentence case with negative tracking; tabs and the admin top row are lowercase mono. Nothing on the public site or in the admin is set in uppercase.",
         "section": "typography"
       },
       {
-        "name": "The No Empty Strip Rule",
-        "body": "Measure-limited text never sits alone in a full-width frame or above a full-width rule. Pair it with a slab or aside, or cap the frame at the text's measure.",
+        "name": "The Two Voices Rule",
+        "body": "If a person wrote it, it is Roboto Flex. If it annotates, locates, dates, tags, counts or navigates, it is JetBrains Mono.",
+        "section": "typography"
+      },
+      {
+        "name": "The Unbroken Rail Rule",
+        "body": "Space between blocks is lead on the rail or a bare rail stretch, never a margin that cuts the rail.",
         "section": "layout"
       },
       {
-        "name": "The Ledge Is The Press Rule",
-        "body": "A ledge exists only under a button that presses into it. No offset shadows on cards, slabs, frames or text.",
+        "name": "The No Bands Rule",
+        "body": "One ground for the whole page. No full-width bands, no alternating section backgrounds, no cards around list items.",
+        "section": "layout"
+      },
+      {
+        "name": "The Flat Ground Rule",
+        "body": "No elevation shadows anywhere. If something needs separating, it gets a hairline or a place on the rail. A popover (the account menu) is a Pit Black plate with a hairline, not a lifted card.",
         "section": "elevation"
       }
     ],
     "dos": [
-      "**Do** use green (`go`) for every action and selection and for nothing decorative except the bar stripe and a heading's lead word.",
-      "**Do** lead list rows with a pink race-number roundel and rule them with 1px hairlines.",
-      "**Do** put real counts and dates on pit slabs, and show an empty section as a zero slab with its main action.",
-      "**Do** pair measure-limited text (42rem) with a facts slab or a 22.5rem aside, or cap single-purpose pages at a 40rem plate.",
-      "**Do** draw choices as segmented controls and booleans as the green switch; keep the styled select only for long lists.",
-      "**Do** keep motion to state changes at 150 to 200ms with `cubic-bezier(0.23, 1, 0.32, 1)`; ledged buttons press down 2 to 3px, outline buttons scale to 0.97.",
-      "**Do** gate hover styles behind `(hover: hover) and (pointer: fine)`, and under reduced motion keep colour changes while dropping every transform."
+      "**Do** put every block on the rail: a gutter label from the fixed set (`-->`, `mod`, `fn`, `//`, a number or time, `=`, `-` on a delete confirm, or blank) and content padded off a 1px Rail Grey border.",
+      "**Do** space blocks with lead on the rail or a bare rail stretch (public 1.5rem/2rem short, 3rem/4.5rem long; admin 1.25rem/1.75rem short, 2.5rem/3.5rem long).",
+      "**Do** open each page with a `-->` locator naming the real path and live facts.",
+      "**Do** carry facts as `= note:`-style mono lines or `= key:` note lists with italic Comment Grey keys.",
+      "**Do** tell the code voice apart with weight and slant: keywords bold, comments and keys italic.",
+      "**Do** mark current state with carets or a `-->`, never with a fill.",
+      "**Do** keep JetBrains Mono ligatures off so `-->` stays literal, and give any new mono element that carries an arrow `letter-spacing: 0.01em`.",
+      "**Do** frame only forms, fields and code (Hairline border, 6px or 8px corners, no shadow).",
+      "**Do** keep one filled Caret Grey button per view.",
+      "**Do** report admin failures as one rustc-style `error:` line in Danger Red."
     ],
     "donts": [
-      "**Don't** stack rounded grey cards on navy; group with rules, frames of slabs, or splits.",
-      "**Don't** use pink for buttons, links or selection, or green for roundel rings outside a form result.",
-      "**Don't** add offset shadows to anything that does not press.",
-      "**Don't** set labels, captions or decoration in mono; mono is for literal text.",
-      "**Don't** invent stat tiles or decorative numbers; a slab without a real value does not ship.",
-      "**Don't** put kicker or eyebrow labels above headings in either scope.",
-      "**Don't** restyle the post body; it keeps post.min.css's reading typography, highlight.js and KaTeX styling.",
-      "**Don't** animate page load; pages are edge-cached HTML."
+      "**Don't** add hue to the public site; every public colour is a grey.",
+      "**Don't** use red outside the admin, or in the admin for anything but destructive actions, the deleted record and errors.",
+      "**Don't** add bands, cards, slabs or alternating section backgrounds; the ground is one colour.",
+      "**Don't** use a margin between rail blocks; it breaks the rail.",
+      "**Don't** set headings, tabs or labels in caps, or use a condensed display face.",
+      "**Don't** add shadows or load-time animation.",
+      "**Don't** let the mono voice render arrow ligatures."
     ]
   }
 }

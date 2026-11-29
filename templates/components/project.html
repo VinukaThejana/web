@@ -1,22 +1,20 @@
-{#- One project as a ruled row (about page), led by its race number: its
-    position in the list. #}
-<div class="pub-entry pub-project">
-  <span class="pub-rn" aria-hidden="true">{{ loop.index }}</span>
-  <div class="pub-entry-main">
-    <h3 class="pub-entry-title">
-      <a href="{{ project.url }}" target="_blank" rel="noopener noreferrer" class="pub-entry-link">
-        {{ crate::util::icon::LINK.svg("pub-entry-icon")|safe }}
-        {{ project.title }}
-      </a>
-    </h3>
+{#- One project on the rail (about page): its position in the list in the
+    gutter, the title linking out, the dates, the description and a
+    `= stack:` note. Needs `loop.index` from the caller's loop. #}
+<div class="src-b">
+  <span class="src-g" aria-hidden="true">{{ loop.index }}</span>
+  <div class="src-c">
+    <div class="pub-entry-hd">
+      <h3 class="pub-entry-title">
+        <a href="{{ project.url }}" target="_blank" rel="noopener noreferrer" class="pub-entry-link">{{ project.title }}<span class="pub-entry-ext" aria-hidden="true">-&gt;</span></a>
+      </h3>
+      <span class="pub-when">{{ project.date }}</span>
+    </div>
     <p class="pub-entry-text">
       {{ project.description | safe }}
     </p>
-    <div class="pub-chips">
-      {% for tag in project.tags %}
-      <span class="pub-chip">{{ tag }}</span>
-      {% endfor %}
-    </div>
+    {% if !project.tags.is_empty() %}
+    <p class="src-eq"><span class="src-k">= stack:</span> {{ project.tags.join(" · ") }}</p>
+    {% endif %}
   </div>
-  <span class="pub-when">{{ project.date }}</span>
 </div>

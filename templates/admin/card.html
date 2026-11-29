@@ -1,18 +1,25 @@
-{#- Signed-out admin pages (sign-in, setup, invites, messages): the livery
-    bar, then the blue shell to the bottom of the viewport with one navy
-    pit-board plate centred on it, holding the page's title and explanation
-    (`band`) and its action or form (`card`). #}
+{#- Signed-out admin pages (sign-in, setup, invites, messages): the top row
+    with only the brand, then two blocks on the rail: the page's head after a
+    `-->` mark (`band`: locator, title, explanation) and its action or form
+    (`card`; pages wrap a form in an `adm-plate`). #}
 {% extends "admin/base.html" %}
 
 {% block body %}
-<div class="adm-plate-page">
-  <header class="adm-bar adm-bar-solo">
-    <span class="adm-brand">vinuka.dev <small>Admin</small></span>
+<div class="adm-in">
+  <header class="adm-top">
+    <span class="adm-brand">vinuka.dev<small>/admin</small></span>
   </header>
-  <main id="main" class="adm-plate-wrap">
-    <section class="adm-plate" aria-labelledby="plate-title">
-      {% block band %}{% endblock %}
-      <div class="adm-plate-body">{% block card %}{% endblock %}</div>
+  <main id="main">
+    <section aria-labelledby="plate-title" class="adm-solo">
+      <div class="adm-b">
+        <span class="adm-g" aria-hidden="true">--&gt;</span>
+        <div class="adm-c">{% block band %}{% endblock %}</div>
+      </div>
+      <div class="adm-gap" aria-hidden="true"></div>
+      <div class="adm-b">
+        <span class="adm-g" aria-hidden="true"></span>
+        <div class="adm-c">{% block card %}{% endblock %}</div>
+      </div>
     </section>
   </main>
 </div>

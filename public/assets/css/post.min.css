@@ -1,140 +1,80 @@
 /*
+  The post body (templates/posts/view.html), in the public site's
+  "Annotated source" world (global.css `.pub`): calm Roboto Flex prose at a
+  68ch measure on the gutter rail, headings marked `#` / `##` in the gutter,
+  code on pit-navy plates, and a `contents` list beside the post on wide
+  screens whose current section is pointed at by a green `-->`.
+  Not minified despite the name: the URL is kept so cached links stay valid.
 
-  STYLESHEET STRUCTURE
-  ================================================================
-  This stylesheet is organized from the most generic to the most specific rules.
-
-  1. SETTINGS....: Global variables (CSS Custom Properties) for colors, fonts, spacing.
-  2. BASE........: Default styles for basic HTML elements (scoped under .prose).
-  3. LAYOUT......: Styles for major page layout containers (.content-wrapper, .main-content).
-  4. COMPONENTS..: Styling for individual, reusable components (.copy-button, .toc-container, etc.).
-  5. RESPONSIVE..: Media queries that override previous rules for different screen sizes.
-
+  1. SETTINGS  2. PROSE  3. LAYOUT  4. COMPONENTS  5. RESPONSIVE
 */
 
-
-/*
-|--------------------------------------------------------------------------
-| SETTINGS: Global Variables
-|--------------------------------------------------------------------------
-| Using CSS Custom Properties makes the design system explicit,
-| prevents magic numbers, and makes future theme changes trivial.
-*/
+/* 1. SETTINGS ------------------------------------------------------------ */
 :root {
-  /* Colors */
-  --color-brand-primary: #10b981;
-  --color-brand-secondary: #34d399;
-
-  --color-bg-primary: #111827;
-  --color-bg-secondary: #1f2937;
-  --color-bg-tertiary: #2d3748;
-  --color-bg-accent: #374151;
-  --color-bg-subtle-accent: rgba(31, 41, 55, .5);
-  --color-bg-toc: rgba(17, 24, 39, .6);
-
-  --color-text-base: #d1d5db;
-  --color-text-muted: #9ca3af;
-  --color-text-heading: #e5e7eb;
-  --color-text-heading-hover: #f9fafb;
-  --color-text-subtle: #6b7280;
-
-  /* Typography */
-  --font-family-sans: 'Roboto Flex', sans-serif;
-  --font-family-mono: 'JetBrains Mono', 'Roboto Flex', monospace;
-
-  --font-size-xs: .75rem;
-  --font-size-sm: .875rem;
-  --font-size-base: 1rem;
-  --font-size-lg: 1.125rem;
-  --font-size-xl: 1.25rem;
-  --font-size-2xl: 1.5rem;
-  --font-size-3xl: 1.875rem;
-  --font-size-4xl: 2.25rem;
-
-  --font-weight-normal: 400;
-  --font-weight-medium: 500;
-  --font-weight-semibold: 600;
-  --font-weight-bold: 700;
-
-  /* Spacing & Sizing */
-  --spacing-xs: .25rem;
-  --spacing-sm: .5rem;
-  --spacing-md: .75rem;
-  --spacing-lg: 1rem;
-  --spacing-xl: 1.25rem;
-  --spacing-2xl: 1.5rem;
-  --spacing-3xl: 2rem;
-  --spacing-4xl: 2.5rem;
-  --main-content-width: 650px;
-
-  /* Borders */
-  --border-radius-sm: .25rem;
-  --border-radius-md: .375rem;
-  --border-radius-full: 50%;
-  --border-color: var(--color-bg-accent);
-
-  /* Transitions */
-  --transition-fast: .2s;
-  --transition-medium: .3s;
+  /* The public site's e-ink-dark palette (global.css `.pub`). */
+  --post-ink: #dedede;
+  --post-soft: #c2c2c2;
+  --post-muted: #9a9a9a;
+  --post-faint: #8a8a8a;
+  --post-line: #333333;
+  --post-pit: #151515;
+  --post-go: #d4d4d4;
+  --post-name: #cccccc;
+  --post-comment: #8a8a8a;
+  --post-sans: "Roboto Flex", ui-sans-serif, system-ui, sans-serif;
+  --post-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --post-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --post-measure: 68ch;
 }
 
-
-/*
-|--------------------------------------------------------------------------
-| BASE: Scoped Element Defaults
-|--------------------------------------------------------------------------
-| These are the default styles for raw HTML elements when they appear
-| inside a `.prose` container.
-*/
+/* 2. PROSE --------------------------------------------------------------- */
 /* Smooth TOC jumps; global.css turns this off for prefers-reduced-motion. */
 html {
   scroll-behavior: smooth;
 }
 
-.prose :is(h2, h3) {
-  scroll-margin-top: var(--spacing-3xl);
+.prose {
+  font-size: 1.0625rem;
+  line-height: 1.78;
+  color: var(--post-soft);
 }
 
-.prose :is(a, h2, h3, h4, h5, h6) {
-  transition: color var(--transition-fast) ease-in-out;
+.prose :is(h2, h3, h4) {
+  scroll-margin-top: 2rem;
 }
 
-.prose :is(p, ul, ol, blockquote, table, pre, .table-scroll) {
-  margin-bottom: var(--spacing-xl);
+.prose :is(p, ul, ol, blockquote, pre, .table-scroll, figure) {
+  margin: 0 0 1.35rem;
 }
 
-/* src/util/parser.rs wraps every table in `.table-scroll`, which carries the
-   spacing (and, below 1024px, the sideways scroll) instead of the table. */
 .prose .table-scroll > table {
   margin-bottom: 0;
 }
 
 .prose p {
-  color: var(--color-text-base);
   overflow-wrap: break-word;
-  word-break: keep-all;
-  /* As per original CSS */
 }
 
-/* Underlined, not told apart from body text by colour alone. */
+.prose strong {
+  color: var(--post-ink);
+  font-weight: 600;
+}
+
 .prose a {
-  color: var(--color-brand-secondary);
+  color: var(--post-ink);
   text-decoration: underline;
-  text-underline-offset: 2px;
+  text-decoration-color: #6b6b6b;
+  text-underline-offset: 0.2em;
+  transition: color 160ms ease, text-decoration-color 160ms ease;
 }
 
 .prose a:hover {
-  color: var(--color-brand-primary);
-  text-decoration: underline;
+  color: var(--post-go);
+  text-decoration-color: var(--post-go);
 }
 
 .prose :is(ul, ol) {
-  padding-left: var(--spacing-2xl);
-  color: var(--color-text-base);
-}
-
-.prose :is(ul, ol) li {
-  margin-bottom: var(--spacing-sm);
+  padding-left: 1.5rem;
 }
 
 .prose ul {
@@ -145,135 +85,119 @@ html {
   list-style-type: decimal;
 }
 
-.prose :is(h1, h2, h3, h4, h5, h6, pre) {
+.prose li {
+  margin-bottom: 0.4rem;
+}
+
+.prose li::marker {
+  color: var(--post-faint);
+}
+
+.prose :is(h1, h2, h3, h4, h5, h6) {
   position: relative;
+  color: var(--post-ink);
+  font-weight: 620;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  text-wrap: balance;
 }
 
 .prose h1 {
-  font-size: var(--font-size-4xl);
-  font-weight: var(--font-weight-bold);
-  margin-bottom: var(--spacing-lg);
-  padding-bottom: var(--spacing-xs);
-  letter-spacing: -.025em;
-  background: linear-gradient(to right, var(--color-text-heading-hover), var(--color-brand-secondary));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-.prose h1::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  width: 4rem;
-  height: 2px;
-  background-color: var(--color-brand-primary);
-  transition: width var(--transition-medium) ease-in-out;
-}
-
-.prose h1:hover::after {
-  width: 6rem;
-}
-
-/* Common heading styles using :is() for brevity */
-.prose :is(h2, h3, h4, h5, h6) {
-  font-weight: var(--font-weight-semibold);
-  padding-left: var(--spacing-sm);
-  border-left: 4px solid var(--color-brand-secondary);
-}
-
-.prose :is(h2, h3, h4, h5, h6):hover {
-  color: var(--color-text-heading-hover);
+  font-size: 2rem;
+  margin: 2.75rem 0 1rem;
 }
 
 .prose h2 {
-  font-size: var(--font-size-3xl);
-  margin-bottom: .875rem;
-  color: var(--color-text-heading);
+  font-size: 1.625rem;
+  margin: 2.75rem 0 0.875rem;
 }
 
 .prose h3 {
-  font-size: var(--font-size-2xl);
-  margin-bottom: var(--spacing-md);
-  color: var(--color-text-base);
-  border-left-color: rgba(52, 211, 153, 0.8);
+  font-size: 1.3125rem;
+  margin: 2.25rem 0 0.75rem;
 }
 
-.prose h4 {
-  font-size: var(--font-size-xl);
-  margin-bottom: var(--spacing-md);
-  color: #cbd5e1;
-  border-left-color: rgba(52, 211, 153, 0.7);
+.prose :is(h4, h5, h6) {
+  font-size: 1.0625rem;
+  margin: 1.75rem 0 0.5rem;
 }
 
-.prose h5 {
-  font-size: var(--font-size-lg);
-  margin-bottom: var(--spacing-md);
-  color: #c4d1de;
-  border-left-color: rgba(52, 211, 153, 0.6);
+.prose > :first-child {
+  margin-top: 0;
 }
 
-.prose h6 {
-  font-size: var(--font-size-base);
-  margin-bottom: var(--spacing-md);
-  color: #bcc8d8;
-  border-left-color: rgba(52, 211, 153, 0.5);
+.prose hr {
+  border: 0;
+  border-top: 1px solid var(--post-line);
+  margin: 2.5rem 0;
 }
 
+.prose img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
 
-/*
-|--------------------------------------------------------------------------
-| LAYOUT
-|--------------------------------------------------------------------------
-| Styles for major page layout containers.
-*/
-/* Left-aligned at every width, on the band's left edge (not centred). */
+/* A quotation: a thin comment-blue rule, no fill. */
+.prose blockquote {
+  padding-left: 1.25rem;
+  border-left: 1px solid var(--post-comment);
+  color: var(--post-muted);
+}
+
+.prose blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+/* 3. LAYOUT -------------------------------------------------------------- */
+.content-wrapper {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+}
+
+/* Display maths scrolls inside its own line rather than widening the page. */
+.prose .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  /* Room for tall glyphs (fraction bars, numerators) inside the scroller. */
+  padding-block: 0.5em;
+}
+
 .main-content {
   width: 100%;
-  max-width: var(--main-content-width);
+  max-width: var(--post-measure);
   margin: 0;
-  padding-top: var(--spacing-3xl);
 }
 
+/* 4. COMPONENTS ---------------------------------------------------------- */
 
-/*
-|--------------------------------------------------------------------------
-| COMPONENTS
-|--------------------------------------------------------------------------
-| Styling for individual, self-contained UI elements.
-*/
-
-/* --- Blockquote --- */
-.prose blockquote {
-  padding: var(--spacing-lg) var(--spacing-2xl);
-  background-color: var(--color-bg-secondary);
-  color: var(--color-text-base);
-  font-style: italic;
-  border-left-width: 4px;
-  border-left-color: var(--color-brand-secondary);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, .2);
-}
-
-/* --- Code Blocks --- */
+/* --- Code --- */
 .prose code {
-  font-family: var(--font-family-mono);
+  font-family: var(--post-mono);
+  font-size: 0.875em;
+  font-variant-ligatures: none;
 }
 
-/* Long identifiers wrap instead of widening the page on small screens. */
+/* Inline code: a small pit-navy chip; long identifiers wrap. */
 .prose code:not(pre code) {
-  color: var(--color-brand-secondary);
+  padding: 0.1em 0.35em;
+  border: 1px solid var(--post-line);
+  border-radius: 4px;
+  background: var(--post-pit);
+  color: var(--post-name);
   overflow-wrap: anywhere;
 }
 
 .prose pre {
-  background-color: var(--color-bg-secondary);
-  color: var(--color-text-base);
-  padding: var(--spacing-lg);
-  border-radius: var(--border-radius-md);
-  border: 1px solid var(--border-color);
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, .2);
-  line-height: 1.5;
+  position: relative;
+  background: var(--post-pit);
+  color: var(--post-soft);
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--post-line);
+  border-radius: 8px;
+  font-size: 0.9375rem;
+  line-height: 1.7;
   overflow-x: auto;
 }
 
@@ -286,47 +210,57 @@ html {
 .prose pre code {
   display: block;
   overflow-x: auto;
+  background: none;
+  padding: 0;
 }
 
-/* In the site's livery: a small condensed uppercase button on the code slab. */
+.prose pre code.hljs {
+  padding: 0;
+  background: none;
+}
+
+/* A quiet mono button on the plate's corner. */
 .copy-button {
   position: absolute;
-  top: var(--spacing-sm);
-  right: var(--spacing-sm);
+  top: 0.5rem;
+  right: 0.5rem;
+  z-index: 10;
   display: flex;
   align-items: center;
-  gap: .375rem;
+  gap: 0.375rem;
   min-height: 1.875rem;
-  padding: .3125rem .625rem .25rem;
-  background-color: #364153;
-  color: #f3f4f6;
-  border: 0;
-  border-radius: 4px;
-  font: 700 .875rem/1 "Roboto Flex Cond", var(--font-family-sans);
-  letter-spacing: .08em;
-  text-transform: uppercase;
+  padding: 0 0.625rem;
+  background: var(--post-pit);
+  color: var(--post-muted);
+  border: 1px solid var(--post-line);
+  border-radius: 5px;
+  font: 500 0.75rem/1 var(--post-mono);
   cursor: pointer;
-  transition: background-color 160ms cubic-bezier(0.23, 1, 0.32, 1), color 160ms cubic-bezier(0.23, 1, 0.32, 1);
-  z-index: 10;
+  transition: color 160ms ease, border-color 160ms ease, transform 160ms var(--post-ease);
 }
 
 .copy-button:hover {
-  background-color: #4a5565;
+  color: var(--post-ink);
+  border-color: var(--post-faint);
+}
+
+.copy-button:active {
+  transform: scale(0.97);
 }
 
 .copy-button:focus-visible {
-  outline: 3px solid #05df72;
+  outline: 2px solid var(--post-go);
   outline-offset: 2px;
 }
 
 .copy-button.copied {
-  background-color: #05df72;
-  color: #03170b;
+  color: var(--post-go);
+  border-color: var(--post-go);
 }
 
 .copy-button svg {
-  width: 14px;
-  height: 14px;
+  width: 13px;
+  height: 13px;
 }
 
 .copy-button .check-icon {
@@ -345,64 +279,74 @@ html {
   display: none;
 }
 
-/* --- Tables --- */
+/* --- Syntax colours, without hue ---
+   dracula.min.css paints the tokens; on the e-ink palette they become a grey
+   ramp, with keywords bold and comments italic carrying the distinctions. */
+.prose .hljs,
+.prose .hljs-subst {
+  color: var(--post-soft);
+}
+
+.prose :is(.hljs-keyword, .hljs-selector-tag, .hljs-built_in, .hljs-literal) {
+  color: var(--post-ink);
+}
+
+.prose :is(.hljs-title, .hljs-attr, .hljs-meta-keyword) {
+  color: var(--post-name);
+}
+
+.prose :is(.hljs-string, .hljs-type, .hljs-variable, .hljs-name, .hljs-symbol, .hljs-bullet,
+  .hljs-meta, .hljs-addition, .hljs-template-tag, .hljs-template-variable, .hljs-number) {
+  color: #b0b0b0;
+}
+
+.prose :is(.hljs-comment, .hljs-quote, .hljs-deletion) {
+  color: var(--post-comment);
+  font-style: italic;
+}
+
+/* --- Tables: hairline rows, mono heads, no fills --- */
 .prose table {
   width: 100%;
   border-collapse: collapse;
-  background-color: var(--color-bg-secondary);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, .2);
+  font-size: 0.96875rem;
 }
 
 .prose th,
 .prose td {
-  padding: var(--spacing-md) var(--spacing-lg);
+  padding: 0.6rem 0.9rem 0.6rem 0;
   text-align: left;
-  border-bottom: 1px solid var(--border-color);
-  color: var(--color-text-base);
+  vertical-align: top;
+  border-bottom: 1px solid var(--post-line);
 }
 
 .prose th {
-  background-color: var(--color-bg-accent);
-  color: var(--color-text-heading-hover);
-  font-weight: var(--font-weight-semibold);
+  font: 500 0.8125rem/1.5 var(--post-mono);
+  color: var(--post-muted);
+  border-bottom-color: var(--post-faint);
 }
 
-.prose tr:nth-child(2n) td {
-  background-color: var(--color-bg-tertiary);
+.prose td {
+  color: var(--post-soft);
 }
 
-.prose tr:hover td {
-  background-color: var(--color-brand-primary);
-  color: var(--color-bg-primary);
-  transition: background-color var(--transition-fast) ease-in-out, color var(--transition-fast) ease-in-out;
-}
-
-/* --- Table of Contents --- */
-/* A <details> that post.js fills; collapsed above the post on small screens.
-   In the site's livery (global.css `.pub`): a pit-board slab with a condensed
-   uppercase title on its rule and hairline-ruled entries; the current section
-   is green. */
+/* --- Contents ---
+   A <details> that post.js fills: collapsed above the post on small screens,
+   open beside it on wide ones. The current section gets a green `-->`. */
 .toc-container {
-  max-width: var(--main-content-width);
-  margin-top: var(--spacing-3xl);
-  padding: var(--spacing-md) var(--spacing-xl);
-  background-color: #0b1220;
-  border: 2px solid #6a7282;
-  border-radius: 6px;
+  max-width: var(--post-measure);
+  border-block: 1px solid var(--post-line);
+  padding: 0.75rem 0;
 }
 
-/* The native marker is replaced by the site's chevron, which turns down
-   when the list is open. */
 .toc-title {
   display: flex;
   align-items: center;
-  gap: .5rem;
+  gap: 0.5rem;
   list-style: none;
   cursor: pointer;
-  font: 700 1.0625rem/1.2 "Roboto Flex Cond", var(--font-family-sans);
-  letter-spacing: .1em;
-  text-transform: uppercase;
-  color: #f3f4f6;
+  font: 500 0.8125rem/1.5 var(--post-mono);
+  color: var(--post-muted);
 }
 
 .toc-title::-webkit-details-marker {
@@ -411,10 +355,10 @@ html {
 
 .toc-chev {
   flex: none;
-  width: .625rem;
-  height: .75rem;
-  color: #99a1af;
-  transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+  width: 0.5rem;
+  height: 0.625rem;
+  color: var(--post-faint);
+  transition: transform 180ms var(--post-ease);
 }
 
 .toc-container[open] .toc-chev {
@@ -422,15 +366,14 @@ html {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .toc-chev {
+  .toc-chev,
+  .copy-button {
     transition: none;
   }
 }
 
 .toc-container[open] .toc-title {
-  margin-bottom: var(--spacing-xs);
-  padding-bottom: var(--spacing-md);
-  border-bottom: 2px solid #6a7282;
+  margin-bottom: 0.5rem;
 }
 
 .toc-list {
@@ -439,108 +382,100 @@ html {
   margin: 0;
 }
 
-.toc-list li {
-  line-height: 1.35;
-  border-bottom: 1px solid #2b3546;
-}
-
-.toc-list li:last-child {
-  border-bottom: 0;
-}
-
 .toc-list a {
+  position: relative;
   display: block;
-  color: #99a1af;
-  font-size: var(--font-size-sm);
+  padding: 0.3rem 0 0.3rem 2rem;
+  color: var(--post-muted);
+  font-size: 0.875rem;
+  line-height: 1.45;
   text-decoration: none;
-  transition: color var(--transition-fast);
-  padding: .5rem 0;
+  transition: color 160ms ease;
 }
 
 .toc-list a:hover {
-  color: #f3f4f6;
+  color: var(--post-ink);
 }
 
 .toc-list a.active {
-  color: #05df72;
-  font-weight: var(--font-weight-medium);
+  color: var(--post-ink);
 }
 
-.toc-h3 {
-  padding-left: var(--spacing-lg);
-  font-size: .8125rem;
+.toc-list a.active::before {
+  content: "-->";
+  position: absolute;
+  left: 0;
+  top: 0.3rem;
+  font: 500 0.75rem/1.45rem var(--post-mono);
+  font-variant-ligatures: none;
+  font-feature-settings: "calt" 0;
+  letter-spacing: 0.02em;
+  color: var(--post-go);
 }
 
-/*
-|--------------------------------------------------------------------------
-| RESPONSIVE OVERRIDES
-|--------------------------------------------------------------------------
-| Adjustments for different screen sizes, ordered from large to small.
-*/
+.toc-list a.toc-h3 {
+  padding-left: 3rem;
+  font-size: 0.8125rem;
+}
 
-/* --- Desktop Layout: Content + Table of Contents --- */
+.toc-list a.toc-h3.active::before {
+  left: 1rem;
+}
+
+/* 5. RESPONSIVE ---------------------------------------------------------- */
+
+/* Headings carry `#` / `##` in the page's gutter (the gutter and rail sizes
+   come from global.css `.pub`: --gut and --pad). */
+@media (min-width: 48rem) {
+  .prose :is(h2, h3)::before {
+    position: absolute;
+    left: calc(-1 * (var(--pad) + var(--gut)));
+    width: var(--gut);
+    padding-right: 1rem;
+    box-sizing: border-box;
+    text-align: right;
+    font: 500 0.8125rem/1 var(--post-mono);
+    letter-spacing: 0.02em;
+    color: var(--post-comment);
+    top: 0.65em;
+  }
+
+  .prose h2::before {
+    content: "#";
+  }
+
+  .prose h3::before {
+    content: "##";
+  }
+}
+
+/* Desktop: the post beside its contents. */
 @media (min-width: 1024px) {
   .content-wrapper {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 250px;
-    gap: var(--spacing-3xl);
-    position: relative;
-    padding-top: var(--spacing-4xl);
-    max-width: 1200px;
-    margin: 0 auto;
+    grid-template-columns: minmax(0, 1fr) 15rem;
+    gap: 4rem;
+    align-items: start;
   }
 
   /* The TOC comes first in the DOM (keyboard order) but sits in the right column. */
   .main-content {
     grid-column: 1;
     grid-row: 1;
-    max-width: var(--main-content-width);
-    padding-top: 0;
-    margin: 0;
   }
 
   .toc-container {
     grid-column: 2;
     grid-row: 1;
-    width: 250px;
     position: sticky;
     top: 1.5rem;
-    margin-top: 0;
-    align-self: flex-start;
-    max-height: calc(100vh - 8rem);
+    max-height: calc(100vh - 3rem);
     overflow-y: auto;
-    padding: var(--spacing-xl);
+    border: 0;
+    padding: 0;
   }
 }
 
-@media (min-width: 1280px) {
-  .content-wrapper {
-    max-width: 1300px;
-  }
-
-  :root {
-    --main-content-width: 680px;
-  }
-}
-
-@media (min-width: 1536px) {
-  .content-wrapper {
-    max-width: 1500px;
-    grid-template-columns: minmax(0, 1fr) 280px;
-  }
-
-  .toc-container {
-    width: 280px;
-  }
-
-  :root {
-    --main-content-width: 700px;
-  }
-}
-
-/* --- Tablet Responsive Table: Horizontal Scroll ---
-   The wrapper scrolls; the table stays a full-width table, so its frame and
-   fill never run past its cells. */
+/* Tablets: tables scroll sideways inside their wrapper. */
 @media (max-width: 1023px) {
   .prose .table-scroll {
     overflow-x: auto;
@@ -548,13 +483,12 @@ html {
   }
 }
 
-/* --- Mobile Responsive Table: Stacked Card View --- */
+/* Phones: each table row stacks into labelled lines. */
 @media (max-width: 640px) {
   .prose table {
     display: block;
     border-collapse: separate;
     border-spacing: 0;
-    box-shadow: none;
   }
 
   .prose table thead {
@@ -563,46 +497,26 @@ html {
 
   .prose table tr {
     display: block;
-    margin-bottom: var(--spacing-2xl);
-    border: 1px solid var(--border-color);
-    border-radius: var(--border-radius-md);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, .2);
-    background-color: var(--color-bg-secondary);
-    overflow: hidden;
-  }
-
-  .prose table tr:last-child {
-    margin-bottom: 0;
+    padding: 0.5rem 0;
+    border-top: 1px solid var(--post-line);
   }
 
   .prose table tbody,
   .prose table td {
     display: block;
     width: 100%;
-    text-align: left;
   }
 
   .prose td {
-    white-space: normal;
+    border: 0;
+    padding: 0.25rem 0;
     overflow-wrap: break-word;
-    border: none;
-    border-bottom: 1px solid var(--color-bg-tertiary);
-    padding: var(--spacing-md);
-    color: var(--color-text-base);
-  }
-
-  .prose td:last-child {
-    border-bottom: none;
   }
 
   .prose td::before {
     content: attr(data-label);
     display: block;
-    font-weight: var(--font-weight-semibold);
-    font-size: var(--font-size-xs);
-    color: var(--color-text-muted);
-    text-transform: uppercase;
-    letter-spacing: .05em;
-    margin-bottom: var(--spacing-xs);
+    font: 500 0.75rem/1.5 var(--post-mono);
+    color: var(--post-muted);
   }
 }

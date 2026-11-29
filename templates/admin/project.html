@@ -1,72 +1,73 @@
-{#- The project editor (`pages::admin::projects`). #}
+{#- The project editor (`pages::admin::projects`): the form, and where the
+    project shows as `= note:` lines beside it. #}
 {% extends "admin/layout.html" %}
 {% import "admin/macros.html" as ui %}
 
 {% block title %}{% if id.is_some() %}Edit project{% else %}New project{% endif %}{% endblock %}
 
-
 {% block band %}
-<div>
+<p class="adm-loc">
   {% call ui::back("/admin/projects", "Projects") %}
+  <span class="adm-path">admin/projects/{% if let Some(id) = id %}{{ id }}{% else %}new{% endif %}</span>
+  {% if id.is_none() %}<span>not saved yet</span>{% endif %}
+</p>
+<div>
   <h1 class="adm-h1">{% if id.is_some() %}Edit project{% else %}New project{% endif %}</h1>
-  <p class="adm-band-sub">Shown on <a href="/about" class="adm-link">the about page</a> as soon as you save.</p>
+  <p class="adm-eq"><span class="adm-k">= note:</span> Shown on <a href="/about">the about page</a> as soon as you save.</p>
 </div>
 {% endblock %}
 
 {% block content %}
+<div class="adm-b">
+  <span class="adm-g" aria-hidden="true"></span>
+  <div class="adm-c">
+    {% call ui::notice(notice) %}
+    {% call ui::alert(error) %}
 
-{% call ui::notice(notice) %}
-{% call ui::alert(error) %}
+    <div class="adm-split">
+      <form method="post" action="/admin/projects{% if let Some(id) = id %}/{{ id }}{% endif %}">
+        <div class="adm-grid">
+          <div>
+            <label for="title" class="adm-label">Title</label>
+            <input id="title" name="title" type="text" required maxlength="255" value="{{ form.title }}" class="adm-field">
+          </div>
+          <div>
+            <label for="url" class="adm-label">Link</label>
+            <input id="url" name="url" type="url" required maxlength="255" value="{{ form.url }}" placeholder="https://github.com/…" class="adm-field adm-mono">
+          </div>
+          <div>
+            <label for="date" class="adm-label">Date</label>
+            <input id="date" name="date" type="text" required maxlength="255" value="{{ form.date }}" placeholder="2025" aria-describedby="date-hint" class="adm-field">
+            <p id="date-hint" class="adm-hint">Shown as written, e.g. 2025 or Jan 2024 – Present.</p>
+          </div>
+          <div>
+            <label for="tags" class="adm-label">Tags</label>
+            <input id="tags" name="tags" type="text" required maxlength="255" value="{{ form.tags }}" placeholder="Rust, Axum, Postgres" aria-describedby="tags-hint" class="adm-field adm-mono">
+            <p id="tags-hint" class="adm-hint">Comma-separated; spaces inside a tag are removed.</p>
+          </div>
+          <div class="adm-wide">
+            <label for="description" class="adm-label">Description (HTML)</label>
+            <textarea id="description" name="description" rows="6" required maxlength="5000" aria-describedby="description-hint" class="adm-field adm-mono">{{ form.description }}</textarea>
+            <p id="description-hint" class="adm-hint">Shown on the about page as written, so inline HTML such as links works.</p>
+          </div>
+        </div>
 
-<div class="adm-split">
-<form method="post" action="/admin/projects{% if let Some(id) = id %}/{{ id }}{% endif %}" class="min-w-0">
-  <div class="grid gap-5 md:grid-cols-2">
-    <div>
-      <label for="title" class="adm-label">Title</label>
-      <input id="title" name="title" type="text" required maxlength="255" value="{{ form.title }}" class="adm-field">
-    </div>
-    <div>
-      <label for="url" class="adm-label">Link</label>
-      <input id="url" name="url" type="url" required maxlength="255" value="{{ form.url }}" placeholder="https://github.com/…" class="adm-field adm-mono">
-    </div>
-    <div>
-      <label for="date" class="adm-label">Date</label>
-      <input id="date" name="date" type="text" required maxlength="255" value="{{ form.date }}" placeholder="2025" aria-describedby="date-hint" class="adm-field">
-      <p id="date-hint" class="adm-hint">Shown as written, e.g. 2025 or Jan 2024 – Present.</p>
-    </div>
-    <div>
-      <label for="tags" class="adm-label">Tags</label>
-      <input id="tags" name="tags" type="text" required maxlength="255" value="{{ form.tags }}" placeholder="Rust, Axum, Postgres" aria-describedby="tags-hint" class="adm-field adm-mono">
-      <p id="tags-hint" class="adm-hint">Comma-separated; spaces inside a tag are removed.</p>
-    </div>
-    <div class="md:col-span-2">
-      <label for="description" class="adm-label">Description (HTML)</label>
-      <textarea id="description" name="description" rows="6" required maxlength="5000" aria-describedby="description-hint" class="adm-field adm-mono">{{ form.description }}</textarea>
-      <p id="description-hint" class="adm-hint">Shown on the about page as written, so inline HTML such as links works.</p>
-    </div>
-  </div>
+        <div class="adm-form-acts">
+          <button type="submit" class="adm-btn adm-btn-primary">{% if id.is_some() %}Save{% else %}Create project{% endif %}</button>
+          {% if let Some(id) = id %}
+          <a href="/about#project-showcase" target="_blank" rel="noopener" class="adm-link adm-mono">View on the about page</a>
+          <a href="/admin/projects/{{ id }}/delete" class="adm-btn adm-btn-danger adm-end">Delete</a>
+          {% endif %}
+        </div>
+      </form>
 
-  <div class="adm-form-acts">
-    <button type="submit" class="adm-btn adm-btn-primary">
-      {% if id.is_some() %}Save{% else %}Create project{% endif %}
-    </button>
-    {% if let Some(id) = id %}
-    <a href="/about#project-showcase" target="_blank" rel="noopener"
-      class="adm-link text-sm">View on the about page</a>
-    <a href="/admin/projects/{{ id }}/delete"
-      class="adm-btn adm-btn-danger ml-auto">Delete</a>
-    {% endif %}
-  </div>
-</form>
-  <aside class="adm-board adm-record" aria-label="Where it shows">
-    <div class="adm-record-in">
-      <dl>
-        <div><dt>Shows on</dt><dd><a href="/about#project-showcase" target="_blank" rel="noopener">The about page</a>, under <strong>Key Projects</strong></dd></div>
-        <div><dt>Order</dt><dd>Newest first, as on the about page</dd></div>
-        <div><dt>Record</dt><dd>{% if let Some(id) = id %}<strong class="adm-num">#{{ id }}</strong> · changes show as soon as you save{% else %}<strong>New</strong> · appears once you create it{% endif %}</dd></div>
-        <div><dt>Description</dt><dd>HTML, shown as written: links and inline tags work</dd></div>
+      <dl class="adm-notes adm-notes-long" aria-label="Where it shows">
+        <div><dt>shows on</dt><dd><a href="/about#project-showcase" target="_blank" rel="noopener" class="adm-link">The about page</a>, under <b>Key Projects</b></dd></div>
+        <div><dt>order</dt><dd>Newest first, as on the about page</dd></div>
+        <div><dt>record</dt><dd>{% if let Some(id) = id %}<b class="adm-num">#{{ id }}</b> · changes show as soon as you save{% else %}<b>New</b> · appears once you create it{% endif %}</dd></div>
+        <div><dt>description</dt><dd>HTML, shown as written: links and inline tags work</dd></div>
       </dl>
     </div>
-  </aside>
+  </div>
 </div>
 {% endblock %}

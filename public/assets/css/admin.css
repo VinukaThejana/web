@@ -1,0 +1,1989 @@
+/*
+ * ===========================================================================
+ * The admin area (templates/admin/*, `<body class="adm">`): "Annotated
+ * source", the public site's world (global.css `.pub`) on the same e-ink-dark
+ * palette. Every page reads like an annotated Rust source file in rustc's
+ * diagnostic typography:
+ *
+ *   - a top row: the `vinuka.dev/admin` brand, lowercase mono tabs (the
+ *     current one underlined by carets) and the signed-in person at the right;
+ *   - one thin rail down the page. A block (`.adm-b`) is a gutter label
+ *     (`.adm-g`) and content (`.adm-c`) whose 1px left border is the rail, so
+ *     blocks stack into one line. Gutter marks: `-->` page heads, `mod`
+ *     section heads, `fn` published posts, `//` drafts and anything else
+ *     "commented out", times for log entries, numbers for list lines, `=` for
+ *     totals and notes, `-` for the record a delete removes. Space between
+ *     rows goes on the rail (`--lead`, `.adm-gap`), never in margins;
+ *   - `admin/posts · 5 posts` locator lines (`.adm-loc`) and `= note:` lines
+ *     (`.adm-eq`, `.adm-notes`) for record facts, in mono;
+ *   - Roboto Flex headings at 620–640 with tight tracking (no uppercase, no
+ *     condensed type); JetBrains Mono, ligatures off, for labels, tabs,
+ *     buttons, keys, slugs, URLs and numbers;
+ *   - frames (1px line, 6px radius) only around form fields and the signed-out
+ *     form plates. No bands, filled tab bars, roundels, tiles, cards, slabs or
+ *     drop shadows. No hue: the code voice is told apart by weight (`fn`) and
+ *     slant (`//`, note keys). Red only marks destructive actions and errors.
+ *
+ * Motion: hovering or focusing a row's title draws carets under it (a
+ * ground-coloured cover shrinks over 200ms, strong ease-out); buttons press
+ * to scale(0.97); nothing animates on load. Approved mock:
+ * scratchpad admin-mock/vinuka-admin-mock.html (the four main screens).
+ *
+ * The chat client is shared with the public guest page; its base rules live
+ * in global.css and the admin's take on them is the `.adm .chat-*` block at
+ * the end of this file.
+ *
+ *   1. TOKENS  2. SHELL  3. RAIL  4. TYPE  5. CONTROLS  6. ROWS  7. HOME
+ *   8. EDITOR  9. ASSETS  10. NOTES AND SPLITS  11. CONFIRM  12. SIGNED OUT
+ *   13. CHAT AND SECRETS  14. REDUCED MOTION
+ * ===========================================================================
+ */
+@layer components {
+  /* 1. TOKENS ------------------------------------------------------------- */
+  .adm {
+    /* Pure e-ink-dark (the owner's Ghostty theme) on a darker ground. */
+    --ground: #1c1c1c;
+    --pit: #151515;
+    --hover: #262626;
+    --line: #333333;
+    --rail: #3b3b3b;
+    --edge: #6b6b6b;
+    --ink: #dedede;
+    --soft: #c2c2c2;
+    --muted: #9a9a9a;
+    --faint: #8a8a8a;
+    /* Carets, the current tab and the one primary button per page. */
+    --go: #d4d4d4;
+    --go-hi: #dedede;
+    --go-ink: #1c1c1c;
+    /* Destructive actions and errors only: a safety cue, not decoration. */
+    --red: #ff6467;
+    --red-line: #5a2a2b;
+    --red-wash: rgb(255 100 103 / 0.08);
+    /* Names the shared chat rules (global.css) still read. */
+    --mark: #bababa;
+    --sans: "Roboto Flex", ui-sans-serif, system-ui, sans-serif;
+    --cond: var(--sans);
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --ease: cubic-bezier(0.23, 1, 0.32, 1);
+    /* The gutter column and the gap between the rail and the content. The
+       phone gutter fits a `14:05` log time. */
+    --gut: 2.75rem;
+    --pad: 0.875rem;
+    /* One caret ("^") tile, repeated under text: rustc's underline. */
+    --caret: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='6' viewBox='0 0 8 6'%3E%3Cpath d='M1 5.5 4 1l3 4.5' fill='none' stroke='%23D4D4D4' stroke-width='1.3'/%3E%3C/svg%3E");
+
+    color-scheme: dark;
+    min-height: 100vh;
+    background: var(--ground);
+    color: var(--soft);
+    font-family: var(--sans);
+    font-size: 1rem;
+    line-height: 1.6;
+    accent-color: var(--go);
+    caret-color: var(--go);
+    scrollbar-color: var(--line) var(--ground);
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  @media (min-width: 48rem) {
+    .adm {
+      --gut: 4.5rem;
+      --pad: 1.75rem;
+    }
+  }
+
+  /* Code ligatures would turn `-->` into an arrow glyph: the voice is literal. */
+  .adm,
+  .adm * {
+    font-variant-ligatures: none;
+    font-feature-settings: "calt" 0, "liga" 0;
+  }
+
+  .adm ::selection {
+    background: rgb(222 222 222 / 0.2);
+    color: var(--ink);
+  }
+
+  .adm :focus-visible {
+    outline: 2px solid var(--go);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  :where(.adm a) {
+    color: inherit;
+    text-underline-offset: 0.25em;
+  }
+
+  .adm-mono {
+    font-family: var(--mono);
+    font-size: 0.875em;
+    letter-spacing: 0.01em;
+  }
+
+  .adm-num {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .adm-muted {
+    color: var(--muted);
+  }
+
+  .adm-faint {
+    color: var(--faint);
+  }
+
+  .adm-icon {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .adm-skip {
+    position: fixed;
+    top: 0.5rem;
+    left: 0.5rem;
+    z-index: 50;
+    padding: 0.5rem 1rem;
+    background: var(--pit);
+    color: var(--go);
+    font: 500 0.875rem var(--mono);
+    transform: translateY(-200%);
+  }
+
+  .adm-skip:focus {
+    transform: none;
+  }
+
+  .adm-in {
+    width: 100%;
+    max-width: 84rem;
+    margin-inline: auto;
+    padding-inline: max(1rem, env(safe-area-inset-left, 0px)) max(1rem, env(safe-area-inset-right, 0px));
+    padding-bottom: 3rem;
+  }
+
+  @media (min-width: 48rem) {
+    .adm-in {
+      padding-inline: clamp(1.5rem, 4vw, 3rem);
+      padding-bottom: 4rem;
+    }
+  }
+
+  /* 2. SHELL: top row, tabs, account menu ---------------------------------- */
+  .adm-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.75rem 1rem;
+    padding-block: 1.125rem 1.5rem;
+    font: 400 0.875rem/1.5 var(--mono);
+    letter-spacing: 0.01em;
+  }
+
+  .adm-brand {
+    color: var(--ink);
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .adm-brand small {
+    color: var(--faint);
+    font-size: inherit;
+    font-weight: 400;
+  }
+
+  a.adm-brand:hover small {
+    color: var(--soft);
+  }
+
+  /* Phones: the tabs get their own line and scroll sideways on it. */
+  .adm-tabs {
+    order: 3;
+    display: flex;
+    flex-basis: 100%;
+    gap: 1.125rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .adm-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .adm-tab {
+    flex: none;
+    padding-bottom: 0.4375rem;
+    color: var(--muted);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color 160ms ease;
+  }
+
+  .adm-tab:hover {
+    color: var(--ink);
+  }
+
+  .adm-tab[aria-current="page"] {
+    color: var(--ink);
+    background: var(--caret) 0 100% / 8px 6px round no-repeat;
+  }
+
+  .adm-tab:focus-visible {
+    outline-offset: 1px;
+  }
+
+  /* Who is signed in; opens the account menu. */
+  .adm-account {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.375rem;
+    margin-left: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    letter-spacing: inherit;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color 160ms ease;
+  }
+
+  .adm-account:hover,
+  .adm-account:has(+ :popover-open) {
+    color: var(--ink);
+  }
+
+  .adm-account b {
+    color: var(--soft);
+    font-weight: 500;
+  }
+
+  .adm-account .adm-icon {
+    align-self: center;
+    width: 0.875rem;
+    height: 0.875rem;
+    transition: transform 160ms var(--ease);
+  }
+
+  .adm-account:has(+ :popover-open) .adm-icon {
+    transform: rotate(180deg);
+  }
+
+  .adm-who {
+    display: none;
+  }
+
+  @media (min-width: 48rem) {
+    .adm-top {
+      flex-wrap: nowrap;
+      gap: 1.5rem;
+      padding-block: 1.625rem 2.125rem;
+    }
+
+    .adm-tabs {
+      order: 0;
+      flex: 1;
+      flex-basis: auto;
+      gap: 1.25rem;
+    }
+
+    .adm-who {
+      display: inline;
+    }
+
+    .adm-who-sm {
+      display: none;
+    }
+  }
+
+  .adm-menu {
+    position: fixed;
+    inset: 3.25rem max(1rem, env(safe-area-inset-right, 0px)) auto auto;
+    margin: 0;
+    min-width: 15rem;
+    padding: 0.375rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--pit);
+    color: var(--soft);
+    opacity: 0;
+    transform: translateY(-4px);
+    transition:
+      opacity 120ms var(--ease),
+      transform 120ms var(--ease),
+      overlay 120ms allow-discrete,
+      display 120ms allow-discrete;
+  }
+
+  .adm-menu:popover-open {
+    opacity: 1;
+    transform: none;
+    transition-duration: 180ms;
+  }
+
+  @starting-style {
+    .adm-menu:popover-open {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+
+  @media (min-width: 48rem) {
+    .adm-menu {
+      inset: 4.25rem clamp(1.5rem, 4vw, 3rem) auto auto;
+    }
+  }
+
+  .adm-menu-who {
+    margin: 0 0 0.375rem;
+    padding: 0.5rem 0.625rem 0.625rem;
+    border-bottom: 1px solid var(--line);
+    font: 400 0.75rem/1.5 var(--mono);
+    color: var(--muted);
+  }
+
+  .adm-menu-who strong {
+    display: block;
+    color: var(--ink);
+    font: 600 0.9375rem/1.4 var(--sans);
+  }
+
+  .adm-menu-item {
+    display: flex;
+    width: 100%;
+    padding: 0.5rem 0.625rem;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--soft);
+    font: 500 0.8125rem/1.3 var(--mono);
+    letter-spacing: 0.01em;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 160ms var(--ease), color 160ms var(--ease);
+  }
+
+  .adm-menu-item:hover {
+    background: var(--hover);
+    color: var(--ink);
+  }
+
+  .adm-menu-item[aria-current="page"] {
+    color: var(--ink);
+    font-weight: 700;
+  }
+
+  .adm-menu-item.adm-danger-hover:hover {
+    background: var(--red-wash);
+    color: var(--red);
+  }
+
+  .adm-menu-group,
+  .adm-menu-group + form {
+    margin-top: 0.375rem;
+    padding-top: 0.375rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .adm-menu-status {
+    margin: 0;
+    padding: 0.125rem 0.625rem 0.375rem;
+    font: 400 0.75rem/1.5 var(--mono);
+    color: var(--muted);
+  }
+
+  .adm-menu-status:empty {
+    display: none;
+  }
+
+  /* A status line htmx swaps in (the cache purge): fades in once. */
+  .adm-flash {
+    display: inline-block;
+    color: var(--ink);
+    transition:
+      opacity 180ms var(--ease),
+      transform 180ms var(--ease);
+  }
+
+  @starting-style {
+    .adm-flash {
+      opacity: 0;
+      transform: translateY(3px);
+    }
+  }
+
+  /* 3. RAIL: gutter label + content ---------------------------------------- */
+  .adm-b {
+    display: grid;
+    grid-template-columns: var(--gut) minmax(0, 1fr);
+  }
+
+  /* `--lead` is space above a block that stays on the rail: set it on a
+     block instead of a margin, which would break the rail. */
+  .adm-g {
+    display: block;
+    padding: calc(var(--lead, 0px) + 0.3rem) 0.5rem 0 0;
+    font: 500 0.75rem/1.5 var(--mono);
+    letter-spacing: 0.02em;
+    color: var(--faint);
+    text-align: right;
+    white-space: nowrap;
+    user-select: none;
+  }
+
+  /* The code voice without hue: `fn`/`mod` bold, comments italic. */
+  .adm-g-fn {
+    color: var(--ink);
+    font-weight: 700;
+  }
+
+  .adm-g-c {
+    font-style: italic;
+  }
+
+  .adm-g-del {
+    color: var(--red);
+    font-weight: 700;
+  }
+
+  .adm-c {
+    min-width: 0;
+    padding-top: var(--lead, 0px);
+    padding-left: var(--pad);
+    border-left: 1px solid var(--rail);
+  }
+
+  /* A stretch of bare rail between blocks. */
+  .adm-gap {
+    display: grid;
+    grid-template-columns: var(--gut) minmax(0, 1fr);
+    height: 1.25rem;
+  }
+
+  .adm-gap::after {
+    content: "";
+    grid-column: 2;
+    border-left: 1px solid var(--rail);
+  }
+
+  .adm-gap-lg {
+    height: 2.5rem;
+  }
+
+  @media (min-width: 48rem) {
+    .adm-g {
+      padding-right: 1rem;
+      font-size: 0.8125rem;
+    }
+
+    .adm-gap {
+      height: 1.75rem;
+    }
+
+    .adm-gap-lg {
+      height: 3.5rem;
+    }
+  }
+
+  /* Page-level columns (home, and work beside its notes): stacked on phones
+     with bare rail between them, side by side from 64rem. */
+  @media (max-width: 63.999rem) {
+    /* Doubled to outrank the grids' own gaps, defined further down. */
+    .adm-cols.adm-cols {
+      gap: 0;
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .adm-stack-gap {
+      display: none;
+    }
+  }
+
+  .adm-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* 4. TYPE: page head, locators, notes, headings -------------------------- */
+  /* The page head: its text, then its actions (beside it on desktop). */
+  .adm-head-c {
+    display: grid;
+    gap: 0;
+  }
+
+  .adm-head-c > .adm-acts {
+    margin-top: 1.25rem;
+  }
+
+  @media (min-width: 64rem) {
+    /* The locator runs the full width; title and actions share a row. */
+    .adm-head-c {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: end;
+      column-gap: 2.5rem;
+    }
+
+    .adm-head-c > .adm-loc {
+      grid-column: 1 / -1;
+    }
+
+    .adm-head-c > .adm-acts {
+      margin-top: 0;
+    }
+  }
+
+  /* `-->` locator line: where you are, then the page's facts. */
+  .adm-loc {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.125rem 0.75rem;
+    margin: 0 0 0.75rem;
+    font: 400 0.8125rem/1.5 var(--mono);
+    letter-spacing: 0.01em;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+
+  .adm-path {
+    color: var(--soft);
+    font-weight: 500;
+  }
+
+  .adm-back {
+    color: var(--muted);
+    text-decoration: none;
+    letter-spacing: 0.01em;
+    transition: color 160ms ease;
+  }
+
+  .adm-back:hover {
+    color: var(--ink);
+  }
+
+  /* `= note:` lines. */
+  .adm-eq {
+    margin: 0;
+    font: 400 0.8125rem/1.75 var(--mono);
+    letter-spacing: 0.01em;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+
+  .adm-h1 + .adm-eq,
+  .adm-subtabs + .adm-eq,
+  .adm-eq + .adm-subtabs {
+    margin-top: 0.75rem;
+  }
+
+  .adm-k {
+    color: var(--faint);
+    font-style: italic;
+  }
+
+  .adm-eq a,
+  .adm-link {
+    color: var(--soft);
+    text-decoration: underline;
+    text-decoration-color: var(--line);
+    text-underline-offset: 0.25em;
+    transition: color 160ms ease, text-decoration-color 160ms ease;
+  }
+
+  .adm-eq a:hover,
+  .adm-link:hover {
+    color: var(--ink);
+    text-decoration-color: var(--go);
+  }
+
+  .adm-h1 {
+    margin: 0;
+    color: var(--ink);
+    font-size: 2.125rem;
+    font-weight: 640;
+    line-height: 1.05;
+    letter-spacing: -0.028em;
+    text-wrap: balance;
+  }
+
+  /* A key as a page title: mono, as typed. */
+  .adm-h1-mono {
+    font: 500 1.75rem/1.15 var(--mono);
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+  }
+
+  @media (min-width: 48rem) {
+    .adm-h1 {
+      font-size: 2.75rem;
+    }
+
+    .adm-h1-mono {
+      font-size: 2.25rem;
+    }
+  }
+
+  .adm-h2 {
+    margin: 0;
+    color: var(--ink);
+    font-size: 1.25rem;
+    font-weight: 620;
+    line-height: 1.3;
+    letter-spacing: -0.015em;
+  }
+
+  .adm-h3 {
+    margin: 0;
+    color: var(--ink);
+    font-size: 1rem;
+    font-weight: 620;
+    line-height: 1.4;
+    letter-spacing: -0.01em;
+  }
+
+  /* A heading with something small beside it ("all time", a link). */
+  .adm-hd {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+  }
+
+  .adm-hd > span,
+  .adm-hd > a {
+    font: 400 0.8125rem var(--mono);
+    letter-spacing: 0.01em;
+    color: var(--muted);
+  }
+
+  .adm-lede {
+    max-width: 44rem;
+    margin: 0.5rem 0 0;
+    color: var(--soft);
+  }
+
+  .adm-lede + form,
+  .adm-lede + .adm-sec {
+    margin-top: 1rem;
+  }
+
+  .adm-lede code,
+  .adm-eq code {
+    font-family: var(--mono);
+    color: var(--soft);
+  }
+
+  /* The about page's two lists: mono tabs, the current one on carets. */
+  .adm-subtabs {
+    display: flex;
+    gap: 1.25rem;
+    font: 400 0.8125rem/1.5 var(--mono);
+    letter-spacing: 0.01em;
+  }
+
+  .adm-subtab {
+    padding-bottom: 0.4375rem;
+    color: var(--muted);
+    text-decoration: none;
+    transition: color 160ms ease;
+  }
+
+  .adm-subtab:hover {
+    color: var(--ink);
+  }
+
+  .adm-subtab[aria-current="page"] {
+    color: var(--ink);
+    background: var(--caret) 0 100% / 8px 6px round no-repeat;
+  }
+
+  /* 5. CONTROLS: buttons, fields, segments, notices ------------------------ */
+  .adm-acts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  /* A choice and its submit button, bottoms aligned. */
+  .adm-acts-end {
+    align-items: flex-end;
+    gap: 0.75rem;
+  }
+
+  .adm-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.375rem;
+    padding: 0 0.875rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--soft);
+    font: 600 0.8125rem/1 var(--mono);
+    letter-spacing: 0.01em;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    transition:
+      transform 160ms var(--ease),
+      background-color 160ms var(--ease),
+      border-color 160ms var(--ease),
+      color 160ms var(--ease);
+  }
+
+  .adm-btn small {
+    font-size: inherit;
+    font-weight: 400;
+    opacity: 0.7;
+  }
+
+  .adm-btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  .adm-btn:disabled,
+  .adm-tbtn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .adm-btn-primary {
+    border-color: var(--go);
+    background: var(--go);
+    color: var(--go-ink);
+  }
+
+  .adm-btn-danger {
+    border-color: var(--red-line);
+    color: var(--red);
+  }
+
+  /* The one action on a confirm page: a filled red delete. */
+  .adm-btn-danger-solid {
+    border-color: var(--red);
+    background: var(--red);
+    color: var(--go-ink);
+  }
+
+  .adm-btn-sm {
+    min-height: 2rem;
+    padding: 0 0.625rem;
+    font-size: 0.75rem;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .adm-btn:hover:not(:disabled) {
+      border-color: var(--edge);
+      background: var(--hover);
+      color: var(--ink);
+    }
+
+    .adm-btn-primary:hover:not(:disabled) {
+      border-color: var(--go-hi);
+      background: var(--go-hi);
+      color: var(--go-ink);
+    }
+
+    .adm-btn-danger:hover:not(:disabled) {
+      border-color: var(--red);
+      background: var(--red-wash);
+      color: var(--red);
+    }
+
+    .adm-btn-danger-solid:hover:not(:disabled) {
+      background: #ff7d80;
+      color: var(--go-ink);
+    }
+  }
+
+  @media (pointer: coarse) {
+    .adm-btn {
+      min-height: 2.75rem;
+    }
+
+    .adm-btn-sm {
+      min-height: 2.5rem;
+    }
+  }
+
+  /* A text button in a `= note:` line: copy, edit, open. */
+  .adm-tbtn {
+    display: inline;
+    padding: 0.125rem 0;
+    border: 0;
+    background: none;
+    color: var(--soft);
+    font: inherit;
+    letter-spacing: inherit;
+    text-decoration: underline;
+    text-decoration-color: var(--line);
+    text-underline-offset: 0.25em;
+    cursor: pointer;
+    transition: color 160ms ease, text-decoration-color 160ms ease;
+  }
+
+  .adm-tbtn:hover {
+    color: var(--ink);
+    text-decoration-color: var(--go);
+  }
+
+  .adm-tbtn-danger {
+    color: var(--red);
+    text-decoration-color: var(--red-line);
+  }
+
+  .adm-tbtn-danger:hover {
+    color: var(--red);
+    text-decoration-color: var(--red);
+  }
+
+  @media (pointer: coarse) {
+    .adm-tbtn {
+      padding-block: 0.5rem;
+    }
+  }
+
+  .adm-label {
+    display: block;
+    margin-bottom: 0.375rem;
+    font: 500 0.75rem/1.4 var(--mono);
+    letter-spacing: 0.01em;
+    color: var(--muted);
+  }
+
+  .adm-opt {
+    color: var(--faint);
+    font-style: italic;
+    font-weight: 400;
+  }
+
+  .adm-field {
+    display: block;
+    width: 100%;
+    min-height: 2.5rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--pit);
+    color: var(--ink);
+    font: 400 0.9375rem/1.5 var(--sans);
+    transition: border-color 160ms var(--ease);
+  }
+
+  .adm-field::placeholder {
+    color: var(--faint);
+    opacity: 1;
+  }
+
+  .adm-field:hover {
+    border-color: var(--edge);
+  }
+
+  .adm-field:focus,
+  .adm-field:focus-visible {
+    outline: none;
+    border-color: var(--go);
+    box-shadow: 0 0 0 1px var(--go);
+  }
+
+  .adm-field:user-invalid {
+    border-color: var(--red);
+  }
+
+  .adm-field:read-only {
+    color: var(--soft);
+  }
+
+  .adm-field.adm-mono {
+    font: 400 0.8125rem/1.6 var(--mono);
+    letter-spacing: 0.01em;
+  }
+
+  textarea.adm-field {
+    resize: vertical;
+  }
+
+  @media (pointer: coarse) {
+    .adm-field {
+      min-height: 2.75rem;
+      /* 16px keeps iOS from zooming into the field. */
+      font-size: 1rem;
+    }
+
+    .adm-field.adm-mono {
+      font-size: 1rem;
+    }
+  }
+
+  .adm-hint {
+    margin: 0.375rem 0 0;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+
+  .adm-hint .adm-mono,
+  .adm-seg-note .adm-mono {
+    color: var(--soft);
+  }
+
+  /* A field with a fixed prefix: `/posts/` + slug, `vinuka.dev/` + key. */
+  .adm-pre {
+    display: flex;
+    align-items: stretch;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--pit);
+    transition: border-color 160ms var(--ease);
+  }
+
+  .adm-pre:hover {
+    border-color: var(--edge);
+  }
+
+  .adm-pre:focus-within {
+    border-color: var(--go);
+    box-shadow: 0 0 0 1px var(--go);
+  }
+
+  .adm-pre > span {
+    display: flex;
+    flex: none;
+    align-items: center;
+    padding-left: 0.75rem;
+    font: 400 0.8125rem var(--mono);
+    letter-spacing: 0.01em;
+    color: var(--faint);
+    user-select: none;
+  }
+
+  .adm-pre .adm-field {
+    min-width: 0;
+    min-height: calc(2.5rem - 2px);
+    padding-left: 0.125rem;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  /* Radio choices drawn as one framed row; the checked one is lit. */
+  .adm-seg {
+    display: inline-flex;
+    max-width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .adm-seg label {
+    position: relative;
+    display: flex;
+    flex: 1 1 auto;
+  }
+
+  .adm-seg label + label {
+    border-left: 1px solid var(--line);
+  }
+
+  .adm-seg input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .adm-seg span {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.375rem;
+    padding: 0.375rem 0.875rem;
+    color: var(--muted);
+    font: 500 0.8125rem/1 var(--mono);
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    transition: background-color 160ms var(--ease), color 160ms var(--ease);
+  }
+
+  .adm-seg input:checked + span {
+    background: var(--hover);
+    color: var(--ink);
+    font-weight: 700;
+  }
+
+  .adm-seg input:focus-visible + span {
+    outline: 2px solid var(--go);
+    outline-offset: -2px;
+  }
+
+  .adm-seg input:disabled + span {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .adm-seg input:not(:checked):not(:disabled):hover + span {
+      color: var(--ink);
+    }
+  }
+
+  @media (pointer: coarse) {
+    .adm-seg span {
+      min-height: 2.75rem;
+    }
+  }
+
+  /* A strip that would overflow a phone fills the width instead. */
+  @media (max-width: 40rem) {
+    .adm-seg {
+      display: flex;
+      width: 100%;
+    }
+  }
+
+  .adm-seg-note {
+    margin: 0.375rem 0 0;
+    font-size: 0.8125rem;
+    color: var(--muted);
+  }
+
+  .adm fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  /* A saved message (`= note:`) and why the last action failed (`error:`). */
+  .adm-note,
+  .adm-alert {
+    margin: 0 0 1.25rem;
+    font: 400 0.8125rem/1.7 var(--mono);
+    letter-spacing: 0.01em;
+    color: var(--soft);
+    overflow-wrap: anywhere;
+  }
+
+  .adm-alert {
+    color: var(--red);
+  }
+
+  .adm-alert b {
+    font-weight: 700;
+  }
+
+  .adm-alert code {
+    font-family: var(--mono);
+  }
+
+  .adm-status {
+    margin: 0;
+    font: 400 0.8125rem/1.6 var(--mono);
+    letter-spacing: 0.01em;
+    color: var(--soft);
+  }
+
+  .adm-status:empty {
+    display: none;
+  }
+
+  .adm .htmx-indicator,
+  .adm .htmx-request .htmx-indicator,
+  .adm .htmx-request.htmx-indicator {
+    transition: opacity 180ms var(--ease);
+  }
+
+  /* Form layouts: one column, two from tablets, three on wide screens. */
+  .adm-grid {
+    display: grid;
+    gap: 1.125rem;
+  }
+
+  @media (min-width: 48rem) {
+    .adm-grid {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 1.25rem;
+    }
+
+    .adm-wide {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (min-width: 80rem) {
+    .adm-grid-3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  /* Full width in the two-column grid, one cell in the three-column one. */
+  @media (min-width: 48rem) and (max-width: 79.999rem) {
+    .adm-wide-md {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .adm-mt {
+    margin-top: 0.75rem;
+  }
+
+  .adm-full {
+    flex-basis: 100%;
+  }
+
+  /* Sections a head-row link jumps to (`#new`, `#upload`) clear the top. */
+  [id].adm-b {
+    scroll-margin-top: 1.5rem;
+  }
+
+  /* A search or single-field form: the field grows, the buttons sit beside. */
+  .adm-inline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.5rem;
+    max-width: 40rem;
+  }
+
+  .adm-inline > :first-child {
+    flex: 1 1 14rem;
+    min-width: 0;
+  }
+
+  .adm-form-acts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    margin-top: 1.5rem;
+  }
+
+  .adm-form-acts .adm-end {
+    margin-left: auto;
+  }
+
+  .adm-sec + .adm-sec {
+    margin-top: 2.5rem;
+  }
+
+  .adm-sec > .adm-h2 + *,
+  .adm-sec > .adm-hd + * {
+    margin-top: 1rem;
+  }
+
+  /* 6. ROWS: list lines with a caret-drawn title --------------------------- */
+  .adm-row {
+    --lead: 1rem;
+  }
+
+  .adm-rh {
+    display: flex;
+    flex-direction: column;
+    gap: 0.0625rem;
+  }
+
+  .adm-rt {
+    margin: 0;
+    color: var(--ink);
+    font-size: 1.03125rem;
+    font-weight: 600;
+    line-height: 1.45;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
+  }
+
+  /* Keys, paths: the title in the code voice. */
+  .adm-rt-mono {
+    font: 500 0.875rem/1.5 var(--mono);
+    letter-spacing: 0.01em;
+  }
+
+  .adm-to {
+    color: var(--muted);
+    font-weight: 400;
+  }
+
+  /* The signature: carets draw in under the title. A ground-coloured layer
+     covers the caret row and shrinks to the right on hover or focus. */
+  .adm-cl {
+    color: inherit;
+    text-decoration: none;
+    padding-bottom: 0.35rem;
+    /* The cover overshoots each line box so no caret shows at rest. */
+    background:
+      linear-gradient(var(--ground), var(--ground)) 100% 100% / calc(100% + 1rem) 8px no-repeat,
+      var(--caret) 0 100% / 8px 6px round no-repeat;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    transition: background-size 200ms var(--ease), color 160ms ease;
+  }
+
+  .adm-row:hover .adm-cl,
+  .adm-ev:hover .adm-cl,
+  .adm-cl:hover,
+  .adm-cl:focus-visible {
+    color: var(--ink);
+    background-size: 0% 8px, 8px 6px;
+  }
+
+  .adm-cl:focus-visible {
+    outline: none;
+  }
+
+  /* The row's date or count: above the title on phones, at the right after. */
+  .adm-rd {
+    order: -1;
+    font: 400 0.8125rem/1.5 var(--mono);
+    letter-spacing: 0.01em;
+    color: var(--faint);
+  }
+
+  /* A figure that reads after the title on phones too (views, roles). */
+  .adm-rd-end {
+    order: 0;
+  }
+
+  .adm-rd b {
+    color: var(--ink);
+    font: 600 0.9375rem var(--sans);
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (min-width: 48rem) {
+    .adm-rh {
+      flex-direction: row;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 1.5rem;
+    }
+
+    .adm-rd {
+      order: 0;
+      flex: none;
+      white-space: nowrap;
+    }
+  }
+
+  /* A row's facts with its actions at the right. */
+  .adm-rf {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+  }
+
+  .adm-rf form {
+    margin: 0;
+  }
+
+  .adm-more {
+    --lead: 1.5rem;
+  }
+
+  /* An empty list: `= note: 0 posts`, what goes here, the way to start. */
+  .adm-zero .adm-eq b {
+    color: var(--ink);
+    font-weight: 700;
+  }
+
+  .adm-zero .adm-acts {
+    margin-top: 0.75rem;
+  }
+
+  /* 7. HOME ---------------------------------------------------------------- */
+  .adm-home {
+    display: grid;
+    gap: 2.5rem;
+  }
+
+  @media (min-width: 64rem) {
+    .adm-home {
+      grid-template-columns: minmax(0, 1fr) 19rem;
+      gap: 3rem;
+    }
+  }
+
+  .adm-day {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.75rem;
+    font: 400 0.8125rem/1.5 var(--mono);
+    letter-spacing: 0.01em;
+    color: var(--faint);
+  }
+
+  .adm-day h3 {
+    margin: 0;
+    color: var(--ink);
+    font: inherit;
+    font-weight: 600;
+  }
+
+  .adm-day em {
+    margin-left: auto;
+    font-style: normal;
+  }
+
+  .adm-ev {
+    --lead: 0.875rem;
+  }
+
+  .adm-ev-t {
+    margin: 0;
+    color: var(--ink);
+    font-size: 0.96875rem;
+    font-weight: 550;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+
+  .adm-ev-t.adm-rt-mono {
+    font-size: 0.84375rem;
+  }
+
+  .adm-ev-meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 0.75rem;
+    margin: 0;
+    font: 400 0.8125rem/1.7 var(--mono);
+    letter-spacing: 0.01em;
+    color: var(--muted);
+  }
+
+  .adm-tag {
+    font: 500 0.75rem/1.7 var(--mono);
+    letter-spacing: 0.01em;
+    color: var(--soft);
+  }
+
+  .adm-tag-draft {
+    color: var(--muted);
+    font-style: italic;
+  }
+
+  .adm-tag-bad {
+    color: var(--red);
+  }
+
+  .adm-tag b {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  /* Totals: a notes table, the count large at the right. */
+  .adm-tot {
+    display: grid;
+    margin: 0.5rem 0 0;
+  }
+
+  .adm-tot > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 0.75rem;
+    padding: 0.5rem 0;
+    border-bottom: 1px dashed var(--line);
+  }
+
+  .adm-tot dt {
+    font: 400 0.8125rem/1.4 var(--mono);
+    letter-spacing: 0.01em;
+    color: var(--muted);
+  }
+
+  .adm-tot dt a {
+    color: var(--soft);
+    text-decoration: none;
+  }
+
+  .adm-tot dt a:hover {
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: var(--go);
+  }
+
+  .adm-tot dt small {
+    display: block;
+    color: var(--faint);
+    font-size: 0.75rem;
+  }
+
+  .adm-tot dd {
+    margin: 0;
+    color: var(--ink);
+    font: 600 1.625rem/1 var(--sans);
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Top links: key, views, a thin share line. */
+  .adm-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.25rem 0.625rem;
+    font: 400 0.8125rem/1.5 var(--mono);
+    letter-spacing: 0.01em;
+    color: var(--soft);
+    text-decoration: none;
+  }
+
+  .adm-bar code {
+    overflow: hidden;
+    font: inherit;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .adm-bar b {
+    color: var(--ink);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .adm-bar i {
+    display: block;
+    grid-column: 1 / -1;
+    height: 3px;
+    overflow: hidden;
+    border-radius: 2px;
+    background: var(--line);
+  }
+
+  .adm-bar i::before {
+    content: "";
+    display: block;
+    width: var(--w);
+    height: 100%;
+    background: var(--go);
+  }
+
+  .adm-bar:hover code {
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: var(--go);
+    text-underline-offset: 0.25em;
+  }
+
+  /* 8. EDITOR: fields, content and its live preview ------------------------ */
+  .adm-editor {
+    display: grid;
+    gap: 1.5rem;
+  }
+
+  .adm-split + .adm-editor {
+    margin-top: 2.5rem;
+  }
+
+  .adm-editor textarea.adm-field {
+    min-height: 55vh;
+    padding: 1rem;
+    font: 400 0.875rem/1.7 var(--mono);
+    tab-size: 2;
+  }
+
+  .adm-preview {
+    max-height: 70vh;
+    overflow-y: auto;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--ground);
+  }
+
+  @media (min-width: 64rem) {
+    .adm-editor {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: start;
+    }
+
+    .adm-editor textarea.adm-field {
+      height: 70vh;
+    }
+
+    .adm-preview {
+      height: 70vh;
+      max-height: none;
+    }
+  }
+
+  .adm-preview-hd {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .adm-preview-hd h2 {
+    margin: 0;
+    font: inherit;
+  }
+
+  /* Loading lines while the first preview renders. */
+  .adm-skeleton {
+    display: grid;
+    gap: 0.75rem;
+    padding: 0.25rem 0;
+  }
+
+  .adm-skeleton span {
+    display: block;
+    height: 0.75rem;
+    border-radius: 2px;
+    background: var(--hover);
+    animation: adm-pulse 1.4s ease-in-out infinite;
+  }
+
+  .adm-skeleton span:nth-child(1) {
+    width: 55%;
+    height: 1.25rem;
+  }
+
+  .adm-skeleton span:nth-child(3n) {
+    width: 82%;
+  }
+
+  .adm-skeleton span:nth-child(4n) {
+    width: 64%;
+  }
+
+  @keyframes adm-pulse {
+    50% {
+      opacity: 0.45;
+    }
+  }
+
+  /* Only one set of save buttons shows: the head's on desktop, this sticky
+     bar on phones and tablets. */
+  .adm-actionbar {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 1.5rem;
+    padding: 0.75rem 0 calc(0.75rem + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--line);
+    background: var(--ground);
+  }
+
+  .adm-actionbar .adm-btn {
+    flex: 1 1 0;
+  }
+
+  /* Fields scrolled into view (focus, Tab) stop above the sticky bar. */
+  html:has(.adm-actionbar) {
+    scroll-padding-bottom: 6.5rem;
+  }
+
+  .adm-lg-only {
+    display: none;
+  }
+
+  @media (min-width: 64rem) {
+    .adm-actionbar {
+      display: none;
+    }
+
+    html:has(.adm-actionbar) {
+      scroll-padding-bottom: 0;
+    }
+
+    .adm-lg-only {
+      display: flex;
+    }
+  }
+
+  /* 9. ASSETS -------------------------------------------------------------- */
+  .adm-drop {
+    display: grid;
+    place-items: center;
+    gap: 0.375rem;
+    padding: 2rem 1rem;
+    border: 1px dashed var(--edge);
+    border-radius: 6px;
+    background: var(--pit);
+    color: var(--muted);
+    font: 400 0.8125rem/1.5 var(--mono);
+    letter-spacing: 0.01em;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 160ms var(--ease), color 160ms var(--ease);
+  }
+
+  .adm-drop:hover,
+  .adm-drop:focus-within,
+  .adm-drop[data-dragging] {
+    border-color: var(--go);
+    color: var(--soft);
+  }
+
+  .adm-drop:focus-within {
+    box-shadow: 0 0 0 1px var(--go);
+  }
+
+  .adm-drop [data-file-name] {
+    color: var(--ink);
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+
+  .adm-drop [data-file-name]:empty {
+    display: none;
+  }
+
+  .adm progress {
+    width: 12rem;
+    height: 0.375rem;
+    accent-color: var(--go);
+  }
+
+  .adm-result {
+    margin-top: 1.25rem;
+    padding-top: 1.25rem;
+    border-top: 1px dashed var(--line);
+  }
+
+  .adm-file {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .adm-file > div {
+    min-width: 0;
+  }
+
+  .adm-thumb {
+    flex: none;
+    width: 4rem;
+    height: 3rem;
+    border-radius: 4px;
+    background: var(--pit);
+    object-fit: cover;
+  }
+
+  /* 10. NOTES AND SPLITS --------------------------------------------------- */
+  /* The work, then its `= note:` facts beside it on desktop. */
+  .adm-split {
+    display: grid;
+    gap: 2rem;
+  }
+
+  @media (min-width: 64rem) {
+    .adm-split {
+      grid-template-columns: minmax(0, 1fr) 18rem;
+      gap: 3rem;
+      align-items: start;
+    }
+  }
+
+  /* A record's facts: `= status: draft`. The `= ` and `:` are drawn. */
+  .adm-notes {
+    display: grid;
+    gap: 0.125rem;
+    align-content: start;
+    margin: 0;
+  }
+
+  .adm-notes > div {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 0 0.5rem;
+    font: 400 0.8125rem/1.8 var(--mono);
+    letter-spacing: 0.01em;
+  }
+
+  .adm-notes dt {
+    color: var(--faint);
+    font-style: italic;
+  }
+
+  .adm-notes dt::before {
+    content: "= ";
+  }
+
+  .adm-notes dt::after {
+    content: ":";
+  }
+
+  .adm-notes dd {
+    margin: 0;
+    color: var(--soft);
+    overflow-wrap: anywhere;
+  }
+
+  .adm-notes dd b {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  /* Prose-length facts (how a feature works) stack: key, then the text. */
+  .adm-notes-long > div {
+    grid-template-columns: minmax(0, 1fr);
+    padding-bottom: 0.375rem;
+  }
+
+  .adm-notes-long dd {
+    font-family: var(--sans);
+    font-size: 0.875rem;
+    line-height: 1.55;
+    letter-spacing: 0;
+  }
+
+  .adm-notes-hd {
+    margin: 0 0 0.5rem;
+  }
+
+  /* 11. CONFIRM ------------------------------------------------------------ */
+  .adm-confirm-name {
+    margin: 0;
+    color: var(--ink);
+    font-size: 1.25rem;
+    font-weight: 620;
+    line-height: 1.35;
+    letter-spacing: -0.015em;
+    overflow-wrap: anywhere;
+  }
+
+  .adm-confirm-name.adm-mono {
+    font: 500 1.0625rem/1.4 var(--mono);
+  }
+
+  .adm-confirm-name .adm-tag {
+    margin-left: 0.5rem;
+    font-size: 0.8125rem;
+    vertical-align: 0.1em;
+  }
+
+  .adm-warn b {
+    color: var(--ink);
+    font-weight: 700;
+  }
+
+  /* 12. SIGNED OUT: sign in, setup, invites, messages ---------------------- */
+  .adm-solo {
+    max-width: 40rem;
+  }
+
+  /* A form plate: the one framed surface outside form fields. */
+  .adm-plate {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    padding: 1.25rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--pit);
+  }
+
+  .adm-plate .adm-field,
+  .adm-plate .adm-pre {
+    background: var(--ground);
+  }
+
+  .adm-plate > .adm-btn {
+    justify-self: start;
+    max-width: 100%;
+    flex-wrap: wrap;
+    row-gap: 0.25rem;
+    padding-block: 0.5rem;
+    white-space: normal;
+    line-height: 1.3;
+  }
+
+  .adm-stack {
+    display: grid;
+    gap: 1.125rem;
+  }
+
+  .adm-stack > .adm-btn {
+    justify-self: start;
+  }
+
+  @media (min-width: 48rem) {
+    .adm-plate {
+      padding: 1.5rem 1.75rem;
+    }
+  }
+
+  /* 13. CHAT AND SECRETS: the shared client in this world ------------------ */
+  /* Both surfaces live in the same world, so the guest chat page (`.pub`) takes
+     this restyle of the shared client too. */
+  :is(.adm, .pub) .chat-hd {
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  :is(.adm, .pub) .chat-h {
+    color: var(--ink);
+    font: 620 1.125rem/1.3 var(--sans);
+    letter-spacing: -0.01em;
+    text-transform: none;
+  }
+
+  :is(.adm, .pub) .chat-count {
+    color: var(--soft);
+    font: 600 0.8125rem/1.5 var(--mono);
+  }
+
+  :is(.adm, .pub) .chat-state {
+    font: 400 0.8125rem/1.5 var(--mono);
+    letter-spacing: 0.01em;
+  }
+
+  :is(.adm, .pub) .chat-alert {
+    border-width: 1px;
+    font: 400 0.8125rem/1.6 var(--mono);
+  }
+
+  /* Sender initials sit in a gutter, like the rail's labels: no roundel. */
+  :is(.adm, .pub) .chat-rn {
+    display: block;
+    width: auto;
+    height: auto;
+    padding: 0.125rem 0.75rem 0 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--faint);
+    font: 700 0.75rem/1.5 var(--mono);
+    letter-spacing: 0.02em;
+    text-align: right;
+  }
+
+  :is(.adm, .pub) [data-kind="guest"] > .chat-rn {
+    color: var(--faint);
+    font-weight: 500;
+    font-style: italic;
+  }
+
+  :is(.adm, .pub) .chat-msg-hd b {
+    color: var(--ink);
+  }
+
+  :is(.adm, .pub) .chat-msg-hd time {
+    font: 400 0.75rem var(--mono);
+    color: var(--faint);
+  }
+
+  :is(.adm, .pub) .chat-tag {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    color: var(--muted);
+    font: italic 400 0.75rem/1.5 var(--mono);
+    letter-spacing: 0.01em;
+    text-transform: none;
+  }
+
+  :is(.adm, .pub) .chat-sys {
+    font: 400 0.75rem/1.6 var(--mono);
+    color: var(--faint);
+  }
+
+  :is(.adm, .pub) .chat-chip,
+  :is(.adm, .pub) .chat-secret {
+    border-width: 1px;
+    border-color: var(--line);
+  }
+
+  :is(.adm, .pub) .chat-secret-label,
+  :is(.adm, .pub) .chat-secret-toggle {
+    font: 600 0.8125rem/1.3 var(--mono);
+    letter-spacing: 0.01em;
+    text-transform: none;
+  }
+
+  :is(.adm, .pub) .chat-secret-url {
+    text-decoration-thickness: 1px;
+  }
+
+  :is(.adm, .pub) .chat-detected,
+  :is(.adm, .pub) .chat-compose-status {
+    font: 400 0.8125rem/1.6 var(--mono);
+    letter-spacing: 0.01em;
+  }
+
+  :is(.adm, .pub) .chat-hint {
+    color: var(--muted);
+  }
+
+  :is(.adm, .pub) .chat-scroll {
+    border-bottom-color: var(--line);
+  }
+
+  :is(.adm, .pub) .chat-person {
+    gap: 0;
+  }
+
+  :is(.adm, .pub) .chat-person .chat-rn {
+    min-width: 2.25rem;
+  }
+
+  /* The room's guest link, above the client once shared. */
+  .adm-guest > .adm-c {
+    padding-bottom: 2rem;
+  }
+
+  .adm-guest-row {
+    margin-block: 0.75rem 0.5rem;
+    max-width: none;
+  }
+
+  /* "How rooms work": a bold first sentence, then the explanation. */
+  .adm-how {
+    margin: 0;
+  }
+
+  .adm-how b {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .adm .chat[data-dropping] .chat-input {
+    outline-width: 2px;
+  }
+
+  /* 14. REDUCED MOTION ----------------------------------------------------- */
+  @media (prefers-reduced-motion: reduce) {
+    .adm *,
+    .adm *::before,
+    .adm *::after {
+      transition-duration: 0s !important;
+      animation: none !important;
+    }
+
+    .adm-btn:active:not(:disabled) {
+      transform: none;
+    }
+
+    /* The carets still show on hover and focus, just without drawing in. */
+    .adm-cl {
+      transition: none;
+    }
+  }
+}

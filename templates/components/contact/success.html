@@ -1,18 +1,10 @@
-<div class="pub-result pub-result-ok" data-form-success>
-  <div class="pub-result-hd">
-    <span class="pub-rn pub-rn-ok">{{ crate::util::icon::CHECK.svg("")|safe }}</span>
-    <h3 class="pub-result-title"><span class="pub-go">Message</span> Sent!</h3>
-  </div>
-  <p class="pub-result-text">
+<div class="pub-res-block" data-form-success>
+  <p class="pub-res pub-res-ok">
+    <span class="pub-res-k">note:</span>
+    <span>Message Sent!</span>
+    <span class="pub-res-by">{% include "icons/cloudflare.html" %}</span>
+  </p>
+  <p class="pub-res-text">
     Thanks for reaching out! I'll get back to you as soon as possible.
   </p>
-  <div class="pub-result-strip">
-    <span class="pub-badge pub-badge-ok">
-      {{ crate::util::icon::CHECK.svg("")|safe }}
-    </span>
-    <span>Success!</span>
-    <span class="pub-result-by">
-      {% include "icons/cloudflare.html" %}
-    </span>
-  </div>
 </div>
