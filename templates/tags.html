@@ -5,6 +5,10 @@
 {% set path = "/tags/" ~ tag|urlencode_strict %}
 {% set json_ld = "" %}
 {% include "components/seo/seo.html" %}
+
+{% include "components/scripts/htmx.html" %}
+{% include "components/scripts/turnstile.html" %}
+{% include "components/scripts/actions.html" %}
 {% endblock %}
 {% block nav_blog %}aria-current="true"{% endblock %}
 {% block content %}
@@ -20,8 +24,11 @@
   </div>
 </div>
 
-<div class="pub-in pub-body">
-  <section class="pub-rows">
+{#- The article list beside the signup slab, as on home. #}
+<div class="pub-in pub-body pub-home pub-home-list">
+  {% include "components/newsletter/signup.html" %}
+
+  <section class="pub-latest pub-rows">
     {% for post in posts %}
     {% include "components/article/index.html" %}
     {% endfor %}

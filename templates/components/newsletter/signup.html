@@ -1,0 +1,38 @@
+{#- The newsletter signup slab, beside the article list on home, blog and
+    tag pages (`.pub-news` in global.css). The page must include
+    components/scripts/htmx.html, turnstile.html and actions.html. #}
+<section class="pub-news">
+  <h2 class="pub-h3"><span class="pub-go">Stay</span> up to date</h2>
+  <p class="pub-news-text">
+    Get notified when I publish something new, and unsubscribe at any time.
+  </p>
+  <form id="newsletter" class="pub-news-form">
+    <input
+      aria-label="Email address"
+      name="email"
+      type="email"
+      placeholder="johndoe@example.com"
+      autocomplete="email"
+      class="pub-field"
+      required>
+      <div
+        class="cf-turnstile hidden"
+        data-sitekey="{{ &crate::config::ENV.turnstile_site_key }}">
+      </div>
+    <button
+      hx-trigger="click"
+      hx-post="/api/components/newsletter/subscribe"
+      hx-target="#newsletter-status"
+      hx-swap="innerHTML"
+      hx-disabled-elt="this"
+      hx-indicator="#spinner"
+      type="submit"
+      class="pub-btn pub-btn-go">
+      Join
+      <span id="spinner" class="htmx-indicator hidden">{{ crate::util::icon::SPINNER.svg("animate-spin")|safe }}</span>
+    </button>
+  </form>
+
+  <!-- Newsletter success or fail message -->
+  <div id="newsletter-status" class="pub-news-status" role="status" aria-live="polite"></div>
+</section>

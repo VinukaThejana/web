@@ -24,12 +24,12 @@
 {% call ui::alert(error) %}
 
 <div class="adm-split">
-  <form method="post" action="/admin/links/{{ link.key|urlencode_strict }}" class="max-w-3xl">
+  <form method="post" action="/admin/links/{{ link.key|urlencode_strict }}" class="min-w-0">
     <h2 class="adm-h2 mb-4">Target</h2>
     <label for="long_url" class="adm-label">Target URL</label>
     <input id="long_url" name="long_url" type="url" required maxlength="255" value="{{ link.long_url }}" class="adm-field adm-mono">
     <p class="adm-hint">Visits redirect to the new target as soon as you save.</p>
-    <div class="mt-5 flex flex-wrap items-center gap-3">
+    <div class="adm-form-acts">
       <button type="submit" class="adm-btn adm-btn-primary">Save target</button>
       <a href="/admin/links/{{ link.key|urlencode_strict }}/delete" class="adm-btn adm-btn-danger ml-auto">Delete link</a>
     </div>

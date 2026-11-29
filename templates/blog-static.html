@@ -5,6 +5,10 @@
 {% set path = "/blog/" ~ page %}
 {% set json_ld = "" %}
 {% include "components/seo/seo.html" %}
+
+{% include "components/scripts/htmx.html" %}
+{% include "components/scripts/turnstile.html" %}
+{% include "components/scripts/actions.html" %}
 {% endblock %}
 {% block nav_blog %}aria-current="{% if page == 1 %}page{% else %}true{% endif %}"{% endblock %}
 {% block content %}
@@ -20,15 +24,20 @@
   </div>
 </div>
 
-<div class="pub-in pub-body">
-  <section id="blob-page-{{ page }}" class="pub-rows">
-    {% for post in posts %}
-    {% include "components/article/index.html" %}
-    {% endfor %}
-  </section>
+{#- The article list beside the signup slab, as on home. #}
+<div class="pub-in pub-body pub-home pub-home-list">
+  {% include "components/newsletter/signup.html" %}
 
-  {% set path="/blog" %}
-  {% include "components/pagination.html" %}
+  <div class="pub-latest">
+    <section id="blob-page-{{ page }}" class="pub-rows">
+      {% for post in posts %}
+      {% include "components/article/index.html" %}
+      {% endfor %}
+    </section>
+
+    {% set path="/blog" %}
+    {% include "components/pagination.html" %}
+  </div>
 </div>
 {% call super() %}
 {% endblock %}

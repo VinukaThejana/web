@@ -11,7 +11,7 @@
   <div class="pub-band">
     <div class="pub-in pub-band-in">
       <div>
-        <h1 class="pub-h1">500 - Internal Server Error</h1>
+        <h1 class="pub-h1">500 – Internal Server Error</h1>
         <p class="pub-band-sub">
     Something went wrong on our server. We're aware of the issue and are working to fix it.
   </p>
@@ -30,30 +30,22 @@
   </div>
 
   <div class="pub-in pub-body pub-status-body">
-    <pre class="pub-code" tabindex="0">
-      <span class="text-blue-400">use</span> axum::{http::StatusCode, response::IntoResponse};
-      <span class="text-blue-400">use</span> tracing::{error, instrument};
+    <pre class="pub-code" tabindex="0"><span class="pub-code-kw">use</span> axum::{http::StatusCode, response::IntoResponse};
+<span class="pub-code-kw">use</span> tracing::{error, instrument};
 
-      <span class="text-blue-400">#[instrument]</span>
-      <span class="text-blue-400">async fn</span> <span class="text-purple-400">process_request</span>() -> <span
-        class="text-blue-400">Result</span>
-      <<span class="text-blue-400">String</span>, <span class="text-yellow-300">ServerError</span>> {
-        <span class="text-red-400">Err</span>(<span class="text-yellow-300">ServerError</span>::<span
-          class="text-green-400">Database</span>(<span class="text-green-400">"Connection refused"</span>.to_string()))
-        }
+<span class="pub-code-ty">#[instrument]</span>
+<span class="pub-code-kw">async fn</span> <span class="pub-code-fn">process_request</span>() -> <span class="pub-code-ty">Result</span>&lt;<span class="pub-code-ty">String</span>, <span class="pub-code-ty">ServerError</span>&gt; {
+    <span class="pub-code-err">Err</span>(<span class="pub-code-ty">ServerError</span>::<span class="pub-code-ty">Database</span>(<span class="pub-code-str">"Connection refused"</span>.to_string()))
+}
 
-        <span class="text-blue-400">async fn</span> <span class="text-purple-400">handle_error</span>(err: <span
-          class="text-yellow-300">ServerError</span>) -> <span class="text-blue-400">impl</span> IntoResponse {
-        <span class="text-purple-400">error!</span>(<span class="text-green-400">"Server error: {:?}"</span>, err);
-        (StatusCode::<span class="text-yellow-300">INTERNAL_SERVER_ERROR</span>, <span class="text-green-400">"Internal
-          server error"</span>)
-        }
+<span class="pub-code-kw">async fn</span> <span class="pub-code-fn">handle_error</span>(err: <span class="pub-code-ty">ServerError</span>) -> <span class="pub-code-kw">impl</span> IntoResponse {
+    <span class="pub-code-fn">error!</span>(<span class="pub-code-str">"Server error: {:?}"</span>, err);
+    (StatusCode::<span class="pub-code-ty">INTERNAL_SERVER_ERROR</span>, <span class="pub-code-str">"Internal server error"</span>)
+}
 
-        <span class="text-gray-400">// thread 'server' panicked at src/handlers.rs:42</span>
-        <span class="text-red-400">Error</span>: <span class="text-yellow-300">ServerError::Database</span>(<span
-          class="text-green-400">"Connection refused"</span>)
-        <span class="text-purple-400">trace</span>: server::process_request::handle_error
-    </pre>
+<span class="pub-code-cm">// thread 'server' panicked at src/handlers.rs:42</span>
+<span class="pub-code-err">Error</span>: <span class="pub-code-ty">ServerError::Database</span>(<span class="pub-code-str">"Connection refused"</span>)
+<span class="pub-code-fn">trace</span>: server::process_request::handle_error</pre>
 
     <div class="pub-status-try">
     <p class="pub-comment-line">// Technical details for debugging:</p>

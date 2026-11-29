@@ -18,8 +18,5 @@
       {% endfor %}
     </div>
   </div>
-  <span class="pub-when">
-    {{ crate::util::icon::CALENDAR.svg("")|safe }}
-    <span>{{ project.date }}</span>
-  </span>
+  <span class="pub-when">{{ project.date }}</span>
 </div>

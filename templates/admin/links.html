@@ -11,7 +11,7 @@
 {% block band %}
 <div>
   <h1 class="adm-h1">Links</h1>
-  <p class="adm-band-sub"><span class="adm-mono">{{ origin }}/&lt;key&gt;</span> redirects to its target and counts views</p>
+  <p class="adm-band-sub"><span class="adm-mono">{{ origin }}/&lt;key&gt;</span> redirects to its target and counts views.</p>
 </div>
 <div class="adm-band-side">
   <div class="adm-minis" aria-label="Link totals">{% call ui::mini(stats.links, "Links") %}{% call ui::mini(stats.link_views, "Views") %}</div>
@@ -21,9 +21,9 @@
 {% block content %}
 {% call ui::alert(error) %}
 
-<section id="new" aria-labelledby="new-heading" class="adm-panel max-w-4xl scroll-mt-6">
+<section id="new" aria-labelledby="new-heading" class="adm-panel scroll-mt-6">
   <h2 id="new-heading" class="adm-h2">Shorten a link</h2>
-  <form method="post" action="/admin/links" class="mt-4 grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+  <form method="post" action="/admin/links" class="mt-4 grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,2fr)]">
     <div>
       <label for="key" class="adm-label">Key</label>
       <input id="key" name="key" type="text" required minlength="2" maxlength="30" value="{{ new.key }}" aria-describedby="key-hint" autocapitalize="off" spellcheck="false" class="adm-field adm-mono">
@@ -33,11 +33,11 @@
       <label for="long_url" class="adm-label">Target URL</label>
       <input id="long_url" name="long_url" type="url" required maxlength="255" value="{{ new.long_url }}" placeholder="https://example.com/…" class="adm-field adm-mono">
     </div>
-    <div class="md:col-span-2">
+    <div class="md:col-span-2 xl:col-span-1">
       <label for="description" class="adm-label">Description</label>
       <input id="description" name="description" type="text" required maxlength="160" value="{{ new.description }}" class="adm-field">
     </div>
-    <div class="md:col-span-2">
+    <div class="md:col-span-2 xl:col-span-3">
       <button type="submit" class="adm-btn adm-btn-primary">{% call ui::icon("link", "") %}Create link</button>
     </div>
   </form>

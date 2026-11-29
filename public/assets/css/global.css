@@ -246,7 +246,7 @@ html {
     transform: none;
   }
 
-  /* ---- Shell: blue bar, orange stripe, condensed tabs ---- */
+  /* ---- Shell: card-navy bar, green stripe, condensed tabs ---- */
   .adm-bar {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -1229,6 +1229,17 @@ html {
     .adm-home {
       grid-template-columns: minmax(0, 1fr) 22.5rem;
       gap: 3.5rem;
+      align-items: start;
+    }
+  }
+
+  /* The totals travel with the change log instead of leaving the rest of
+     their column empty (as the public home's signup does); only where the
+     window is tall enough to show them whole. */
+  @media (min-width: 64rem) and (min-height: 48rem) {
+    .adm-home > aside {
+      position: sticky;
+      top: 1.5rem;
     }
   }
 
@@ -1392,9 +1403,16 @@ html {
     background: var(--surface);
   }
 
+  /* Slabs share the board's columns (subgrid), so the numeral column fits
+     the widest count (e.g. 2,995) and every label still starts at one edge. */
+  .adm-board:has(> .adm-slab) {
+    grid-template-columns: minmax(7.5rem, max-content) minmax(0, 1fr) 1rem;
+  }
+
   .adm-slab {
     display: grid;
-    grid-template-columns: 7.5rem minmax(0, 1fr) 1rem;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
     align-items: center;
     gap: 1rem;
     height: 4.5rem;
@@ -1777,7 +1795,7 @@ html {
 }
 
 @layer components {
-  /* ---- Signed-out pages: a navy plate on the blue shell, full height ---- */
+  /* ---- Signed-out pages: a pit-navy plate on the card-navy shell, full height ---- */
   .adm-plate-page {
     display: flex;
     flex-direction: column;
@@ -1852,7 +1870,7 @@ html {
   .adm-plate-body {
     margin-top: 1.5rem;
     padding-top: 1.25rem;
-    border-top: 1px solid rgb(201 220 236 / 0.25);
+    border-top: 1px solid var(--line);
   }
 
   .adm-plate-body:empty {
@@ -2004,7 +2022,7 @@ html {
     align-items: baseline;
     gap: 0.75rem;
     padding-bottom: 0.875rem;
-    border-bottom: 1px solid rgb(201 220 236 / 0.25);
+    border-bottom: 1px solid var(--line);
   }
 
   .adm-record-num b {
@@ -2022,11 +2040,17 @@ html {
 
   .adm-record dl > div {
     padding: 0.75rem 0;
-    border-bottom: 1px solid rgb(201 220 236 / 0.25);
+    border-bottom: 1px solid var(--line);
   }
 
   .adm-record dl > div:last-child {
     border-bottom: 0;
+  }
+
+  /* A slab without a numeral starts its first fact at the slab's top
+     padding, where a numeral-led slab starts its number. */
+  .adm-record-in > dl:first-child > div:first-child {
+    padding-top: 0;
   }
 
   .adm-record dd {
@@ -2045,6 +2069,38 @@ html {
     text-decoration: underline;
     text-decoration-color: var(--go);
     text-decoration-thickness: 2px;
+  }
+
+  /* Between phone and desktop the record slab falls below the work and runs
+     the full width: its facts sit in two columns (as the public facts slab). */
+  @media (min-width: 40rem) and (max-width: 63.999rem) {
+    .adm-record dl {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 2rem;
+    }
+
+    .adm-record dl > div {
+      border-bottom: 0;
+    }
+
+    .adm-record dl > div:nth-child(n + 3) {
+      border-top: 1px solid var(--line);
+    }
+
+    .adm-record-in > dl:first-child > div:nth-child(2) {
+      padding-top: 0;
+    }
+  }
+
+  /* A form's closing row: the save action first, then secondary links, and
+     a destructive action pushed to the far end (`ml-auto` on it). */
+  .adm-form-acts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 1.25rem;
   }
 
   /* ---- Zero: an empty section as a slab with its main action ---- */
@@ -2570,11 +2626,12 @@ html {
     color: var(--faint);
   }
 
+  /* No margin: the row's gap separates it from the chips, and a margin would
+     indent it when it wraps onto its own line. */
   .pub-read {
     display: inline-flex;
     align-items: center;
     min-height: 1.75rem;
-    margin-left: 0.25rem;
     font: 400 0.8125rem/1 var(--mono);
     color: var(--muted);
     text-decoration: none;
@@ -2618,6 +2675,12 @@ html {
     display: grid;
     gap: 2.5rem;
     grid-template-areas: "news" "latest";
+  }
+
+  /* Blog and tag pages: the same split, but on narrow screens the list the
+     reader came for comes first and the signup follows it. */
+  .pub-home-list {
+    grid-template-areas: "latest" "news";
   }
 
   .pub-latest {
@@ -2843,7 +2906,7 @@ html {
 
   /* Dimmed but still 4.5:1: it is text, not a disabled control. */
   .pub-page-off {
-    color: #7e8796;
+    color: var(--faint);
     cursor: not-allowed;
   }
 
@@ -2889,11 +2952,14 @@ html {
     margin-top: 0.875rem;
   }
 
-  /* Newer/older as two pit slabs in one frame; a lone one fills it. */
+  /* Newer/older as two pit slabs in one frame; a lone one fills it. Below
+     the desktop layout the frame keeps to the article column (post.min.css
+     sets --main-content-width), lined up with the article and Contents. */
   .pub-next {
     display: flex;
     flex-direction: column;
     gap: 6px;
+    max-width: var(--main-content-width, none);
     margin-block: 3rem 4rem;
     padding: 6px;
     border: 2px solid var(--edge);
@@ -2935,6 +3001,62 @@ html {
 
   .pub-hd + .pub-copy {
     margin-top: 1.25rem;
+  }
+
+  /* Reading text at its measure beside a facts slab, so a full-width frame or
+     rule never leaves an empty strip on the right. Stacks on narrow screens. */
+  .pub-split {
+    display: grid;
+    gap: 2rem;
+  }
+
+  .pub-hd + .pub-split {
+    margin-top: 1.25rem;
+  }
+
+  @media (min-width: 64rem) {
+    .pub-split {
+      grid-template-columns: minmax(0, 42rem) minmax(16rem, 1fr);
+      gap: 3rem;
+      align-items: start;
+    }
+  }
+
+  /* Pit-board facts: condensed labels over plain values, hairline rows. */
+  .pub-facts {
+    border: 2px solid var(--edge);
+    border-radius: 6px;
+    background: var(--pit);
+    padding: 0.25rem 1.25rem;
+  }
+
+  .pub-facts dl > div {
+    padding: 0.875rem 0;
+  }
+
+  .pub-facts dl > div + div {
+    border-top: 1px solid var(--line);
+  }
+
+  .pub-facts dt {
+    color: var(--muted);
+    font: 700 0.8125rem/1 var(--cond);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .pub-facts dd {
+    margin: 0.5rem 0 0;
+    color: var(--ink);
+    font-size: 1rem;
+    line-height: 1.4;
+  }
+
+  .pub-facts-sub {
+    display: block;
+    margin-top: 0.25rem;
+    color: var(--muted);
+    font-size: 0.875rem;
   }
 
   .pub-copy > * + * {
@@ -3121,10 +3243,6 @@ html {
     font-variant-numeric: tabular-nums;
   }
 
-  .pub-when .icon {
-    font-size: 0.8125rem;
-  }
-
   .pub-contact {
     display: grid;
     gap: 2rem;
@@ -3201,6 +3319,10 @@ html {
     color: var(--soft);
   }
 
+  .pub-result-bad .pub-go {
+    color: var(--red);
+  }
+
   .pub-rn-ok {
     border-color: var(--go);
     color: var(--go);
@@ -3213,6 +3335,7 @@ html {
 
   .pub-result-strip {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 0.625rem;
     margin-top: 1rem;
@@ -3246,6 +3369,7 @@ html {
   .pub-result-by {
     display: flex;
     margin-left: auto;
+    white-space: nowrap;
     font-size: 0.75rem;
     color: var(--muted);
   }
@@ -3274,8 +3398,31 @@ html {
     color: var(--soft);
   }
 
+  /* Code tokens on the status pages, in the colours highlight.js gives post
+     code (dracula.min.css): pink keywords, green function names, yellow
+     strings, types and constants; comments in the site's muted grey. */
+  .pub-code-kw {
+    color: var(--mark);
+  }
+
+  .pub-code-fn {
+    color: #50fa7b;
+  }
+
+  .pub-code-str,
+  .pub-code-ty {
+    color: #f1fa8c;
+  }
+
+  .pub-code-cm {
+    color: var(--muted);
+  }
+
+  .pub-code-err {
+    color: var(--red);
+  }
+
   .pub-status-try {
-    max-width: 32rem;
     margin-top: 2rem;
     font: 400 0.875rem/1.5 var(--mono);
     color: var(--muted);
@@ -3449,6 +3596,23 @@ html {
       padding-block: 2.5rem 2.75rem;
     }
 
+    /* Beside the Contents column the frame spans the container; a lone link
+       (first or last post) hugs its own side, newer at the left and older at
+       the right, instead of stretching an empty slab. */
+    .pub-next {
+      max-width: none;
+    }
+
+    .pub-next:has(> .pub-next-link:only-child) {
+      width: fit-content;
+      max-width: 100%;
+      min-width: min(100%, 22rem);
+    }
+
+    .pub-next:has(> .pub-next-older:only-child) {
+      margin-left: auto;
+    }
+
     .pub-h2 {
       font-size: 1.875rem;
     }
@@ -3468,6 +3632,13 @@ html {
       align-items: start;
     }
 
+    /* The signup travels with the article list instead of leaving the rest of
+       its column empty. */
+    .pub-home > .pub-news {
+      position: sticky;
+      top: 1.5rem;
+    }
+
     .pub-post-title {
       font-size: 1.5rem;
     }
@@ -3475,6 +3646,33 @@ html {
     .pub-panel,
     .pub-plate {
       padding: 1.75rem;
+    }
+
+    /* Status pages: the code beside the "try these" list, so neither leaves
+       the rest of the column empty. */
+    .pub-status-body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 20rem;
+      gap: 3rem;
+      align-items: start;
+    }
+
+    .pub-status-body > .pub-status-try {
+      margin-top: 0;
+    }
+  }
+
+  /* Between phone and desktop a stacked facts slab runs the full column:
+     its facts sit in two columns rather than leaving each row half empty. */
+  @media (min-width: 40rem) and (max-width: 63.999rem) {
+    .pub-facts dl {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 2rem;
+    }
+
+    .pub-facts dl > div:nth-child(2) {
+      border-top: 0;
     }
   }
 
@@ -4130,8 +4328,11 @@ html {
   }
 
   /* ---- Guest join ---- */
-  .chat-join {
-    max-width: 36rem;
+  /* The one-task public plates (guest join, secret reveal) share the band
+     text's 40rem measure. */
+  .chat-join,
+  .secret-plate {
+    max-width: 40rem;
   }
 
   .chat-join-row {
@@ -4169,7 +4370,6 @@ html {
   .secret-plate {
     display: grid;
     gap: 1rem;
-    max-width: 44rem;
   }
 
   .secret-act {

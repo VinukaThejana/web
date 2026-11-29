@@ -28,22 +28,26 @@
   <h2 id="passkeys-heading" class="adm-h2 mb-3">Passkeys</h2>
   <ul class="adm-rows">
     {% for passkey in passkeys %}
+    {#- Like a pending invite on People: who and when, with the destructive
+        action at the right, then the field below. #}
     <li>
-      <p class="font-medium">{{ passkey.label }}</p>
-      <p class="adm-hint mt-0.5">
-        Added <span class="adm-mono">{{ passkey.created_at.format("%Y-%m-%d") }}</span> ·
-        {% if let Some(used) = passkey.last_used_at %}last used <span class="adm-mono">{{ used.format("%Y-%m-%d %H:%M UTC") }}</span>{% else %}never used to sign in{% endif %}
-      </p>
-      <div class="mt-3 flex flex-wrap items-center gap-2">
-        <form method="post" action="/admin/account/passkeys/{{ passkey.id }}/rename" class="flex min-w-0 flex-1 basis-64 items-center gap-2">
-          <label for="label-{{ passkey.id }}" class="sr-only">New name for {{ passkey.label }}</label>
-          <input id="label-{{ passkey.id }}" name="label" type="text" maxlength="100" value="{{ passkey.label }}" class="adm-field min-w-0 flex-1">
-          <button type="submit" class="adm-btn adm-btn-navy">Rename</button>
-        </form>
+      <div class="flex flex-wrap items-start justify-between gap-2">
+        <div class="min-w-0">
+          <p class="font-medium">{{ passkey.label }}</p>
+          <p class="adm-hint mt-0.5">
+            Added <span class="adm-mono">{{ passkey.created_at.format("%Y-%m-%d") }}</span> ·
+            {% if let Some(used) = passkey.last_used_at %}last used <span class="adm-mono">{{ used.format("%Y-%m-%d %H:%M UTC") }}</span>{% else %}never used to sign in{% endif %}
+          </p>
+        </div>
         <form method="post" action="/admin/account/passkeys/{{ passkey.id }}/delete">
-          <button type="submit" aria-label="Remove {{ passkey.label }}" {% if passkeys.len() == 1 %}disabled aria-describedby="last-passkey"{% endif %} class="adm-btn adm-btn-danger">Remove</button>
+          <button type="submit" aria-label="Remove {{ passkey.label }}" {% if passkeys.len() == 1 %}disabled aria-describedby="last-passkey"{% endif %} class="adm-btn adm-btn-sm adm-btn-danger">Remove</button>
         </form>
       </div>
+      <form method="post" action="/admin/account/passkeys/{{ passkey.id }}/rename" class="mt-3 flex items-center gap-2">
+        <label for="label-{{ passkey.id }}" class="sr-only">New name for {{ passkey.label }}</label>
+        <input id="label-{{ passkey.id }}" name="label" type="text" maxlength="100" value="{{ passkey.label }}" class="adm-field min-w-0 flex-1">
+        <button type="submit" class="adm-btn adm-btn-navy">Rename</button>
+      </form>
     </li>
     {% endfor %}
   </ul>

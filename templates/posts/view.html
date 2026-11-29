@@ -42,7 +42,7 @@
     {#- Filled and shown by post.js when the post has headings: collapsed above
         the post on small screens, an open sidebar on wide ones. #}
     <details class="toc-container" id="toc" hidden>
-      <summary class="toc-title">Contents</summary>
+      <summary class="toc-title">{{ crate::util::icon::CHEVRON_RIGHT.svg("toc-chev")|safe }}Contents</summary>
       <ul class="toc-list" id="toc-list">
       </ul>
     </details>

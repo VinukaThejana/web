@@ -11,7 +11,7 @@
   <div class="pub-band">
     <div class="pub-in pub-band-in">
       <div>
-        <h1 class="pub-h1">404 - Page Not Found</h1>
+        <h1 class="pub-h1">404 – Page Not Found</h1>
         <p class="pub-band-sub">
     The resource you're looking for doesn't exist or has been moved to another URL.
   </p>
@@ -30,22 +30,19 @@
   </div>
 
   <div class="pub-in pub-body pub-status-body">
-    <pre class="pub-code" tabindex="0">
-      <span class="text-blue-400">use</span> axum::{Router, http::StatusCode, response::IntoResponse};
+    <pre class="pub-code" tabindex="0"><span class="pub-code-kw">use</span> axum::{Router, http::StatusCode, response::IntoResponse};
 
-      <span class="text-blue-400">async fn</span> <span class="text-purple-400">handle_404</span>() -> <span
-        class="text-blue-400">impl</span> IntoResponse {
-      (StatusCode::<span class="text-yellow-300">NOT_FOUND</span>, <span class="text-green-400">"Page not found"</span>)
-      }
+<span class="pub-code-kw">async fn</span> <span class="pub-code-fn">handle_404</span>() -> <span class="pub-code-kw">impl</span> IntoResponse {
+    (StatusCode::<span class="pub-code-ty">NOT_FOUND</span>, <span class="pub-code-str">"Page not found"</span>)
+}
 
-      <span class="text-blue-400">let</span> app = Router::<span class="text-purple-400">new</span>()
-      .<span class="text-purple-400">route</span>(<span class="text-green-400">"/"</span>, get(home))
-      .<span class="text-purple-400">fallback</span>(handle_404);
+<span class="pub-code-kw">let</span> app = Router::<span class="pub-code-fn">new</span>()
+    .<span class="pub-code-fn">route</span>(<span class="pub-code-str">"/"</span>, get(home))
+    .<span class="pub-code-fn">fallback</span>(handle_404);
 
-      <span class="text-gray-400">// Request to "<span data-fill="path"></span>"</span>
-      <span class="text-red-400">Error</span>: <span class="text-yellow-300">404 Not Found</span>
-      <span class="text-purple-400">trace</span>: router::handle_404 at src/main.rs:42
-    </pre>
+<span class="pub-code-cm">// Request to "<span data-fill="path"></span>"</span>
+<span class="pub-code-err">Error</span>: <span class="pub-code-ty">404 Not Found</span>
+<span class="pub-code-fn">trace</span>: router::handle_404 at src/main.rs:42</pre>
 
     <div class="pub-status-try">
     <p class="pub-comment-line">// Maybe try one of these instead?</p>

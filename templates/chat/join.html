@@ -29,11 +29,17 @@
       <p class="pub-band-sub">This guest link is invalid, has expired or was revoked. Ask the person who sent it for a new one.</p>
       {% endif %}
     </div>
+    {% if chat.is_none() %}
+    {#- The way out sits in the band, as on the 404 page. #}
+    <div class="pub-acts">
+      <a href="/" class="pub-btn pub-btn-go pub-btn-lg">{{ crate::util::icon::HOUSE.svg("")|safe }} Go to vinuka.dev</a>
+    </div>
+    {% endif %}
   </div>
 </div>
 
+{% if let Some(chat) = chat %}
 <div class="pub-in pub-body">
-  {% if let Some(chat) = chat %}
   {% if !enabled %}
   <p role="alert" class="chat-alert">Chat is turned off on this site right now, so the room can't be opened.</p>
   {% endif %}
@@ -50,8 +56,6 @@
   <div data-chat-room hidden>
     {% include "chat/client.html" %}
   </div>
-  {% else %}
-  <a href="/" class="pub-btn pub-btn-go pub-btn-lg">{{ crate::util::icon::HOUSE.svg("")|safe }} Go to vinuka.dev</a>
-  {% endif %}
 </div>
+{% endif %}
 {% endblock %}
