@@ -1,0 +1,113 @@
+{#- People (`pages::admin::users`, owners): users, disabling, invites. #}
+{% extends "admin/layout.html" %}
+{% import "admin/macros.html" as ui %}
+
+{% block title %}People{% endblock %}
+
+{% block band %}
+<div>
+  <h1 class="adm-h1">People</h1>
+  <p class="adm-band-sub">Owners run every section; editors manage posts and upload assets only.</p>
+</div>
+<div class="adm-band-side">
+  <div class="adm-minis" aria-label="People totals">{% call ui::mini(users.len(), "People") %}{% call ui::mini(invites.len(), "Invites") %}</div>
+</div>
+{% endblock %}
+
+{% block content %}
+
+<div class="adm-split">
+<div class="min-w-0">
+{% call ui::alert(error) %}
+
+<div class="adm-scroll">
+  <table class="adm-table">
+    <caption class="sr-only">Admin users</caption>
+    <thead>
+      <tr>
+        <th scope="col" class="adm-c-rn"><span class="sr-only">Kind</span></th>
+        <th scope="col">Name</th>
+        <th scope="col" class="hidden sm:table-cell">Role</th>
+        <th scope="col" class="hidden sm:table-cell">Joined</th>
+        <th scope="col">Status</th>
+        <th scope="col"><span class="sr-only">Actions</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for user in users %}
+      <tr>
+        <td class="adm-c-rn align-middle"><span class="adm-rn" aria-hidden="true">U</span></td>
+        <td class="adm-c-main align-middle">{{ user.display_name }}{% if user.id == me %} <span class="adm-muted">(you)</span>{% endif %}<span class="adm-sub sm:hidden">{{ user.role.as_str() }}</span></td>
+        <td class="hidden align-middle sm:table-cell"><span class="adm-pill adm-pill-role">{{ user.role.as_str() }}</span></td>
+        <td class="hidden whitespace-nowrap align-middle adm-mono adm-muted sm:table-cell">{{ user.created_at.format("%Y-%m-%d") }}</td>
+        <td class="align-middle">
+          {% if user.is_disabled() %}<span class="adm-pill adm-pill-bad">Disabled</span>{% else %}<span class="adm-pill">Active</span>{% endif %}
+        </td>
+        <td class="adm-c-act adm-end align-middle">
+          {% if user.id != me %}
+          {% if user.is_disabled() %}
+          <form method="post" action="/admin/users/{{ user.id }}/enable">
+            <button type="submit" aria-label="Enable {{ user.display_name }}" class="adm-btn adm-btn-sm">Enable</button>
+          </form>
+          {% else %}
+          <form method="post" action="/admin/users/{{ user.id }}/disable">
+            <button type="submit" aria-label="Disable {{ user.display_name }}" class="adm-btn adm-btn-sm adm-btn-danger">Disable</button>
+          </form>
+          {% endif %}
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<section aria-labelledby="invite-heading" class="adm-section">
+  <h2 id="invite-heading" class="adm-h2">Invite someone</h2>
+  <p class="adm-lede">A one-time link that expires in 48 hours. Editors can manage posts and upload assets only.</p>
+  <form id="invite-form" method="post" action="/admin/users/invites" class="mt-4 flex flex-wrap items-end gap-3">
+    <fieldset>
+      <legend class="adm-label">Role</legend>
+      <div class="adm-seg">
+        <label><input type="radio" name="role" value="editor" checked><span>Editor</span></label>
+        <label><input type="radio" name="role" value="owner"><span>Owner</span></label>
+      </div>
+    </fieldset>
+    <button type="submit" class="adm-btn adm-btn-primary">{% call ui::icon("link", "") %}Create invite link</button>
+  </form>
+
+  <h3 class="adm-h3 mt-10 mb-3">Pending invites</h3>
+  {% if invites.is_empty() %}
+  {% call ui::zero("Pending", "Invite links wait here until someone uses them or they expire.", "", "Create invite link", "invite-form") %}
+  {% else %}
+  <ul class="adm-rows mt-3">
+    {% for pending in invites %}
+    <li>
+      <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+        <span class="flex flex-wrap items-center gap-2"><span class="adm-pill adm-pill-role">{{ pending.invite.role.as_str() }}</span>
+          <span class="adm-muted">expires <span class="adm-mono">{{ pending.invite.expires_at.format("%Y-%m-%d %H:%M UTC") }}</span></span></span>
+        <form method="post" action="/admin/users/invites/{{ pending.token }}/revoke">
+          <button type="submit" class="adm-btn adm-btn-sm adm-btn-danger">Revoke</button>
+        </form>
+      </div>
+      <label for="invite-{{ loop.index }}" class="sr-only">Invite link</label>
+      <input id="invite-{{ loop.index }}" type="text" readonly value="{{ origin }}/admin/invite/{{ pending.token }}" class="adm-field adm-mono mt-3">
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>
+</div>
+  <aside class="adm-board adm-record" aria-label="Roles">
+    <div class="adm-record-in">
+      <div class="adm-record-num"><b>{{ users.len() }}</b><span>{% if users.len() == 1 %}Person{% else %}People{% endif %}</span></div>
+      <dl>
+        <div><dt>Owners</dt><dd><strong class="adm-num">{{ self.with_role(crate::model::admin::Role::Owner) }}</strong> · every section, users and the cache</dd></div>
+        <div><dt>Editors</dt><dd><strong class="adm-num">{{ self.with_role(crate::model::admin::Role::Editor) }}</strong> · posts and asset uploads</dd></div>
+        <div><dt>Disabled</dt><dd><strong class="adm-num">{{ self.disabled() }}</strong> · cannot sign in until enabled</dd></div>
+        <div><dt>Pending invites</dt><dd><strong class="adm-num">{{ invites.len() }}</strong> · one-time links, 48 hours</dd></div>
+      </dl>
+    </div>
+  </aside>
+</div>
+{% endblock %}

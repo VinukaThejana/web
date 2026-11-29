@@ -1,23 +1,31 @@
 use crate::{
-    cache::post::{gck_for_home, gct_for_home},
+    cache,
     config::state::AppState,
     database,
     error::HtmlError,
-    model::post::{Post, ToPosts},
-    util::{self, Cache, SOCIALS, from_cache, html, to_cache},
+    model::post::Post,
+    util::{POST_LIMIT, SOCIALS, cache_control, html, icon},
 };
 use askama::Template;
-use axum::{extract::State, response::IntoResponse};
-use redis::RedisResult;
+use axum::{
+    extract::State,
+    response::{IntoResponse, Response},
+};
 
 pub struct Social<'a> {
     pub name: &'a str,
     pub url: &'a str,
-    pub icon: &'a str,
+    pub icon: &'a icon::Icon,
 }
-impl<'a> Social<'a> {
-    pub fn new(name: &'a str, url: &'a str, icon: &'a str) -> Self {
-        Self { name, url, icon }
+
+impl Social<'static> {
+    /// `key` must exist in [`SOCIALS`].
+    fn new(name: &'static str, key: &str, icon: &'static icon::Icon) -> Self {
+        Self {
+            name,
+            url: SOCIALS.get(key).unwrap(),
+            icon,
+        }
     }
 }
 
@@ -28,96 +36,64 @@ pub struct Tmpl {
     pub posts: Vec<Post>,
     pub has_more: bool,
 }
-impl Default for Tmpl {
-    fn default() -> Self {
-        let socials: Vec<Social> = vec![
-            Social::new("GitHub", SOCIALS.get("git").unwrap(), "fa-brands fa-github"),
-            Social::new(
-                "LinkedIn",
-                SOCIALS.get("in").unwrap(),
-                "fa-brands fa-linkedin",
-            ),
-            Social::new("X", SOCIALS.get("x").unwrap(), "fa-brands fa-x-twitter"),
-            Social::new(
-                "Threads",
-                SOCIALS.get("threads").unwrap(),
-                "fa-brands fa-threads",
-            ),
-            Social::new(
-                "Facebook",
-                SOCIALS.get("fb").unwrap(),
-                "fa-brands fa-facebook",
-            ),
-            Social::new(
-                "Instagram",
-                SOCIALS.get("ig").unwrap(),
-                "fa-brands fa-instagram",
-            ),
-            Social::new(
-                "Substack",
-                SOCIALS.get("substack").unwrap(),
-                "bi bi-substack",
-            ),
-        ];
 
-        Self {
-            socials,
-            posts: vec![],
-            has_more: false,
-        }
-    }
-}
 impl Tmpl {
-    pub async fn new(posts: Vec<Post>) -> Self {
-        let has_posts = posts.len() == util::POST_LIMIT;
-
+    /// `posts` are the newest posts, up to [`POST_LIMIT`] `+ 1`: the page shows
+    /// [`POST_LIMIT`] of them, and an extra one means "See more" has something to load.
+    pub fn new(mut posts: Vec<Post>) -> Self {
+        let has_more = posts.len() > POST_LIMIT;
+        posts.truncate(POST_LIMIT);
         Self {
+            socials: vec![
+                Social::new("GitHub", "git", &icon::GITHUB),
+                Social::new("LinkedIn", "in", &icon::LINKEDIN),
+                Social::new("X", "x", &icon::X_TWITTER),
+                Social::new("Threads", "threads", &icon::THREADS),
+                Social::new("Facebook", "fb", &icon::FACEBOOK),
+                Social::new("Instagram", "ig", &icon::INSTAGRAM),
+                Social::new("Substack", "substack", &icon::SUBSTACK),
+            ],
+            has_more,
             posts,
-            has_more: has_posts,
-            ..Default::default()
         }
     }
 }
 
-pub async fn render(State(state): State<AppState>) -> Result<impl IntoResponse, HtmlError> {
-    let ck = gck_for_home();
-    let ct = gct_for_home();
+/// `GET /`. A database failure degrades to an empty post list, which is kept
+/// out of Redis and the edge cache.
+pub async fn render(State(state): State<AppState>) -> Result<Response, HtmlError> {
+    let posts = cache::fetch(&state, cache::post::HOME, || async {
+        let rows = database::post::get(state.db().await?).await?;
+        Ok(rows.into_iter().map(Post::from).collect())
+    })
+    .await
+    .inspect_err(|e| log::error!("home page rendered without posts: {:#}", e));
 
-    let mut conn = state.redis().await?;
+    let degraded = posts.is_err();
+    let mut response = html::render(Tmpl::new(posts.unwrap_or_default()))?.into_response();
+    if degraded {
+        cache_control::set_no_store(&mut response);
+    }
+    Ok(response)
+}
 
-    let payload: Option<String> = redis::cmd("GET")
-        .arg(&ck)
-        .query_async(&mut conn)
-        .await
-        .unwrap_or(None);
-    if let Some(payload) = payload {
-        Cache::HIT.log(&ck);
-        let posts = from_cache(&payload);
-        return html::render(Tmpl::new(posts).await);
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn posts(n: usize) -> Vec<Post> {
+        std::iter::repeat_with(Post::default).take(n).collect()
     }
 
-    Cache::MISS.log(&ck);
+    /// "See more" only shows when the query returned more than a page.
+    #[test]
+    fn see_more_needs_an_extra_post() {
+        let exact = Tmpl::new(posts(POST_LIMIT));
+        assert!(!exact.has_more);
+        assert_eq!(exact.posts.len(), POST_LIMIT);
 
-    let posts = database::post::get(state.db().await)
-        .await
-        .unwrap_or(vec![])
-        .to_posts();
-    println!("posts: {:?}", posts);
-
-    let payload = to_cache(&posts);
-    let result: RedisResult<()> = redis::cmd("SET")
-        .arg(&ck)
-        .arg(payload)
-        .arg("EX")
-        .arg(ct)
-        .query_async(&mut conn)
-        .await;
-    if let Err(e) = result {
-        log::error!("{:?}", e);
-        Cache::FAILED.log(&ck);
-    } else {
-        Cache::SET.log(&ck);
+        let more = Tmpl::new(posts(POST_LIMIT + 1));
+        assert!(more.has_more);
+        assert_eq!(more.posts.len(), POST_LIMIT);
     }
-
-    html::render(Tmpl::new(posts).await)
 }

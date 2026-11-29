@@ -1,62 +1,35 @@
-use super::{CaptchaFailed, Failed, Invalid, Okay};
 use crate::{
-    config::{ENV, state::AppState},
+    cache,
+    config::state::AppState,
     database,
-    error::{AppError, HtmlError},
-    model::post::DelPost,
-    util::{
-        ClientIp, cloudflare_verify,
-        html::{self},
+    handler::{
+        auth::check_admin_form,
+        form::{self, FormError, FormSpec, Subject},
     },
+    model::post::DelPost,
+    util::ClientIp,
 };
-use axum::{
-    Form,
-    extract::State,
-    response::IntoResponse,
-};
-use redis::RedisResult;
-use validator::Validate;
+use axum::{Form, extract::State, response::Html};
 
-const FORM_ID: &str = "del-post-form";
+pub struct DeletePostForm;
 
+impl FormSpec for DeletePostForm {
+    const SUBJECT: Subject = Subject::Post;
+}
+
+/// Deletes a post by slug, then invalidates the content caches.
 pub async fn run(
     ClientIp(ip): ClientIp,
     State(state): State<AppState>,
     Form(payload): Form<DelPost>,
-) -> Result<impl IntoResponse, HtmlError> {
-    if !cloudflare_verify(state.http(), &payload.cf_turnstile_response, &ip).await {
-        return html::render(CaptchaFailed::new(FORM_ID));
-    }
+) -> Result<Html<String>, FormError<DeletePostForm>> {
+    check_admin_form(&state, &ip, &payload).await?;
 
-    if let Err(e) = payload.validate() {
-        return html::render(Invalid::new(FORM_ID, &AppError::Validation(e).to_string()));
-    }
+    database::post::del_by_slug(state.db().await?, &payload.slug).await?;
+    cache::invalidate(&state).await;
 
-    if payload.password != (*ENV.admin_password) {
-        return html::render(Invalid::new(FORM_ID, "password is incorrect"));
-    }
-
-    let mut conn = state.redis().await?;
-    if let Err(e) = database::post::del_by_slug(state.db().await, &payload.slug)
-        .await
-        .map_err(AppError::from_database_error)
-    {
-        log::error!("failed to delete post: {}", e);
-        return html::render(Failed::default());
-    }
-
-    let result: RedisResult<()> = redis::pipe()
-        .flushdb()
-        .ignore()
-        .query_async(&mut conn)
-        .await;
-    if let Err(err) = result {
-        log::error!("failed to flush the redis database: {}", err);
-        return html::render(Failed::default());
-    }
-
-    html::render(Okay::new(
+    form::success(
         "Deleted",
         "Your post has been successfully deleted from the database.",
-    ))
+    )
 }

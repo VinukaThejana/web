@@ -1,0 +1,35 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "(SELECT true AS \"is_newer!\", slug AS \"slug!\", seo_title AS \"seo_title!\" FROM post\n            WHERE published AND (date, id) > ($1, $2) ORDER BY date ASC, id ASC LIMIT 1)\n        UNION ALL\n        (SELECT false, slug, seo_title FROM post\n            WHERE published AND (date, id) < ($1, $2) ORDER BY date DESC, id DESC LIMIT 1)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "is_newer!",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 1,
+        "name": "slug!",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 2,
+        "name": "seo_title!",
+        "type_info": "Varchar"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int4",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "ba82570515218fdad42f755ff7cf99f78cac0f30c4660bc1e929c827fbbb6e0e"
+}

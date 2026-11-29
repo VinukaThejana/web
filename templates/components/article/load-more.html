@@ -2,15 +2,13 @@
 {% include "components/article/index.html" %}
 {% endfor %}
 
-<section id="load-more"></section>
-
-<script>
-  (function () {
-    const btn = document.getElementById('load-more-button');
-    {% if has_more %}
-    document.querySelector('#current-page').value = "{{ next_page }}";
-    {% else %}
-    btn.style.display = 'none';
-    {% endif %}
-  })();
-</script>
+{#- Out-of-band swaps: announce what was added, then advance the page counter,
+    or hide the button after the last page. #}
+<span id="load-more-status" hx-swap-oob="innerHTML">
+  {{ posts.len() }} more {% if posts.len() == 1 %}post{% else %}posts{% endif %} loaded.{% if !has_more %} All posts are shown.{% endif %}
+</span>
+{% if has_more %}
+<input type="hidden" id="current-page" name="page" value="{{ next_page }}" hx-swap-oob="true">
+{% else %}
+<button id="load-more-button" class="hidden" hx-swap-oob="true"></button>
+{% endif %}

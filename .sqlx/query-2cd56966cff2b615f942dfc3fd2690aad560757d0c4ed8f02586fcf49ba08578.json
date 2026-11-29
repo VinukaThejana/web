@@ -1,0 +1,50 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT\n            (SELECT count(*) FROM post WHERE published) AS \"posts!\",\n            (SELECT count(*) FROM post WHERE NOT published) AS \"drafts!\",\n            (SELECT count(*) FROM short) AS \"links!\",\n            (SELECT COALESCE(sum(views), 0) FROM short) AS \"link_views!\",\n            (SELECT count(*) FROM project) AS \"projects!\",\n            (SELECT count(*) FROM experience) AS \"experiences!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "posts!",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 1,
+        "name": "drafts!",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 2,
+        "name": "links!",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 3,
+        "name": "link_views!",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 4,
+        "name": "projects!",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 5,
+        "name": "experiences!",
+        "type_info": "Int8"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "2cd56966cff2b615f942dfc3fd2690aad560757d0c4ed8f02586fcf49ba08578"
+}

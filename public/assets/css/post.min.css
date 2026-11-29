@@ -6,8 +6,8 @@
 
   1. SETTINGS....: Global variables (CSS Custom Properties) for colors, fonts, spacing.
   2. BASE........: Default styles for basic HTML elements (scoped under .prose).
-  3. LAYOUT......: Styles for major page layout containers (.container, .content-wrapper).
-  4. COMPONENTS..: Styling for individual, reusable components (.article-date, .copy-button, etc.).
+  3. LAYOUT......: Styles for major page layout containers (.content-wrapper, .main-content).
+  4. COMPONENTS..: Styling for individual, reusable components (.copy-button, .toc-container, etc.).
   5. RESPONSIVE..: Media queries that override previous rules for different screen sizes.
 
 */
@@ -86,6 +86,11 @@
 | These are the default styles for raw HTML elements when they appear
 | inside a `.prose` container.
 */
+/* Smooth TOC jumps; global.css turns this off for prefers-reduced-motion. */
+html {
+  scroll-behavior: smooth;
+}
+
 .prose :is(h2, h3) {
   scroll-margin-top: var(--spacing-3xl);
 }
@@ -105,9 +110,11 @@
   /* As per original CSS */
 }
 
+/* Underlined, not told apart from body text by colour alone. */
 .prose a {
   color: var(--color-brand-secondary);
-  text-decoration: none;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .prose a:hover {
@@ -215,11 +222,6 @@
 |--------------------------------------------------------------------------
 | Styles for major page layout containers.
 */
-.container {
-  max-width: 100%;
-  padding: 0 var(--spacing-lg);
-}
-
 .main-content {
   width: 100%;
   max-width: var(--main-content-width);
@@ -234,54 +236,6 @@
 |--------------------------------------------------------------------------
 | Styling for individual, self-contained UI elements.
 */
-
-/* --- Article Metadata --- */
-.article-metadata {
-  position: relative;
-  margin: -0.5rem 0 var(--spacing-4xl);
-  overflow: hidden;
-}
-
-.article-date {
-  display: inline-flex;
-  align-items: center;
-  padding: var(--spacing-sm) var(--spacing-md);
-  background: var(--color-bg-subtle-accent);
-  border-radius: var(--border-radius-sm);
-  border-left: 2px solid var(--color-brand-primary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
-  letter-spacing: .05em;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, .1);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  transition: var(--transition-medium);
-}
-
-.article-date:hover {
-  color: var(--color-text-heading-hover);
-  border-left-color: var(--color-brand-secondary);
-  transform: translateX(3px);
-}
-
-.article-date::before {
-  content: '';
-  display: inline-block;
-  width: var(--spacing-md);
-  height: var(--spacing-md);
-  margin-right: var(--spacing-sm);
-  background-color: var(--color-brand-primary);
-  border-radius: var(--border-radius-full);
-  opacity: .8;
-  transform: scale(.8);
-  transition: transform var(--transition-medium), opacity var(--transition-medium);
-}
-
-.article-date:hover::before {
-  transform: scale(1);
-  opacity: 1;
-}
 
 /* --- Blockquote --- */
 .prose blockquote {
@@ -299,10 +253,10 @@
   font-family: var(--font-family-mono);
 }
 
+/* Long identifiers wrap instead of widening the page on small screens. */
 .prose code:not(pre code) {
-  display: inline-block;
   color: var(--color-brand-secondary);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .prose pre {
@@ -316,42 +270,54 @@
   overflow-x: auto;
 }
 
+/* Wraps each <pre> (added by post.js) so the copy button does not scroll with the code. */
+.code-block {
+  position: relative;
+}
+
+/* The <code> is the horizontal scroller (post.js makes it keyboard-focusable). */
+.prose pre code {
+  display: block;
+  overflow-x: auto;
+}
+
+/* In the site's livery: a small condensed uppercase button on the code slab. */
 .copy-button {
   position: absolute;
   top: var(--spacing-sm);
   right: var(--spacing-sm);
   display: flex;
   align-items: center;
-  gap: var(--spacing-xs);
-  padding: var(--spacing-xs) var(--spacing-sm);
-  background-color: #4b5563;
-  color: var(--color-text-base);
-  border: none;
-  border-radius: var(--border-radius-sm);
-  font-size: var(--font-size-xs);
+  gap: .375rem;
+  min-height: 1.875rem;
+  padding: .3125rem .625rem .25rem;
+  background-color: #364153;
+  color: #f3f4f6;
+  border: 0;
+  border-radius: 4px;
+  font: 700 .875rem/1 "Roboto Flex Cond", var(--font-family-sans);
+  letter-spacing: .08em;
+  text-transform: uppercase;
   cursor: pointer;
-  transition: var(--transition-fast);
-  opacity: .7;
+  transition: background-color 160ms cubic-bezier(0.23, 1, 0.32, 1), color 160ms cubic-bezier(0.23, 1, 0.32, 1);
   z-index: 10;
 }
 
 .copy-button:hover {
-  background-color: #6b7280;
-  color: var(--color-text-heading-hover);
-  opacity: 1;
+  background-color: #4a5565;
 }
 
-.copy-button:focus {
-  outline: 0;
-  box-shadow: 0 0 0 2px rgba(16, 185, 129, .5);
+.copy-button:focus-visible {
+  outline: 3px solid #05df72;
+  outline-offset: 2px;
 }
 
 .copy-button.copied {
-  background-color: var(--color-brand-primary);
-  color: var(--color-text-heading-hover);
+  background-color: #05df72;
+  color: #03170b;
 }
 
-.copy-button .icon {
+.copy-button svg {
   width: 14px;
   height: 14px;
 }
@@ -405,9 +371,68 @@
 }
 
 /* --- Table of Contents --- */
-/* Default mobile-first state: Hide the TOC. It will be shown via media query on larger screens. */
+/* A <details> that post.js fills; collapsed above the post on small screens.
+   In the site's livery (global.css `.pub`): a pit-board slab with a condensed
+   uppercase title on its rule and hairline-ruled entries; the current section
+   is green. */
 .toc-container {
-  display: none;
+  margin-top: var(--spacing-3xl);
+  padding: var(--spacing-md) var(--spacing-xl);
+  background-color: #0b1220;
+  border: 2px solid #6a7282;
+  border-radius: 6px;
+}
+
+.toc-title {
+  cursor: pointer;
+  font: 700 1.0625rem/1.2 "Roboto Flex Cond", var(--font-family-sans);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: #f3f4f6;
+}
+
+.toc-container[open] .toc-title {
+  margin-bottom: var(--spacing-xs);
+  padding-bottom: var(--spacing-md);
+  border-bottom: 2px solid #6a7282;
+}
+
+.toc-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.toc-list li {
+  line-height: 1.35;
+  border-bottom: 1px solid #2b3546;
+}
+
+.toc-list li:last-child {
+  border-bottom: 0;
+}
+
+.toc-list a {
+  display: block;
+  color: #99a1af;
+  font-size: var(--font-size-sm);
+  text-decoration: none;
+  transition: color var(--transition-fast);
+  padding: .5rem 0;
+}
+
+.toc-list a:hover {
+  color: #f3f4f6;
+}
+
+.toc-list a.active {
+  color: #05df72;
+  font-weight: var(--font-weight-medium);
+}
+
+.toc-h3 {
+  padding-left: var(--spacing-lg);
+  font-size: .8125rem;
 }
 
 /*
@@ -419,12 +444,6 @@
 
 /* --- Desktop Layout: Content + Table of Contents --- */
 @media (min-width: 1024px) {
-  .container {
-    max-width: 88%;
-    padding: 0;
-    margin: 0 auto;
-  }
-
   .content-wrapper {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 250px;
@@ -435,71 +454,26 @@
     margin: 0 auto;
   }
 
+  /* The TOC comes first in the DOM (keyboard order) but sits in the right column. */
   .main-content {
+    grid-column: 1;
+    grid-row: 1;
     max-width: var(--main-content-width);
     padding-top: 0;
     margin: 0;
   }
 
   .toc-container {
-    display: block;
-    /* This now overrides the default 'display: none' */
+    grid-column: 2;
+    grid-row: 1;
     width: 250px;
     position: sticky;
-    top: 5rem;
+    top: 1.5rem;
+    margin-top: 0;
     align-self: flex-start;
     max-height: calc(100vh - 8rem);
     overflow-y: auto;
     padding: var(--spacing-xl);
-    background-color: var(--color-bg-toc);
-    border-radius: var(--border-radius-sm);
-    border-left: 2px solid rgba(16, 185, 129, .6);
-    margin-top: var(--spacing-3xl);
-  }
-
-  .toc-title {
-    font-size: var(--font-size-base);
-    font-weight: var(--font-weight-medium);
-    color: var(--color-text-heading);
-    margin-bottom: var(--spacing-md);
-    padding-bottom: var(--spacing-sm);
-    border-bottom: 1px solid rgba(75, 85, 99, .4);
-    letter-spacing: .05em;
-  }
-
-  .toc-list {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-  }
-
-  .toc-list li {
-    margin-bottom: .375rem;
-    line-height: 1.4;
-  }
-
-  .toc-list a {
-    display: inline-block;
-    color: var(--color-text-muted);
-    font-size: var(--font-size-sm);
-    text-decoration: none;
-    transition: color var(--transition-fast);
-    padding: .15rem 0;
-  }
-
-  .toc-list a:hover {
-    color: var(--color-text-base);
-  }
-
-  .toc-list a.active {
-    color: rgba(16, 185, 129, .8);
-    font-weight: var(--font-weight-normal);
-  }
-
-  .toc-h3 {
-    padding-left: var(--spacing-lg);
-    font-size: .8125rem;
-    color: var(--color-text-subtle);
   }
 }
 
@@ -514,10 +488,6 @@
 }
 
 @media (min-width: 1536px) {
-  .container {
-    max-width: 92%;
-  }
-
   .content-wrapper {
     max-width: 1500px;
     grid-template-columns: minmax(0, 1fr) 280px;
@@ -525,7 +495,6 @@
 
   .toc-container {
     width: 280px;
-    margin-top: var(--spacing-4xl);
   }
 
   :root {

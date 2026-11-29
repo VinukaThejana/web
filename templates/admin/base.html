@@ -1,0 +1,29 @@
+{#- The admin area's page skeleton: never indexed, no analytics, and served
+    with the global `no-store` default. `layout.html` (signed in, with the
+    top bar) and `card.html` (sign-in, setup, invites, messages) extend it.
+    The `adm` body class scopes the admin styles in global.css. #}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#101828">
+  <link rel="icon" type="image/x-icon" href="/assets/icons/favicon.ico">
+  {#- Must match the Roboto Flex and Roboto Flex Condensed @font-face URLs in
+      public/assets/css/global.css: text, and the condensed headings and tabs. #}
+  <link rel="preload" href="/assets/fonts/roboto-flex-latin.woff2?v=31" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/roboto-flex-wdth-latin.woff2?v=31" as="font" type="font/woff2" crossorigin>
+  <link href="/assets/css/styles.css?v={{ crate::util::ASSET_VERSION }}" rel="stylesheet">
+  <title>{% block title %}{% endblock %} | Admin</title>
+  {#- Pages add their own deferred scripts here; `layout.html` adds the shell's. #}
+  {% block head %}{% endblock %}
+  {% block shell_head %}{% endblock %}
+</head>
+
+<body class="adm min-h-screen">
+  {% block body %}{% endblock %}
+</body>
+
+</html>

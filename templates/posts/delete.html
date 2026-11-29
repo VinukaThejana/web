@@ -4,7 +4,8 @@
 <title>Delete Post | Software Engineering & System Design</title>
 <meta name="robots" content="noindex, nofollow">
 
-<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+{% include "components/scripts/htmx.html" %}
+{% include "components/scripts/turnstile.html" %}
 <style>
   .error-message {
     color: #ef4444; /* red-500 */
@@ -19,7 +20,7 @@
 {% endblock %}
 
 {% block content %}
-<main class="py-12">
+<div class="py-12">
   <section class="container mx-auto px-4 max-w-3xl">
     <!-- Header -->
     <header class="mb-8 text-center">
@@ -29,7 +30,7 @@
           class="text-gray-500 font-[JetBrains_Mono]">)</span>
       </h1>
       <p class="text-gray-300 text-md max-w-xl mx-auto">
-        <span class="text-[#6272a4] font-[JetBrains_Mono] hidden sm:inline">/// </span>
+        <span aria-hidden="true" class="text-[#6272a4] font-[JetBrains_Mono] hidden sm:inline">/// </span>
           Delete a post from the database
         <span class="text-[#6272a4] font-[JetBrains_Mono] hidden sm:inline">///</span>
       </p>
@@ -43,7 +44,7 @@
             <span class="text-[#ff79c6]/80">slug</span>: <span class="text-[#50fa7b]/80">String</span>
           </label>
           <input type="string" id="slug" name="slug" required placeholder="upside-down-car"
-            class="w-full px-3 py-2 bg-gray-700 border border-[#44475a] rounded-md text-gray-300 focus:outline-none focus:ring-1 focus:ring-green-400">
+            class="w-full px-3 py-2 bg-gray-700 border border-gray-500 rounded-md text-gray-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-400">
           <p class="text-xs text-gray-400 mt-1">The slug of the post that needs to be deleted</p>
         </div>
 
@@ -54,34 +55,32 @@
           </label>
           <input type="password" id="password" name="password" required placeholder="Enter your admin password"
             autocomplete="current-password"
-            class="w-full px-3 py-2 bg-gray-700 border border-[#44475a] rounded-md text-gray-300 focus:outline-none focus:ring-1 focus:ring-green-400">
+            class="w-full px-3 py-2 bg-gray-700 border border-gray-500 rounded-md text-gray-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-400">
           <p class="text-xs text-gray-400 mt-1">Your admin password for authentication.</p>
         </div>
 
         <!-- Cloudflare Turnstile -->
         <div
           class="cf-turnstile"
-          data-sitekey="{{ &crate::config::ENV.turnstile_site_key }}"
-          data-callback="onSubmit"
-          data-size="invisible">
+          data-sitekey="{{ &crate::config::ENV.turnstile_site_key }}">
         </div>
 
         <!-- Submit Button -->
         <div class="flex justify-end group">
           <button type="submit" hx-trigger="click" hx-post="/api/components/posts/del" hx-target="#del-status"
             hx-swap="innerHTML" hx-disabled-elt="this" hx-indicator="#spinner"
-            class="px-4 py-2 bg-[#44475a] text-gray-300 font-medium rounded-md transition font-[JetBrains_Mono]">
+            class="px-4 py-2 bg-[#44475a] text-gray-300 font-medium rounded-md transition font-[JetBrains_Mono] disabled:opacity-50 disabled:cursor-not-allowed">
             <span
-              class="button-text text-[#50fa7b]/80">delete</span><span class="text-gray-300">(<i id="spinner" class="htmx-indicator fa-solid fa-spinner animate-spin"></i>)</span>
+              class="button-text text-[#50fa7b]/80">delete</span><span class="text-gray-300">(<span id="spinner" class="htmx-indicator">{{ crate::util::icon::SPINNER.svg("animate-spin")|safe }}</span>)</span>
           </button>
         </div>
       </form>
 
       <!-- Status Area -->
-      <div id="del-status" class="mt-6"></div>
+      <div id="del-status" class="mt-6" role="status" aria-live="polite"></div>
     </div>
   </section>
-</main>
+</div>
 {% endblock %}
 
 {% block scripts %}

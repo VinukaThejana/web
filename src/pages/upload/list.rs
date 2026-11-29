@@ -1,8 +1,6 @@
 use crate::{
-    config::{ENV, state::AppState},
-    error::{AppError, HtmlError},
-    model::aws_object::AwsObject,
-    util::html,
+    config::state::AppState, error::HtmlError, handler::upload::objects,
+    model::aws_object::AwsObject, util::html,
 };
 use askama::Template;
 use axum::{
@@ -50,29 +48,7 @@ pub async fn render(
         })
         .unwrap_or_default();
 
-    let objects = state
-        .s3()
-        .await
-        .list_objects_v2()
-        .bucket(&*ENV.cloudflare_bucket_name)
-        .start_after(&key)
-        .max_keys(LIMIT + 1)
-        .send()
-        .await
-        .map_err(AppError::from_generic_error)?;
-
-    let objects: Vec<AwsObject> = objects
-        .contents()
-        .iter()
-        .map(|object| object.into())
-        .collect();
-
-    let has_next = objects.len() > LIMIT as usize;
-    let objects = if has_next {
-        objects.into_iter().take(LIMIT as usize).collect()
-    } else {
-        objects
-    };
+    let objects::Listing { objects, has_next } = objects::list(&state, &key, LIMIT).await?;
     let next_key = base64_url::encode(
         &objects
             .last()

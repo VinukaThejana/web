@@ -5,10 +5,7 @@ use axum::{
 };
 
 use crate::{
-    config::state::AppState,
-    database,
-    error::{AppError, HtmlError},
-    util::html,
+    config::state::AppState, database, error::HtmlError, model::post::PostModel, util::html,
 };
 
 #[derive(Debug, Template)]
@@ -26,7 +23,7 @@ pub struct Tmpl<'a> {
 }
 
 impl<'a> Tmpl<'a> {
-    pub fn new(post: &'a crate::model::post::PostModel) -> Self {
+    pub fn new(post: &'a PostModel) -> Self {
         Self {
             id: post.id,
             date: post.date,
@@ -45,9 +42,7 @@ pub async fn render(
     Path(slug): Path<String>,
     State(state): State<AppState>,
 ) -> Result<impl IntoResponse, HtmlError> {
-    let post = database::post::get_by_slug(state.db().await, &slug)
-        .await
-        .map_err(AppError::from_database_error)?;
+    let post = database::post::get_by_slug(state.db().await?, &slug).await?;
 
     html::render(Tmpl::new(&post))
 }

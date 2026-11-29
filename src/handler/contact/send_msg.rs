@@ -2,11 +2,10 @@ use crate::{
     config::state::AppState,
     error::{AppError, HtmlError},
     model::contact::ContactUs,
-    util::{AUTHOR_EMAIL, ClientIp, cloudflare_verify, html, srilankan_time},
+    util::{AUTHOR_EMAIL, ClientIp, cloudflare_verify, html, resend, srilankan_time},
 };
 use askama::Template;
 use axum::{Form, extract::State, response::IntoResponse};
-use resend_rs::types::CreateEmailBaseOptions;
 use validator::Validate;
 
 #[derive(Debug, Default, Template)]
@@ -64,22 +63,28 @@ pub async fn run(
         return html::render(Invalid::new(&AppError::Validation(e).to_string()));
     }
 
-    let email = CreateEmailBaseOptions::new(
-        "vinuka.dev <contact-form@vinuka.dev>",
-        [AUTHOR_EMAIL],
-        format!("[{}] Contact form submission", &payload.name),
+    let body = SendEmail::new(
+        &payload.name,
+        &payload.email,
+        &payload.message,
+        &srilankan_time().format("%Y-%m-%d %H:%M:%S").to_string(),
     )
-    .with_html(
-        &SendEmail::new(
-            &payload.name,
-            &payload.email,
-            &payload.message,
-            &srilankan_time().format("%Y-%m-%d %H:%M:%S").to_string(),
-        )
-        .render()
-        .unwrap(),
-    );
-    if let Err(e) = state.resend().emails.send(email).await {
+    .render();
+    let body = match body {
+        Ok(body) => body,
+        Err(e) => {
+            log::error!("failed to render contact email : {:?}", e);
+            return html::render(Failed::default());
+        }
+    };
+
+    let email = resend::Email {
+        from: "vinuka.dev <contact-form@vinuka.dev>",
+        to: &[AUTHOR_EMAIL],
+        subject: &format!("[{}] Contact form submission", payload.name),
+        html: &body,
+    };
+    if let Err(e) = resend::send_email(state.http(), &email).await {
         log::error!("failed to send email : {:?}", e);
         return html::render(Failed::default());
     };

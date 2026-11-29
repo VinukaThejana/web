@@ -46,3 +46,16 @@ export function resetForm(
 	sb.disabled = false;
 	turnstile.reset();
 }
+
+// Resets the page's Turnstile widget and resolves with its next token, or
+// null if none arrives within `timeoutMs`.
+export async function freshTurnstileToken(timeoutMs = 30000) {
+	turnstile.reset();
+	const deadline = Date.now() + timeoutMs;
+	while (Date.now() < deadline) {
+		const token = turnstile.getResponse();
+		if (token) return token;
+		await new Promise((resolve) => setTimeout(resolve, 250));
+	}
+	return null;
+}

@@ -1,0 +1,33 @@
+{% extends "layout.html" %}
+{% block head %}
+{% set page_title = "Posts tagged " ~ tag ~ " · " ~ crate::util::AUTHOR %}
+{% set description = "Posts by Vinuka Kodituwakku tagged " ~ tag ~ ", newest first." %}
+{% set path = "/tags/" ~ tag|urlencode_strict %}
+{% set json_ld = "" %}
+{% include "components/seo/seo.html" %}
+{% endblock %}
+{% block nav_blog %}aria-current="true"{% endblock %}
+{% block content %}
+<div class="pub-band">
+  <div class="pub-in pub-band-in">
+    <h1 class="pub-h1 pub-h1-mono">
+      <span class="sr-only">Posts tagged </span><span aria-hidden="true" class="pub-attr">#[derive(</span><span class="pub-tag-name">{{ tag }}</span><span aria-hidden="true" class="pub-attr">)]</span>
+    </h1>
+    {#- How many posts carry the tag, as a pit-board slab. #}
+    <div class="pub-minis" aria-hidden="true">
+      <div class="pub-mini"><b>{{ posts.len() }}</b><span>{% if posts.len() == 1 %}Post{% else %}Posts{% endif %}</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="pub-in pub-body">
+  <section class="pub-rows">
+    {% for post in posts %}
+    {% include "components/article/index.html" %}
+    {% endfor %}
+  </section>
+</div>
+{% call super() %}
+{% endblock %}
+{% block scripts %}
+{% endblock %}

@@ -1,9 +1,11 @@
 pub mod about;
+pub mod admin;
 pub mod blog;
+pub mod chat;
 pub mod index;
 pub mod key;
 pub mod post;
 pub mod resume;
-pub mod short;
+pub mod secret;
 pub mod status;
-pub mod upload;
+pub mod tags;

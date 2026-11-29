@@ -1,0 +1,100 @@
+name: Deploy
+
+# Manual only. The job runs in the `production` environment, so its required reviewers must
+# approve before it starts, and only that environment can assume the AWS deploy role (the
+# role's trust policy matches `repo:<owner>/<name>:environment:production`).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # OIDC token for AWS
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      SQLX_OFFLINE: "true"
+
+      # Must match what the owner uses locally, or plans will flip between the two.
+      TF_VAR_github_repo: ${{ github.repository }}
+      TF_VAR_tf_state_bucket: ${{ vars.TF_STATE_BUCKET }}
+
+      # Required
+      TF_VAR_environment: ${{ vars.ENVIRONMENT }}
+      TF_VAR_domain: ${{ vars.DOMAIN }}
+      TF_VAR_db_url: ${{ secrets.DB_URL }}
+      TF_VAR_db_schema: ${{ vars.DB_SCHEMA }}
+      TF_VAR_redis_url: ${{ secrets.REDIS_URL }}
+      TF_VAR_redis_schema: ${{ vars.REDIS_SCHEMA }}
+      TF_VAR_resend_api_key: ${{ secrets.RESEND_API_KEY }}
+      TF_VAR_resend_audience_id: ${{ vars.RESEND_AUDIENCE_ID }}
+      TF_VAR_turnstile_site_key: ${{ vars.TURNSTILE_SITE_KEY }}
+      TF_VAR_turnstile_site_secret: ${{ secrets.TURNSTILE_SITE_SECRET }}
+      TF_VAR_api_token: ${{ secrets.API_TOKEN }}
+      TF_VAR_client_ip_hmac_key: ${{ secrets.CLIENT_IP_HMAC_KEY }}
+      TF_VAR_cloudflare_access_key_id: ${{ secrets.CLOUDFLARE_ACCESS_KEY_ID }}
+      TF_VAR_cloudflare_access_key_secret: ${{ secrets.CLOUDFLARE_ACCESS_KEY_SECRET }}
+      TF_VAR_cloudflare_endpoint: ${{ vars.CLOUDFLARE_ENDPOINT }}
+      TF_VAR_cloudflare_bucket_name: ${{ vars.CLOUDFLARE_BUCKET_NAME }}
+      TF_VAR_alarm_email: ${{ secrets.ALARM_EMAIL }}
+
+      # Optional: a missing secret becomes "", which leaves the variable unset on Lambda.
+      TF_VAR_origin_secret: ${{ secrets.ORIGIN_SECRET }}
+      TF_VAR_cloudflare_zone_id: ${{ vars.CLOUDFLARE_ZONE_ID }}
+      TF_VAR_cloudflare_purge_token: ${{ secrets.CLOUDFLARE_PURGE_TOKEN }}
+      TF_VAR_cloudinary_cloud_name: ${{ vars.CLOUDINARY_CLOUD_NAME }}
+      TF_VAR_cloudinary_api_key: ${{ secrets.CLOUDINARY_API_KEY }}
+      TF_VAR_cloudinary_api_secret: ${{ secrets.CLOUDINARY_API_SECRET }}
+      TF_VAR_gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
+      TF_VAR_gcloud_geocoding_api_key: ${{ secrets.GCLOUD_GEOCODING_API_KEY }}
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-unknown-linux-gnu
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: lambda-arm64
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: 0.13.0
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-lambda
+
+      - name: Build
+        run: cargo lambda build --release --arm64 --output-format zip --bin portfolio
+
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.15.9
+          terraform_wrapper: false
+
+      - name: Terraform init
+        working-directory: infra
+        run: >-
+          terraform init -input=false
+          -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}"
+          -backend-config="key=${{ vars.TF_STATE_KEY }}"
+          -backend-config="region=${{ vars.TF_STATE_REGION }}"
+
+      - name: Terraform plan
+        working-directory: infra
+        run: terraform plan -input=false -out=tfplan
+
+      - name: Terraform apply
+        working-directory: infra
+        run: terraform apply -input=false tfplan

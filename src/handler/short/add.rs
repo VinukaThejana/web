@@ -1,57 +1,40 @@
-use super::{CaptchaFailed, Failed, Invalid, Okay};
 use crate::{
-    config::{ENV, state::AppState},
+    config::state::AppState,
     database,
-    error::{AppError, HtmlError},
+    error::ResultExt,
+    handler::{
+        auth::check_admin_form,
+        form::{self, FormError, FormSpec, Subject},
+    },
     model::short::AddShort,
-    util::{ClientIp, cloudflare_verify, html},
+    util::ClientIp,
 };
-use axum::{
-    Form,
-    extract::State,
-    response::IntoResponse,
-};
-use validator::Validate;
+use axum::{Form, extract::State, response::Html};
 
-const FORM_ID: &str = "shorten-link-form";
+pub struct AddShortForm;
+
+impl FormSpec for AddShortForm {
+    const SUBJECT: Subject = Subject::Link;
+}
 
 pub async fn run(
     ClientIp(ip): ClientIp,
     State(state): State<AppState>,
     Form(payload): Form<AddShort>,
-) -> Result<impl IntoResponse, HtmlError> {
-    if !cloudflare_verify(state.http(), &payload.cf_turnstile_response, &ip).await {
-        return html::render(CaptchaFailed::new(FORM_ID));
-    }
+) -> Result<Html<String>, FormError<AddShortForm>> {
+    check_admin_form(&state, &ip, &payload).await?;
 
-    if let Err(e) = payload.validate() {
-        return html::render(Invalid::new(FORM_ID, &AppError::Validation(e).to_string()));
-    }
-
-    if payload.password != (*ENV.admin_password) {
-        return html::render(Invalid::new(FORM_ID, "password is incorrect"));
-    }
-
-    if let Err(e) = database::short::add(
-        state.db().await,
+    database::short::add(
+        state.db().await?,
         &payload.long_url,
         &payload.key,
         &payload.description,
     )
     .await
-    .map_err(AppError::from_database_error)
-    {
-        log::error!("failed to add key to the database: {}", e);
-        match e {
-            AppError::UniqueViolation { .. } => {
-                return html::render(Invalid::new(FORM_ID, "key is already in use"));
-            }
-            _ => return html::render(Failed::default()),
-        }
-    }
+    .conflict_msg("key is already in use")?;
 
-    html::render(Okay::new(
-        "Shortned",
+    form::success(
+        "Shortened",
         "Your link has been successfully shortened. You can now use it to access your content easily.",
-    ))
+    )
 }

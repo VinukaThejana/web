@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE experience SET title = $1, company = $2, description = $3, tags = $4, date = $5\n        WHERE id = $6",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Varchar",
+        "Varchar",
+        "Text",
+        "Varchar",
+        "Varchar",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2d4f98e9eb454e10b1dcfbe9b23be34bad0cbde592852f476d35394da50c70a6"
+}

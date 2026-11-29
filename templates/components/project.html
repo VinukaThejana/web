@@ -1,22 +1,25 @@
-<div class="p-5 bg-gray-800 rounded-lg border border-[#44475a] transition hover:shadow-md">
-  <h3 class="text-xl font-bold mb-2 text-gray-300">
-    <i class="fa-solid fa-link"></i>
-    <span class="text-green-400">
-      <a href="{{ project.url }}" target="_blank" rel="noopener noreferrer">
+{#- One project as a ruled row (about page), led by its race number: its
+    position in the list. #}
+<div class="pub-entry pub-project">
+  <span class="pub-rn" aria-hidden="true">{{ loop.index }}</span>
+  <div class="pub-entry-main">
+    <h3 class="pub-entry-title">
+      <a href="{{ project.url }}" target="_blank" rel="noopener noreferrer" class="pub-entry-link">
+        {{ crate::util::icon::LINK.svg("pub-entry-icon")|safe }}
         {{ project.title }}
       </a>
-    </span>
-  </h3>
-  <p class="text-gray-300 text-sm mb-3 leading-relaxed">
-    {{ project.description | safe }}
-  </p>
-  <div class="flex flex-wrap gap-2 mb-3">
-    {% for tag in project.tags %}
-    <span class="px-2 py-1 bg-[#44475a] rounded-sm text-xs text-gray-300">{{ tag }}</span>
-    {% endfor %}
+    </h3>
+    <p class="pub-entry-text">
+      {{ project.description | safe }}
+    </p>
+    <div class="pub-chips">
+      {% for tag in project.tags %}
+      <span class="pub-chip">{{ tag }}</span>
+      {% endfor %}
+    </div>
   </div>
-  <div class="flex items-center text-xs text-[#ff79c6]">
-    <i class="fa-regular fa-calendar mr-1"></i>
+  <span class="pub-when">
+    {{ crate::util::icon::CALENDAR.svg("")|safe }}
     <span>{{ project.date }}</span>
-  </div>
+  </span>
 </div>

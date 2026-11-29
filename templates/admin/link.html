@@ -1,0 +1,49 @@
+{#- One short link (`pages::admin::links`): its details and its target. #}
+{% extends "admin/layout.html" %}
+{% import "admin/macros.html" as ui %}
+
+{% block title %}/{{ link.key }} | Links{% endblock %}
+
+{% block head %}
+{% include "components/scripts/actions.html" %}
+{% endblock %}
+
+{% block band %}
+<div>
+  {% call ui::back("/admin/links", "Links") %}
+  <h1 class="adm-h1 adm-mono break-all">/{{ link.key }}</h1>
+  <p class="adm-band-sub">{{ crate::pages::admin::grouped(link.views) }} view{% if link.views != 1 %}s{% endif %} · created {{ link.created_at.format("%Y-%m-%d %H:%M") }} UTC</p>
+</div>
+<div class="adm-acts">
+  <button type="button" data-action="copy" data-copy-text="{{ origin }}/{{ link.key }}" data-copied="Copied" class="adm-act">{% call ui::icon("copy", "") %}<span><b>Copy short URL</b><small>{{ origin }}/{{ link.key }}</small></span></button>
+</div>
+{% endblock %}
+
+{% block content %}
+{% call ui::notice(notice) %}
+{% call ui::alert(error) %}
+
+<div class="adm-split">
+  <form method="post" action="/admin/links/{{ link.key|urlencode_strict }}" class="max-w-3xl">
+    <h2 class="adm-h2 mb-4">Target</h2>
+    <label for="long_url" class="adm-label">Target URL</label>
+    <input id="long_url" name="long_url" type="url" required maxlength="255" value="{{ link.long_url }}" class="adm-field adm-mono">
+    <p class="adm-hint">Visits redirect to the new target as soon as you save.</p>
+    <div class="mt-5 flex flex-wrap items-center gap-3">
+      <button type="submit" class="adm-btn adm-btn-primary">Save target</button>
+      <a href="/admin/links/{{ link.key|urlencode_strict }}/delete" class="adm-btn adm-btn-danger ml-auto">Delete link</a>
+    </div>
+  </form>
+
+  <aside class="adm-board adm-record" aria-label="This link">
+    <div class="adm-record-in">
+      <div class="adm-record-num"><b>{{ crate::pages::admin::grouped(link.views) }}</b><span>View{% if link.views != 1 %}s{% endif %}</span></div>
+      <dl>
+        <div><dt>Short URL</dt><dd><strong class="adm-mono">{{ origin }}/{{ link.key }}</strong></dd></div>
+        <div><dt>Created</dt><dd>{{ link.created_at.format("%Y-%m-%d %H:%M") }} UTC</dd></div>
+        <div><dt>Description</dt><dd>{{ link.description }}</dd></div>
+      </dl>
+    </div>
+  </aside>
+</div>
+{% endblock %}

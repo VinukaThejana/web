@@ -1,44 +1,33 @@
-use super::{CaptchaFailed, Invalid, Okay};
 use crate::{
-    config::{ENV, state::AppState},
-    error::{AppError, HtmlError},
+    config::state::AppState,
+    handler::{
+        auth::check_admin_form,
+        form::{self, FormError, FormSpec, Subject},
+        upload::objects,
+    },
     model::r2::DelResource,
-    util::{ClientIp, cloudflare_verify, html},
+    util::ClientIp,
 };
-use axum::{Form, extract::State, response::IntoResponse};
-use validator::Validate;
+use axum::{Form, extract::State, response::Html};
 
-const FORM_ID: &str = "delete-form";
+pub struct DeleteResourceForm;
 
+impl FormSpec for DeleteResourceForm {
+    const SUBJECT: Subject = Subject::Resource;
+}
+
+/// Deletes an object from the R2 bucket.
 pub async fn run(
     ClientIp(ip): ClientIp,
     State(state): State<AppState>,
     Form(payload): Form<DelResource>,
-) -> Result<impl IntoResponse, HtmlError> {
-    if !cloudflare_verify(state.http(), &payload.cf_turnstile_response, &ip).await {
-        return html::render(CaptchaFailed::new(FORM_ID));
-    }
+) -> Result<Html<String>, FormError<DeleteResourceForm>> {
+    check_admin_form(&state, &ip, &payload).await?;
 
-    if let Err(e) = payload.validate() {
-        return html::render(Invalid::new(FORM_ID, &AppError::Validation(e).to_string()));
-    }
+    objects::delete(&state, &payload.key).await?;
 
-    if payload.password != (*ENV.admin_password) {
-        return html::render(Invalid::new(FORM_ID, "password is incorrect"));
-    }
-
-    state
-        .s3()
-        .await
-        .delete_object()
-        .bucket(&*ENV.cloudflare_bucket_name)
-        .key(&payload.key)
-        .send()
-        .await
-        .map_err(AppError::from_generic_error)?;
-
-    html::render(Okay::new(
+    form::success(
         "Deleted",
         "The resource has been successfully deleted from the storage bucket.",
-    ))
+    )
 }

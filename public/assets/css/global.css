@@ -1,7 +1,4200 @@
 @import "tailwindcss";
 
+/*
+ * Self-hosted Google Fonts (latin subset only, weights 400–700), downloaded from
+ * fonts.gstatic.com: Roboto Flex v31 (body) and JetBrains Mono v24 (code).
+ * `?v=` is the Google Fonts version: bump it when replacing a file so the
+ * immutable cache entry is dropped. The Roboto Flex URL must match the
+ * `<link rel="preload">` in templates/layout.html exactly.
+ */
+@font-face {
+  font-family: "Roboto Flex";
+  font-style: normal;
+  font-weight: 400 700;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url(../fonts/roboto-flex-latin.woff2?v=31) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url(../fonts/jetbrains-mono-latin.woff2?v=24) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url(../fonts/jetbrains-mono-italic-latin.woff2?v=24) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/*
+ * The admin's condensed voice (used only under `.adm`): Roboto Flex on its
+ * width axis, latin subset, self-hosted from fonts.gstatic.com. A separate
+ * family and file, so the public site's Roboto Flex face above is untouched.
+ * The descriptor pins the width at 72%: the browser clamps the width axis
+ * into it whatever `font-stretch` a rule computes. The file keeps the optical
+ * size axis too; without it the width axis barely narrows. Source (CSS2 API):
+ * https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap
+ */
+@font-face {
+  font-family: "Roboto Flex Condensed";
+  font-style: normal;
+  font-weight: 700 800;
+  font-stretch: 72%;
+  font-display: swap;
+  src: url(../fonts/roboto-flex-wdth-latin.woff2?v=31) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/*
+ * The public site's condensed voice (`.pub`, see the end of this file): the
+ * admin face above cut down for readers, 26 KB instead of 196 KB. Width
+ * pinned at the admin's 72%, weight limited to 700–800 and optical size to
+ * 14–60 (so it renders like the admin's at every size used), and only the
+ * glyphs in `unicode-range`; anything else falls back to Roboto Flex. Made
+ * with fontTools' instancer and subsetter from roboto-flex-wdth-latin.woff2.
+ * The URL must match the `<link rel="preload">` in templates/layout.html.
+ */
+@font-face {
+  font-family: "Roboto Flex Cond";
+  font-style: normal;
+  font-weight: 700 800;
+  font-display: swap;
+  src: url(../fonts/roboto-flex-cond-public.woff2?v=1) format("woff2");
+  unicode-range: U+0020-007E, U+00A0, U+00A9, U+00B7, U+00D7, U+2013-2014, U+2018-2019, U+201C-201D, U+2022, U+2026, U+2190, U+2192;
+}
 
 html {
   font-family: "Roboto Flex", ui-sans-serif, system-ui, sans-serif;
 }
 
+/* The site is dark only: native form controls and scrollbars follow suit. */
+:root {
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@layer components {
+  /* Inline SVG icons (src/util/icon.rs), sized like the icon-font glyphs they replace. */
+  .icon {
+    display: inline-block;
+    height: 1em;
+    width: auto;
+    overflow: visible;
+    vertical-align: -0.125em;
+  }
+
+  /* htmx injects these too, but only once its deferred script has run. */
+  .htmx-indicator {
+    opacity: 0;
+  }
+
+  .htmx-request .htmx-indicator,
+  .htmx-request.htmx-indicator {
+    opacity: 1;
+    transition: opacity 200ms ease-in;
+  }
+}
+
+@layer utilities {
+  /* An indicator that also has `hidden` takes no space until its request starts.
+     More specific than `.hidden`, which lives in the same layer. */
+  .htmx-request .htmx-indicator.hidden,
+  .htmx-request.htmx-indicator.hidden {
+    display: inline-block;
+  }
+}
+
+/*
+ * The admin area (templates/admin/*, `<body class="adm">`): "Racing livery"
+ * in the public site's colours. A card-navy shell (top bar and page-head
+ * band) with one green stripe, green as the only action/selection colour,
+ * pink only for race-number roundels, darker pit-board slabs on the deep
+ * navy ground. Roboto Flex for text; Roboto Flex condensed (width axis)
+ * uppercase for headings, tabs, buttons and big numerals; JetBrains Mono for
+ * keys, slugs and URLs. Motion only on state changes: 160–200ms, strong ease-out, press
+ * to scale(0.97). Approved mock: .impeccable/mocks/livery-approved.frag.html.
+ */
+@layer components {
+  .adm {
+    /* The public site's night palette (Tailwind v4 grays, the site's green
+       and pink): ground, card navy for the shell and panels, a darker
+       pit-board navy for slabs. Green is the one action/selection colour;
+       pink marks race-number roundels only. */
+    --ground: #101828;
+    --shell: #1e2939;
+    --surface: #1e2939;
+    --pit: #0b1220;
+    --hover: #162032;
+    --line: #2b3546;
+    --rule: #4a5565;
+    --edge: #6a7282;
+    --ink: #f3f4f6;
+    --soft: #d1d5dc;
+    --muted: #99a1af;
+    --label: #99a1af;
+    --go: #05df72;
+    --go-hi: #7bf1a8;
+    --go-ink: #03170b;
+    --go-ledge: #016630;
+    --go-ring: rgb(5 223 114 / 0.3);
+    --mark: #ff79c6;
+    --navy-btn: #101828;
+    --navy-hi: #364153;
+    --ledge: #03060c;
+    --red: #ff6467;
+    --red-fill: #c62828;
+    /* The danger fill's hover/press step; white text stays above 4.5:1. */
+    --red-fill-hi: #dc2f2f;
+    --placeholder: #99a1af;
+    --skeleton: #2b3646;
+    --drop: rgb(5 223 114 / 0.08);
+    /* The preview shows a post as the public site renders it: its dark ground. */
+    --preview-ground: #101828;
+    --preview-ink: #f3f4f6;
+    --sans: "Roboto Flex", ui-sans-serif, system-ui, sans-serif;
+    /* Headings, tabs, buttons, pills and big numerals: Roboto Flex on its
+       width axis, condensed (see the "Roboto Flex Condensed" face). */
+    --cond: "Roboto Flex Condensed", "Roboto Flex", "Arial Narrow", sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --ease: cubic-bezier(0.23, 1, 0.32, 1);
+
+    color-scheme: dark;
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 1rem;
+    line-height: 1.5;
+    caret-color: var(--go);
+    accent-color: var(--go);
+    scrollbar-color: var(--rule) var(--ground);
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .adm ::selection {
+    background: rgb(5 223 114 / 0.3);
+    color: var(--ink);
+  }
+
+  .adm :focus-visible {
+    outline: 3px solid var(--go);
+    outline-offset: 3px;
+  }
+
+  /* On green fills the focus ring turns light. */
+  .adm-tab[aria-current="page"]:focus-visible,
+  .adm-act-pri:focus-visible,
+  .adm-btn-primary:focus-visible {
+    outline-color: var(--ink);
+  }
+
+  .adm a {
+    text-underline-offset: 3px;
+  }
+
+  .adm-mono {
+    font-family: var(--mono);
+    font-size: 0.875em;
+    font-variant-ligatures: none;
+  }
+
+  .adm-num {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .adm-muted {
+    color: var(--muted);
+  }
+
+  .adm-icon {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  .adm-skip {
+    position: fixed;
+    top: 0.5rem;
+    left: 0.5rem;
+    z-index: 50;
+    padding: 0.5rem 1rem;
+    background: var(--pit);
+    color: var(--ink);
+    transform: translateY(-200%);
+  }
+
+  .adm-skip:focus {
+    transform: none;
+  }
+
+  /* ---- Shell: blue bar, orange stripe, condensed tabs ---- */
+  .adm-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "brand account" "tabs tabs";
+    align-items: center;
+    background: var(--shell);
+    border-bottom: 5px solid var(--go);
+  }
+
+  .adm-brand {
+    grid-area: brand;
+    display: flex;
+    align-items: baseline;
+    gap: 0.625rem;
+    padding: 0 1rem;
+    font: 800 1.4375rem/1 var(--cond);
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+
+  .adm-brand small {
+    font: 500 0.8125rem/1 var(--sans);
+    letter-spacing: 0.1em;
+    color: var(--soft);
+  }
+
+  .adm-tabs {
+    grid-area: tabs;
+    display: flex;
+    padding-left: 0.25rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .adm-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .adm-tab {
+    display: flex;
+    flex: none;
+    align-items: center;
+    height: 2.75rem;
+    padding: 0 0.9375rem;
+    font: 700 1.0625rem/1 var(--cond);
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--ink);
+    white-space: nowrap;
+    transition: background-color 160ms var(--ease);
+  }
+
+  .adm-tab:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .adm-tab[aria-current="page"] {
+    background: var(--go);
+    color: var(--go-ink);
+  }
+
+  .adm-account {
+    grid-area: account;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    height: 3.625rem;
+    padding: 0 1rem 0 0.75rem;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    text-align: right;
+    cursor: pointer;
+    transition: background-color 160ms var(--ease);
+  }
+
+  .adm-account:has(+ :popover-open) {
+    background: rgb(255 255 255 / 0.07);
+  }
+
+  .adm-who {
+    display: none;
+  }
+
+  .adm-who b {
+    display: block;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    line-height: 1.2;
+  }
+
+  .adm-who span {
+    display: block;
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
+    color: var(--soft);
+  }
+
+  .adm-av {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+    background: var(--pit);
+    color: var(--ink);
+    font: 800 0.9375rem/1 var(--cond);
+    letter-spacing: 0.05em;
+    transition: transform 160ms var(--ease);
+  }
+
+  .adm-account:active .adm-av {
+    transform: scale(0.97);
+  }
+
+  .adm-account .adm-icon {
+    display: none;
+  }
+
+  @media (min-width: 64rem) {
+    .adm-bar {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      grid-template-areas: "brand tabs account";
+      align-items: stretch;
+      height: 4.75rem;
+      padding: 0 2.5rem;
+      border-bottom-width: 6px;
+    }
+
+    .adm-brand {
+      align-self: center;
+      margin-right: 1.5rem;
+      padding: 0;
+      font-size: 1.625rem;
+    }
+
+    /* Eight tabs fit beside the account from 90rem; narrower desktops get
+       tighter tabs and, below about 80rem, scroll them sideways like phones
+       (shell.js keeps the current one in view). */
+    .adm-tabs {
+      padding: 0;
+    }
+
+    .adm-tab {
+      height: auto;
+      padding: 0 0.8125rem;
+      font-size: 1.0625rem;
+    }
+
+    .adm-account {
+      height: auto;
+      margin-right: -0.75rem;
+      padding: 0 0.75rem;
+    }
+
+    .adm-who,
+    .adm-account .adm-icon {
+      display: block;
+    }
+
+    .adm-av {
+      width: 2.5rem;
+      height: 2.5rem;
+      font-size: 1rem;
+    }
+  }
+
+  @media (min-width: 90rem) {
+    .adm-brand {
+      margin-right: 2.75rem;
+    }
+
+    .adm-tabs {
+      overflow: visible;
+    }
+
+    .adm-tab {
+      padding: 0 1.25rem;
+      font-size: 1.1875rem;
+    }
+  }
+
+  /* The account menu (popover): who, account, purge (owners), log out. */
+  .adm-menu {
+    position: fixed;
+    inset: 3.75rem 0.75rem auto auto;
+    margin: 0;
+    min-width: 15rem;
+    padding: 0.375rem;
+    border: 2px solid var(--edge);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--ink);
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+    transform-origin: top right;
+    transition:
+      opacity 120ms var(--ease),
+      transform 120ms var(--ease),
+      overlay 120ms allow-discrete,
+      display 120ms allow-discrete;
+  }
+
+  .adm-menu:popover-open {
+    opacity: 1;
+    transform: none;
+    transition-duration: 180ms;
+  }
+
+  @starting-style {
+    .adm-menu:popover-open {
+      opacity: 0;
+      transform: translateY(-4px) scale(0.97);
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .adm-menu {
+      inset: 4.5rem 1.5rem auto auto;
+    }
+  }
+
+  .adm-menu-who {
+    padding: 0.5rem 0.625rem 0.625rem;
+    margin-bottom: 0.375rem;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.8125rem;
+    color: var(--muted);
+  }
+
+  .adm-menu-who strong {
+    display: block;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .adm-menu-item {
+    display: flex;
+    width: 100%;
+    padding: 0.5rem 0.625rem;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--ink);
+    font: 700 1.0625rem/1.2 var(--cond);
+    letter-spacing: 0.06em;
+    text-align: left;
+    text-transform: uppercase;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 160ms var(--ease), color 160ms var(--ease);
+  }
+
+  .adm-menu-item[aria-current="page"] {
+    color: var(--go);
+  }
+
+  .adm-menu-group,
+  .adm-menu-group + form {
+    margin-top: 0.375rem;
+    padding-top: 0.375rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .adm-menu-status {
+    padding: 0.125rem 0.625rem 0.375rem;
+    font-size: 0.875rem;
+  }
+
+  .adm-menu-status:empty {
+    display: none;
+  }
+
+  /* ---- Page-head band: title, status line, actions ---- */
+  .adm-band {
+    background: var(--shell);
+  }
+
+  .adm-band-in {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1.125rem 2rem;
+    padding: 1.25rem 1rem 1.5rem;
+  }
+
+  .adm-band-in > :first-child {
+    min-width: 0;
+  }
+
+  .adm-h1 {
+    font: 800 2.75rem/0.9 var(--cond);
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+  }
+
+  .adm-band-sub {
+    margin-top: 0.5rem;
+    font-size: 0.875rem;
+    color: var(--soft);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .adm-band .adm-pill {
+    vertical-align: 0.5em;
+  }
+
+  .adm-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    margin-bottom: 0.75rem;
+    font: 700 0.9375rem/1 var(--cond);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--soft);
+    text-decoration: none;
+  }
+
+  .adm-back .adm-icon {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .adm-acts {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    width: 100%;
+  }
+
+  /* The band's big actions: icon, condensed label, a small hint. */
+  .adm-act {
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+    height: 3.625rem;
+    padding: 0 1.25rem;
+    border: 2px solid var(--navy-btn);
+    border-radius: 6px;
+    background: var(--navy-btn);
+    color: var(--ink);
+    box-shadow: 0 4px 0 var(--ledge);
+    font: inherit;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+      background-color 160ms var(--ease),
+      transform 110ms var(--ease),
+      box-shadow 110ms var(--ease);
+  }
+
+  /* The press: the button drops onto its ledge. */
+  .adm-act:active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 var(--ledge);
+  }
+
+  /* Phones: label left, hint right, on one line. */
+  .adm-act > span {
+    display: flex;
+    flex: 1;
+    align-items: baseline;
+    min-width: 0;
+    gap: 0.75rem;
+  }
+
+  .adm-act b {
+    flex: none;
+    font: 700 1.3125rem/1 var(--cond);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .adm-act small {
+    margin-left: auto;
+    overflow: hidden;
+    font-size: 0.75rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--soft);
+  }
+
+  .adm-act-pri {
+    border-color: var(--go);
+    background: var(--go);
+    color: var(--go-ink);
+    box-shadow: 0 4px 0 var(--go-ledge);
+  }
+
+  .adm-act-pri:active {
+    box-shadow: 0 1px 0 var(--go-ledge);
+  }
+
+  .adm-act-pri small {
+    color: var(--go-ink);
+  }
+
+  @media (min-width: 64rem) {
+    .adm-band-in {
+      flex-wrap: nowrap;
+      padding: 1.375rem 2.5rem 1.875rem;
+    }
+
+    .adm-h1 {
+      font-size: 3.75rem;
+      line-height: 0.88;
+    }
+
+    .adm-band-sub {
+      margin-top: 0.625rem;
+      font-size: 0.9375rem;
+    }
+
+    .adm-acts {
+      flex-direction: row;
+      flex: none;
+      gap: 0.875rem;
+      width: auto;
+    }
+
+    .adm-act {
+      height: 4.25rem;
+      padding: 0 1.75rem 0 1.25rem;
+    }
+
+    .adm-act .adm-icon {
+      width: 1.5rem;
+      height: 1.5rem;
+    }
+
+    .adm-act > span {
+      display: block;
+      flex: none;
+    }
+
+    .adm-act b {
+      display: block;
+      font-size: 1.4375rem;
+    }
+
+    .adm-act small {
+      display: block;
+      margin: 0.3125rem 0 0;
+      font-size: 0.8125rem;
+    }
+  }
+
+  /* ---- Work area ---- */
+  .adm-body {
+    padding: 1.25rem 1rem 4rem;
+  }
+
+  @media (min-width: 64rem) {
+    .adm-body {
+      padding: 1.75rem 2.5rem 5rem;
+    }
+  }
+
+  .adm-hd {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+  }
+
+  .adm-hd > span {
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+
+  .adm-h2 {
+    font: 800 1.5rem/1 var(--cond);
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+
+  .adm-h3 {
+    font: 700 1.25rem/1 var(--cond);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  @media (min-width: 64rem) {
+    .adm-h2 {
+      font-size: 1.875rem;
+    }
+  }
+
+  .adm-lede {
+    margin-top: 0.375rem;
+    font-size: 0.9375rem;
+    color: var(--muted);
+  }
+
+  .adm-section {
+    margin-top: 2.75rem;
+  }
+
+  .adm-link {
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: var(--go);
+    text-decoration-thickness: 2px;
+    transition: color 160ms var(--ease);
+  }
+
+  .adm-title-link {
+    color: var(--ink);
+    font-weight: 500;
+    text-decoration: none;
+    transition: color 160ms var(--ease);
+  }
+
+  .adm-subtabs {
+    display: flex;
+    gap: 1.5rem;
+    margin-bottom: 1.25rem;
+    border-bottom: 2px solid var(--edge);
+  }
+
+  .adm-subtab {
+    position: relative;
+    padding: 0.5rem 0;
+    font: 700 1.125rem/1 var(--cond);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-decoration: none;
+    transition: color 160ms var(--ease);
+  }
+
+  .adm-subtab[aria-current="page"] {
+    color: var(--ink);
+  }
+
+  .adm-subtab[aria-current="page"]::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 -2px;
+    height: 5px;
+    background: var(--go);
+  }
+
+  /* ---- Buttons: one shape; outline (default), primary, navy, danger ---- */
+  .adm-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.375rem 1.125rem;
+    border: 2px solid var(--edge);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ink);
+    font: 700 1.0625rem/1 var(--cond);
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    transition:
+      background-color 160ms var(--ease),
+      border-color 160ms var(--ease),
+      color 160ms var(--ease),
+      transform 110ms var(--ease),
+      box-shadow 110ms var(--ease);
+  }
+
+  /* Outline buttons press by shrinking; ledged ones (below) drop instead. */
+  .adm-btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  .adm-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .adm-btn-primary,
+  .adm-btn-navy,
+  .adm-btn-danger-solid {
+    box-shadow: 0 3px 0 var(--ledge);
+  }
+
+  .adm-btn-primary:active:not(:disabled),
+  .adm-btn-navy:active:not(:disabled),
+  .adm-btn-danger-solid:active:not(:disabled) {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 var(--ledge);
+  }
+
+  .adm-btn-primary:active:not(:disabled) {
+    box-shadow: 0 1px 0 var(--go-ledge);
+  }
+
+  .adm-btn-primary {
+    border-color: var(--go);
+    background: var(--go);
+    color: var(--go-ink);
+    box-shadow: 0 3px 0 var(--go-ledge);
+  }
+
+  /* On the deep ground a navy button takes the lighter navy step. */
+  .adm-btn-navy {
+    border-color: var(--navy-hi);
+    background: var(--navy-hi);
+    color: var(--ink);
+  }
+
+  .adm-btn-danger {
+    border-color: var(--red);
+    color: var(--red);
+  }
+
+  .adm-btn-danger-solid {
+    border-color: var(--ledge);
+    background: var(--red-fill);
+    color: var(--ink);
+  }
+
+  /* The band's save buttons (post editor): as tall as the band's actions. */
+  .adm-btn-lg {
+    min-height: 3.5rem;
+    padding: 0 1.75rem;
+    font-size: 1.3125rem;
+  }
+
+  .adm-btn-sm {
+    min-height: 2.25rem;
+    padding: 0.25rem 0.75rem;
+    font-size: 0.9375rem;
+  }
+
+  @media (pointer: coarse) {
+    .adm-btn-sm {
+      min-height: 2.75rem;
+    }
+  }
+
+  /* ---- Form controls ---- */
+  .adm-label {
+    display: block;
+    margin-bottom: 0.375rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .adm-opt {
+    font-weight: 400;
+    color: var(--muted);
+  }
+
+  .adm-field {
+    display: block;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    /* --edge, not --rule: a field's outline needs 3:1 against the ground. */
+    border: 1.5px solid var(--edge);
+    border-radius: 6px;
+    background: var(--ground);
+    color: var(--ink);
+    font: inherit;
+    font-size: 1rem;
+    transition:
+      border-color 160ms var(--ease),
+      box-shadow 160ms var(--ease);
+  }
+
+  .adm-field::placeholder {
+    color: var(--placeholder);
+  }
+
+  .adm-field:focus {
+    outline: none;
+    border-color: var(--go);
+    box-shadow: 0 0 0 3px var(--go-ring);
+  }
+
+  .adm-field:user-invalid {
+    border-color: var(--red);
+  }
+
+  .adm-field:read-only {
+    background: var(--hover);
+  }
+
+  .adm-field.adm-mono,
+  .adm-editor .adm-field {
+    font-family: var(--mono);
+    font-variant-ligatures: none;
+    font-feature-settings: "calt" 0, "liga" 0;
+  }
+
+  .adm-field.adm-mono {
+    font-size: 0.9375rem;
+  }
+
+  .adm-hint {
+    margin-top: 0.375rem;
+    font-size: 0.8125rem;
+    color: var(--muted);
+  }
+
+  /* Selects share the field look; the native arrow is replaced by a drawn chevron. */
+  select.adm-field {
+    appearance: none;
+    padding-right: 2.5rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2399a1af' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.875rem center;
+    background-size: 1rem;
+    cursor: pointer;
+  }
+
+  select.adm-field option {
+    background: var(--ground);
+    color: var(--ink);
+  }
+
+  /* Segmented control: a radio group drawn as one framed strip of condensed
+     tabs; the chosen one fills green, like the active nav tab. The radios stay
+     real inputs (keyboard arrows, form values), only visually hidden. */
+  .adm-seg {
+    display: inline-flex;
+    max-width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 1.5px solid var(--edge);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .adm-seg label {
+    position: relative;
+    display: flex;
+    flex: 1 1 auto;
+  }
+
+  .adm-seg label + label {
+    border-left: 1px solid var(--line);
+  }
+
+  .adm-seg input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .adm-seg span {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 1rem;
+    color: var(--soft);
+    font: 700 0.9375rem/1 var(--cond);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    transition:
+      background-color 160ms var(--ease),
+      color 160ms var(--ease);
+  }
+
+  .adm-seg input:checked + span {
+    background: var(--go);
+    color: var(--go-ink);
+  }
+
+  .adm-seg input:focus-visible + span {
+    outline: 3px solid var(--go-hi);
+    outline-offset: -3px;
+  }
+
+  .adm-seg input:disabled + span {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .adm-seg input:not(:checked):not(:disabled):hover + span {
+      background: var(--hover);
+      color: var(--ink);
+    }
+  }
+
+  /* A strip that would overflow a phone fills the width instead. */
+  @media (max-width: 40rem) {
+    .adm-seg {
+      display: flex;
+      width: 100%;
+    }
+  }
+
+  .adm-seg-note {
+    margin-top: 0.375rem;
+    font-size: 0.8125rem;
+    color: var(--muted);
+  }
+
+  /* ---- Status: pills, notices, live lines ---- */
+  .adm-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.3125rem 0.75rem 0.25rem;
+    border: 1.5px solid var(--edge);
+    border-radius: 999px;
+    color: var(--ink);
+    font: 700 0.8125rem/1 var(--cond);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .adm-pill-pub {
+    border-color: var(--go);
+    background: var(--pit);
+    color: var(--go);
+  }
+
+  .adm-pill-role {
+    border-color: var(--rule);
+    color: var(--muted);
+  }
+
+  .adm-pill-bad {
+    border-color: var(--red);
+    color: var(--red);
+  }
+
+  .adm-note,
+  .adm-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.625rem;
+    margin-bottom: 1.5rem;
+    padding: 0.75rem 1rem;
+    border: 2px solid var(--edge);
+    border-radius: 6px;
+    background: var(--surface);
+    font-weight: 500;
+  }
+
+  .adm-note .adm-icon {
+    color: var(--go);
+  }
+
+  .adm-alert {
+    border-color: var(--red);
+    color: var(--red);
+    white-space: pre-line;
+  }
+
+  .adm-status {
+    font-size: 0.9375rem;
+    font-weight: 500;
+  }
+
+  .adm-status:empty {
+    display: none;
+  }
+
+  .adm .htmx-indicator,
+  .adm .htmx-request .htmx-indicator,
+  .adm .htmx-request.htmx-indicator {
+    transition: opacity 180ms var(--ease);
+  }
+
+  /* A status line htmx swaps in: fades in once. */
+  .adm-flash {
+    display: inline-block;
+    transition:
+      opacity 180ms var(--ease),
+      transform 180ms var(--ease);
+  }
+
+  @starting-style {
+    .adm-flash {
+      opacity: 0;
+      transform: translateY(3px);
+    }
+  }
+
+  .adm-panel {
+    padding: 1.25rem;
+    border: 2px solid var(--edge);
+    border-radius: 6px;
+    background: var(--surface);
+  }
+
+  @media (min-width: 64rem) {
+    .adm-panel {
+      padding: 1.5rem;
+    }
+  }
+
+  /* ---- Lists and tables ---- */
+  .adm-scroll {
+    overflow-x: auto;
+  }
+
+  .adm-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .adm-table th {
+    padding: 0.5rem 0.75rem;
+    border-bottom: 2px solid var(--edge);
+    font: 700 0.9375rem/1 var(--cond);
+    letter-spacing: 0.09em;
+    text-align: left;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .adm-table td {
+    padding: 0.75rem;
+    border-bottom: 1px solid var(--line);
+    vertical-align: middle;
+  }
+
+  .adm-table tr > :first-child {
+    padding-left: 0;
+  }
+
+  .adm-table tr > :last-child {
+    padding-right: 0;
+  }
+
+  .adm-table .adm-end {
+    text-align: right;
+  }
+
+  .adm-sub {
+    display: block;
+    margin-top: 0.125rem;
+    font-size: 0.8125rem;
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .adm-rows > li {
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .adm-rows > li:first-child {
+    border-top: 2px solid var(--edge);
+  }
+
+  /* ---- Home: recent changes, totals board, top links ---- */
+  .adm-home {
+    display: grid;
+    gap: 2.5rem;
+  }
+
+  @media (min-width: 64rem) {
+    .adm-home {
+      grid-template-columns: minmax(0, 1fr) 22.5rem;
+      gap: 3.5rem;
+    }
+  }
+
+  .adm-day {
+    display: flex;
+    align-items: baseline;
+    gap: 0.625rem;
+    padding: 1rem 0 0.4375rem;
+    border-bottom: 2px solid var(--edge);
+  }
+
+  .adm-day h3 {
+    font: 700 1.1875rem/1 var(--cond);
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+  }
+
+  .adm-day span,
+  .adm-day em {
+    font-size: 0.8125rem;
+    font-style: normal;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .adm-day em {
+    margin-left: auto;
+  }
+
+  .adm-row {
+    display: grid;
+    grid-template-columns: 2.625rem minmax(0, 1fr) auto;
+    align-items: center;
+    min-height: 3.625rem;
+    border-bottom: 1px solid var(--line);
+    color: inherit;
+    text-decoration: none;
+    transition: background-color 160ms var(--ease);
+  }
+
+  .adm-row:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .adm-rn {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    padding-top: 1px;
+    border: 2px solid var(--mark);
+    border-radius: 50%;
+    background: var(--ground);
+    color: var(--mark);
+    font: 800 1.0625rem/1 var(--cond);
+  }
+
+  .adm-t {
+    display: none;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .adm-what {
+    min-width: 0;
+  }
+
+  .adm-what b {
+    display: block;
+    overflow: hidden;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .adm-what > span {
+    display: block;
+    font-size: 0.8125rem;
+    line-height: 1.35;
+    color: var(--muted);
+  }
+
+  .adm-what code {
+    font: 500 0.875rem/1.2 var(--mono);
+    font-variant-ligatures: none;
+  }
+
+  .adm-what code.adm-dst {
+    font-size: 0.8125rem;
+    font-weight: 400;
+    color: var(--muted);
+  }
+
+  .adm-arrow {
+    margin: 0 0.375rem;
+    font-size: 0.8125rem;
+    color: var(--muted);
+  }
+
+  .adm-meta {
+    display: flex;
+    justify-self: end;
+    align-items: baseline;
+    gap: 0.3125rem;
+    padding-left: 0.625rem;
+  }
+
+  .adm-meta small {
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+
+  .adm-v {
+    font: 700 1.3125rem/1 var(--cond);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .adm-chev {
+    display: none;
+    justify-self: end;
+    width: 1rem;
+    height: 1rem;
+    color: var(--muted);
+  }
+
+  .adm-row .adm-when {
+    display: inline;
+  }
+
+  @media (min-width: 64rem) {
+    .adm-row {
+      grid-template-columns: 2.875rem 3.75rem minmax(0, 1fr) 9.375rem 1.375rem;
+      min-height: 3.125rem;
+    }
+
+    .adm-t,
+    .adm-chev {
+      display: block;
+    }
+
+    .adm-row .adm-when {
+      display: none;
+    }
+
+    .adm-meta {
+      padding-left: 0;
+    }
+  }
+
+  .adm-board {
+    display: grid;
+    gap: 6px;
+    margin-top: 0.875rem;
+    padding: 6px;
+    border: 2px solid var(--edge);
+    border-radius: 6px;
+    background: var(--surface);
+  }
+
+  .adm-slab {
+    display: grid;
+    grid-template-columns: 7.5rem minmax(0, 1fr) 1rem;
+    align-items: center;
+    gap: 1rem;
+    height: 4.5rem;
+    padding: 0 1.125rem;
+    border-radius: 3px;
+    background: var(--pit);
+    color: var(--ink);
+    text-decoration: none;
+    transition: background-color 160ms var(--ease);
+  }
+
+  .adm-slab b {
+    font: 800 3.5rem/1 var(--cond);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .adm-slab span {
+    font: 700 1.125rem/1 var(--cond);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--label);
+  }
+
+  .adm-slab small {
+    display: block;
+    margin-top: 0.3125rem;
+    font: 400 0.8125rem/1 var(--sans);
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--soft);
+  }
+
+  .adm-slab .adm-chev {
+    display: block;
+    color: var(--soft);
+  }
+
+  .adm-lk {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 0.4375rem 0.75rem;
+    padding: 0.625rem 0 0.6875rem;
+    border-bottom: 1px solid var(--line);
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .adm-lk code {
+    overflow: hidden;
+    font: 500 0.875rem/1.2 var(--mono);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .adm-lk b {
+    font: 700 1.1875rem/1 var(--cond);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* A share bar: --w is the link's share of the top link's views. */
+  .adm-lk i {
+    grid-column: 1 / -1;
+    display: block;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--line);
+  }
+
+  .adm-lk i::before {
+    content: "";
+    display: block;
+    width: var(--w);
+    height: 100%;
+    border-radius: 2px;
+    background: var(--go);
+  }
+
+  /* ---- Post editor ---- */
+  .adm-editor {
+    display: grid;
+    gap: 1.25rem;
+  }
+
+  .adm-editor .adm-field {
+    min-height: 55vh;
+    padding: 1rem;
+    font-size: 1rem;
+    line-height: 1.7;
+    resize: vertical;
+    tab-size: 2;
+  }
+
+  .adm-preview {
+    max-height: 70vh;
+    overflow-y: auto;
+    padding: 1rem 1.25rem;
+    border: 2px solid var(--edge);
+    border-radius: 6px;
+    background: var(--preview-ground);
+    color: var(--preview-ink);
+  }
+
+  @media (min-width: 64rem) {
+    .adm-editor {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: start;
+    }
+
+    .adm-editor .adm-field {
+      height: 70vh;
+      font-size: 0.875rem;
+    }
+
+    .adm-preview {
+      height: 70vh;
+      max-height: none;
+    }
+  }
+
+  /* Phones: the save actions stay at hand (the band holds them on desktop). */
+  .adm-actionbar {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.625rem;
+    margin-top: 1.5rem;
+    padding: 0.75rem 0 calc(0.75rem + env(safe-area-inset-bottom));
+    border-top: 5px solid var(--go);
+    background: var(--shell);
+    box-shadow: 0 0 0 100vmax var(--shell);
+    clip-path: inset(0 -100vmax);
+  }
+
+  /* Fields scrolled into view (focus, Tab) stop above the sticky bar. */
+  html:has(.adm-actionbar) {
+    scroll-padding-bottom: 6.5rem;
+  }
+
+  @media (min-width: 64rem) {
+    .adm-actionbar {
+      display: none;
+    }
+
+    html:has(.adm-actionbar) {
+      scroll-padding-bottom: 0;
+    }
+  }
+
+  .adm-skeleton {
+    display: grid;
+    gap: 0.75rem;
+    padding: 0.25rem 0;
+  }
+
+  .adm-skeleton span {
+    display: block;
+    height: 0.75rem;
+    border-radius: 3px;
+    background: var(--skeleton);
+    animation: adm-pulse 1.4s ease-in-out infinite;
+  }
+
+  .adm-skeleton span:nth-child(1) {
+    width: 55%;
+    height: 1.25rem;
+  }
+
+  .adm-skeleton span:nth-child(3n) {
+    width: 80%;
+  }
+
+  .adm-skeleton span:nth-child(4n) {
+    width: 65%;
+  }
+
+  @keyframes adm-pulse {
+    50% {
+      opacity: 0.45;
+    }
+  }
+
+  /* ---- Assets ---- */
+  .adm-drop {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 2rem 1rem;
+    border: 2px dashed var(--rule);
+    border-radius: 6px;
+    background: var(--ground);
+    text-align: center;
+    cursor: pointer;
+    transition:
+      border-color 160ms var(--ease),
+      background-color 160ms var(--ease);
+  }
+
+  .adm-drop:focus-within,
+  .adm-drop[data-dragging] {
+    border-color: var(--go);
+    background: var(--drop);
+  }
+
+  .adm-drop .adm-icon {
+    width: 2rem;
+    height: 2rem;
+    color: var(--soft);
+  }
+
+  .adm progress {
+    width: 12rem;
+    height: 0.375rem;
+  }
+
+  .adm-files {
+    display: grid;
+    gap: 1.5rem 1rem;
+    grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  }
+
+  .adm-thumb {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    border: 2px solid var(--edge);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--muted);
+    object-fit: contain;
+  }
+
+  /* Hover only where a pointer hovers. */
+  @media (hover: hover) and (pointer: fine) {
+    .adm-tab:not([aria-current]):hover,
+    .adm-account:hover {
+      background: rgb(255 255 255 / 0.07);
+    }
+
+    .adm-menu-item:hover {
+      background: var(--hover);
+    }
+
+    .adm-menu-item.adm-danger-hover:hover {
+      color: var(--red);
+    }
+
+    .adm-act:hover {
+      background: var(--navy-hi);
+    }
+
+    .adm-act-pri:hover {
+      background: var(--go-hi);
+    }
+
+    .adm-btn:hover:not(:disabled) {
+      background: rgb(255 255 255 / 0.06);
+    }
+
+    .adm-btn-primary:hover:not(:disabled) {
+      background: var(--go-hi);
+    }
+
+    .adm-btn-navy:hover:not(:disabled) {
+      border-color: var(--rule);
+      background: var(--rule);
+    }
+
+    .adm-btn-danger:hover:not(:disabled) {
+      background: rgb(255 100 103 / 0.12);
+    }
+
+    .adm-btn-danger-solid:hover:not(:disabled) {
+      background: var(--red-fill-hi);
+    }
+
+    .adm-field:hover:not(:focus, :read-only) {
+      border-color: var(--muted);
+    }
+
+    .adm-row:hover,
+    .adm-lk:hover {
+      background: var(--hover);
+    }
+
+    .adm-slab:hover {
+      background: var(--navy-hi);
+    }
+
+    .adm-title-link:hover,
+    .adm-link:hover,
+    .adm-back:hover,
+    .adm-subtab:hover {
+      color: var(--go);
+    }
+
+    .adm-drop:hover {
+      border-color: var(--go);
+    }
+  }
+
+  /* Reduced motion: keep the fades, drop the movement. Layered `!important`
+     outranks the site-wide reduced-motion rule above. */
+  @media (prefers-reduced-motion: reduce) {
+    .adm-menu,
+    .adm-menu:popover-open,
+    .adm-flash {
+      transform: none;
+      transition-duration: 150ms !important;
+    }
+
+    .adm-btn:active,
+    .adm-act:active,
+    .adm-account:active .adm-av {
+      transform: none !important;
+    }
+
+    /* Keep each ledge at its resting depth; the press shows by colour only. */
+    .adm-act:active {
+      box-shadow: 0 4px 0 var(--ledge) !important;
+    }
+
+    .adm-btn-primary:active,
+    .adm-btn-navy:active,
+    .adm-btn-danger-solid:active {
+      box-shadow: 0 3px 0 var(--ledge) !important;
+    }
+
+    .adm-act-pri:active {
+      box-shadow: 0 4px 0 var(--go-ledge) !important;
+    }
+
+    .adm-btn-primary:active {
+      box-shadow: 0 3px 0 var(--go-ledge) !important;
+    }
+
+    .adm-btn-danger-solid:active {
+      background: var(--red-fill-hi);
+    }
+
+    .adm-act:active {
+      background: var(--navy-hi);
+    }
+
+    .adm-btn-navy:active {
+      background: var(--rule);
+    }
+
+    .adm-act-pri:active,
+    .adm-btn-primary:active {
+      background: var(--go-hi);
+    }
+  }
+}
+
+@layer components {
+  /* Signed-out pages: the bar carries only the wordmark. */
+  .adm-bar-solo {
+    min-height: 3.625rem;
+    align-content: center;
+  }
+
+  /* A key or slug as a page title: mono, as typed. */
+  .adm-h1.adm-mono {
+    font: 500 2rem/1.1 var(--mono);
+    text-transform: none;
+  }
+
+  @media (min-width: 64rem) {
+    .adm-h1.adm-mono {
+      font-size: 2.75rem;
+    }
+  }
+}
+
+@layer components {
+  /* ---- Signed-out pages: a navy plate on the blue shell, full height ---- */
+  .adm-plate-page {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    background: var(--shell);
+  }
+
+  .adm-plate-wrap {
+    display: grid;
+    flex: 1;
+    place-items: center;
+    padding: 2rem 1rem 3rem;
+  }
+
+  .adm-plate {
+    width: 100%;
+    max-width: 30rem;
+    padding: 1.75rem 1.25rem 1.75rem;
+    /* Square, like the bar: the stripe is livery, not a card accent. */
+    border-top: 6px solid var(--go);
+    background: var(--pit);
+    color: var(--ink);
+  }
+
+  .adm-plate .adm-h1 {
+    font-size: 3rem;
+  }
+
+  .adm-plate .adm-band-sub,
+  .adm-plate .adm-lede,
+  .adm-plate .adm-hint,
+  .adm-plate .adm-opt {
+    color: var(--soft);
+  }
+
+  .adm-plate .adm-label,
+  .adm-plate .adm-status {
+    color: var(--ink);
+  }
+
+  .adm-plate .adm-acts {
+    flex-direction: column;
+    width: 100%;
+    margin-top: 1.5rem;
+  }
+
+  .adm-plate .adm-act-pri small {
+    color: var(--go-ink);
+  }
+
+  /* In the plate the hint sits under the label, never cut short. */
+  .adm-plate .adm-act {
+    height: auto;
+    min-height: 3.625rem;
+    padding-block: 0.75rem;
+  }
+
+  .adm-plate .adm-act > span {
+    display: block;
+  }
+
+  .adm-plate .adm-act b,
+  .adm-plate .adm-act small {
+    display: block;
+  }
+
+  .adm-plate .adm-act small {
+    margin: 0.3125rem 0 0;
+    white-space: normal;
+  }
+
+  .adm-plate-body {
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid rgb(201 220 236 / 0.25);
+  }
+
+  .adm-plate-body:empty {
+    display: none;
+  }
+
+  @media (min-width: 64rem) {
+    .adm-plate {
+      padding: 2.25rem 2.25rem 2.25rem;
+    }
+
+    .adm-plate .adm-h1 {
+      font-size: 3.75rem;
+    }
+  }
+
+  /* ---- The band's mini pit board: real counts for the section ---- */
+  .adm-band-side {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.875rem;
+    width: 100%;
+  }
+
+  .adm-minis {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    border: 2px solid var(--edge);
+    border-radius: 6px;
+    background: var(--surface);
+  }
+
+  .adm-mini {
+    display: grid;
+    min-width: 6.25rem;
+    padding: 0.5rem 0.875rem 0.5625rem;
+    border-radius: 3px;
+    background: var(--pit);
+    color: var(--ink);
+  }
+
+  .adm-mini b {
+    font: 800 2.25rem/1 var(--cond);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .adm-mini span {
+    margin-top: 0.25rem;
+    font: 700 0.875rem/1 var(--cond);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--label);
+  }
+
+  @media (min-width: 64rem) {
+    .adm-band-side {
+      flex-wrap: nowrap;
+      width: auto;
+    }
+
+    .adm-mini b {
+      font-size: 2.75rem;
+    }
+  }
+
+  /* ---- Table rows lead with a roundel; phones reflow them like Home ---- */
+  .adm-table .adm-c-rn {
+    width: 3rem;
+    padding-right: 0;
+  }
+
+  @media (max-width: 39.999rem) {
+    .adm-table thead {
+      display: none;
+    }
+
+    .adm-table,
+    .adm-table tbody {
+      display: block;
+    }
+
+    /* Roundel at left; the title and its lines full width; then the
+       status, numbers and actions together on one line. */
+    .adm-table tr {
+      position: relative;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem 0.75rem;
+      padding: 0.875rem 0 0.875rem 2.875rem;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .adm-table td,
+    .adm-table tr > :first-child,
+    .adm-table tr > :last-child {
+      display: block;
+      padding: 0;
+      border: 0;
+    }
+
+    .adm-table .adm-c-rn {
+      position: absolute;
+      top: 0.875rem;
+      left: 0;
+      width: auto;
+    }
+
+    .adm-table .adm-c-main {
+      flex: 1 0 100%;
+      width: auto;
+      max-width: 100%;
+    }
+
+    .adm-table .adm-end {
+      text-align: left;
+    }
+
+    .adm-table .adm-c-act {
+      margin-left: auto;
+    }
+  }
+
+  /* ---- A page's work beside its record slab ---- */
+  .adm-split {
+    display: grid;
+    gap: 2.5rem;
+  }
+
+  @media (min-width: 64rem) {
+    .adm-split {
+      grid-template-columns: minmax(0, 1fr) 22.5rem;
+      gap: 3.5rem;
+      align-items: start;
+    }
+  }
+
+  .adm-record-in {
+    padding: 1.125rem 1.125rem 0.375rem;
+    border-radius: 3px;
+    background: var(--pit);
+    color: var(--ink);
+  }
+
+  .adm-record-num {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    padding-bottom: 0.875rem;
+    border-bottom: 1px solid rgb(201 220 236 / 0.25);
+  }
+
+  .adm-record-num b {
+    font: 800 3.5rem/1 var(--cond);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .adm-record dt,
+  .adm-record-num span {
+    font: 700 1rem/1.2 var(--cond);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--label);
+  }
+
+  .adm-record dl > div {
+    padding: 0.75rem 0;
+    border-bottom: 1px solid rgb(201 220 236 / 0.25);
+  }
+
+  .adm-record dl > div:last-child {
+    border-bottom: 0;
+  }
+
+  .adm-record dd {
+    margin-top: 0.25rem;
+    overflow-wrap: anywhere;
+    color: var(--soft);
+  }
+
+  .adm-record dd strong {
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  .adm-record a {
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: var(--go);
+    text-decoration-thickness: 2px;
+  }
+
+  /* ---- Zero: an empty section as a slab with its main action ---- */
+  .adm-zero {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1rem;
+    padding: 0.875rem 1.125rem;
+    border-radius: 3px;
+    background: var(--pit);
+    color: var(--ink);
+  }
+
+  .adm-zero > b {
+    min-width: 2.5rem;
+    font: 800 3.5rem/1 var(--cond);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .adm-zero > span {
+    flex: 1 1 12rem;
+    font: 700 1.125rem/1 var(--cond);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--label);
+  }
+
+  .adm-zero small {
+    display: block;
+    margin-top: 0.3125rem;
+    font: 400 0.875rem/1.35 var(--sans);
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--soft);
+  }
+
+  .adm-zero .adm-btn {
+    flex: none;
+  }
+
+  /* ---- Delete confirmation: the record, with the act beside it ---- */
+  .adm-confirm {
+    display: grid;
+    overflow: hidden;
+    border: 2px solid var(--edge);
+    border-radius: 6px;
+    background: var(--surface);
+  }
+
+  .adm-confirm-rec {
+    display: grid;
+    grid-template-columns: 2.875rem minmax(0, 1fr);
+    gap: 0.25rem 0;
+    padding: 1.25rem;
+  }
+
+  .adm-confirm-rec .adm-rn {
+    grid-row: span 3;
+  }
+
+  .adm-confirm-name {
+    font: 700 1.5rem/1.15 var(--cond);
+    letter-spacing: 0.02em;
+    overflow-wrap: anywhere;
+  }
+
+  .adm-confirm-name.adm-mono {
+    font: 500 1.125rem/1.3 var(--mono);
+  }
+
+  .adm-confirm-detail {
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+
+  .adm-confirm-msg {
+    margin-top: 0.5rem;
+  }
+
+  .adm-confirm form {
+    display: flex;
+    border-top: 2px solid var(--edge);
+  }
+
+  .adm-confirm form .adm-btn {
+    flex: 1;
+    min-height: 4rem;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    font-size: 1.3125rem;
+  }
+
+  .adm-confirm form .adm-btn + .adm-btn {
+    border-left: 2px solid var(--edge);
+  }
+
+  @media (min-width: 48rem) {
+    .adm-confirm {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .adm-confirm form {
+      border-top: 0;
+      border-left: 2px solid var(--edge);
+    }
+
+    .adm-confirm form .adm-btn {
+      min-width: 9.5rem;
+      min-height: 100%;
+    }
+  }
+}
+
+/*
+ * ===========================================================================
+ * The public site (templates/layout.html and the pages extending it,
+ * `<body class="pub">`): the admin's night livery around the site's Rust
+ * code voice. A card-navy bar with the one green stripe, card-navy page
+ * bands, hairline-ruled lists, pink roundels for the code-voice marks
+ * (`fn`, kinds) and darker pit-board slabs only where there is real data
+ * (dates, page and post counts). Roboto Flex for reading, "Roboto Flex Cond"
+ * (the public cut of the admin's condensed face) uppercase for headings,
+ * nav, buttons and numerals, JetBrains Mono for the code voice, dates and
+ * tags. Separate from `.adm`: nothing here styles the admin, and the post
+ * body keeps its own typography (post.min.css).
+ * ===========================================================================
+ */
+@layer components {
+  .pub {
+    /* The same values the admin uses (see `.adm`). */
+    --ground: #101828;
+    --shell: #1e2939;
+    --pit: #0b1220;
+    --hover: #162032;
+    --raise: #364153;
+    --line: #2b3546;
+    --edge: #6a7282;
+    --ink: #f3f4f6;
+    --soft: #d1d5dc;
+    --muted: #99a1af;
+    --faint: #6a7282;
+    --go: #05df72;
+    --go-hi: #7bf1a8;
+    --go-ink: #03170b;
+    --go-ledge: #016630;
+    --go-ring: rgb(5 223 114 / 0.3);
+    --mark: #ff79c6;
+    --mark-soft: rgb(255 121 198 / 0.8);
+    /* Dracula's green and comment blue: the code voice's names and `///`. */
+    --name: rgb(80 250 123 / 0.85);
+    --comment: #6272a4;
+    --red: #ff6467;
+    --red-fill: #c62828;
+    --sans: "Roboto Flex", ui-sans-serif, system-ui, sans-serif;
+    --cond: "Roboto Flex Cond", "Roboto Flex", "Arial Narrow", sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --ease: cubic-bezier(0.23, 1, 0.32, 1);
+
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--sans);
+    line-height: 1.5;
+    accent-color: var(--go);
+    caret-color: var(--go);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .pub ::selection {
+    background: rgb(5 223 114 / 0.3);
+    color: var(--ink);
+  }
+
+  .pub :focus-visible {
+    outline: 3px solid var(--go);
+    outline-offset: 3px;
+  }
+
+  .pub-skip {
+    position: fixed;
+    top: 0.5rem;
+    left: 0.5rem;
+    z-index: 50;
+    padding: 0.5rem 1rem;
+    background: var(--pit);
+    color: var(--go);
+    transform: translateY(-200%);
+  }
+
+  .pub-skip:focus {
+    transform: none;
+  }
+
+  /* The shared column: one left edge for the bar, bands and body. */
+  .pub-in {
+    width: 100%;
+    max-width: 76rem;
+    margin-inline: auto;
+    padding-inline: 1rem;
+  }
+
+  .pub-go {
+    color: var(--go);
+  }
+
+  /* ---- Bar: wordmark, condensed tabs, the green stripe ---- */
+  .pub-bar {
+    background: var(--shell);
+    border-bottom: 5px solid var(--go);
+  }
+
+  .pub-bar-in {
+    display: flex;
+    align-items: stretch;
+    gap: 1rem;
+    min-height: 3.5rem;
+  }
+
+  .pub-brand {
+    align-self: center;
+    font: 800 1.3125rem/1 var(--cond);
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+
+  .pub-tabs {
+    display: flex;
+    margin-left: auto;
+  }
+
+  .pub-tab {
+    display: flex;
+    align-items: center;
+    padding: 0 0.75rem;
+    font: 700 1rem/1 var(--cond);
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--ink);
+    transition: background-color 160ms var(--ease);
+  }
+
+  .pub-tab:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .pub-tab[aria-current] {
+    background: var(--go);
+    color: var(--go-ink);
+  }
+
+  .pub-tab[aria-current]:focus-visible,
+  .pub-btn-go:focus-visible {
+    outline-color: var(--ink);
+  }
+
+  /* ---- Band: the page's title block on card navy ---- */
+  .pub-band {
+    background: var(--shell);
+  }
+
+  .pub-band-in {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1.25rem 2rem;
+    padding-block: 1.5rem 1.75rem;
+  }
+
+  .pub-band-in > :first-child {
+    min-width: 0;
+  }
+
+  .pub-h1 {
+    font: 800 2.75rem/0.92 var(--cond);
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+
+  /* A tag as the page title: mono, as written. */
+  .pub-h1-mono {
+    font: 500 2rem/1.1 var(--mono);
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .pub-band-sub {
+    max-width: 40rem;
+    margin-top: 0.75rem;
+    color: var(--soft);
+  }
+
+  .pub-h2 {
+    font: 800 1.5rem/1 var(--cond);
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+
+  .pub-h3 {
+    font: 700 1.25rem/1.1 var(--cond);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  /* A section heading on its 2px rule. */
+  .pub-hd {
+    padding-bottom: 0.75rem;
+    border-bottom: 2px solid var(--edge);
+  }
+
+  /* Home and about: photo in a pink ring, heading, intro, links. */
+  .pub-hero {
+    display: grid;
+    align-items: center;
+    gap: 1.25rem;
+    padding-block: 1.75rem 2rem;
+  }
+
+  .pub-photo {
+    width: 7.5rem;
+    height: 7.5rem;
+    border: 3px solid var(--mark);
+    border-radius: 50%;
+    background: var(--pit);
+    object-fit: cover;
+  }
+
+  .pub-code-mark {
+    margin-left: 0.25em;
+    height: 0.75em;
+    vertical-align: 0.02em;
+    color: var(--mark);
+  }
+
+  .pub-lede {
+    max-width: 42rem;
+    margin-top: 1rem;
+    color: var(--soft);
+    line-height: 1.65;
+  }
+
+  .pub-name {
+    color: var(--mark);
+  }
+
+  .pub-tagline {
+    margin-top: 0.875rem;
+    font-size: 1.125rem;
+    color: var(--soft);
+  }
+
+  .pub-socials {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1.25rem;
+  }
+
+  .pub-social {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 2px solid var(--edge);
+    border-radius: 50%;
+    color: var(--go);
+    font-size: 1.125rem;
+    transition:
+      background-color 160ms var(--ease),
+      border-color 160ms var(--ease);
+  }
+
+  .pub-social-sm {
+    font-size: 0.85em;
+  }
+
+  /* ---- Body ---- */
+  .pub-main {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+  }
+
+  .pub-body {
+    padding-block: 1.75rem 4rem;
+  }
+
+  .pub-wide {
+    display: none;
+  }
+
+  /* ---- Post rows: `fn` roundel, title, `///` summary, chips, date slab ---- */
+  .pub-rows {
+    border-top: 2px solid var(--edge);
+  }
+
+  .pub-hd + .pub-rows {
+    border-top: 0;
+  }
+
+  .pub-post {
+    display: grid;
+    grid-template-columns: 2.625rem minmax(0, 1fr);
+    grid-template-areas: "rn main" ". date";
+    padding: 1.125rem 0 1.25rem;
+    border-bottom: 1px solid var(--line);
+    transition: background-color 160ms var(--ease);
+  }
+
+  .pub-rn {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    padding-top: 1px;
+    border: 2px solid var(--mark);
+    border-radius: 50%;
+    background: var(--ground);
+    color: var(--mark);
+    font: 800 1.0625rem/1 var(--cond);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pub-rn .icon {
+    font-size: 0.875rem;
+  }
+
+  .pub-rn-fn {
+    padding-top: 0;
+    font: 500 0.75rem/1 var(--mono);
+  }
+
+  .pub-post > .pub-rn {
+    grid-area: rn;
+    margin-top: 0.0625rem;
+  }
+
+  .pub-post-main {
+    grid-area: main;
+    min-width: 0;
+  }
+
+  .pub-post-title {
+    font: 700 1.375rem/1.15 var(--cond);
+    letter-spacing: 0.01em;
+  }
+
+  .pub-post-link {
+    color: var(--ink);
+    text-decoration: none;
+    transition: color 160ms var(--ease);
+  }
+
+  .pub-parens {
+    margin-left: 0.125rem;
+    font: 400 0.8em/1 var(--mono);
+    color: var(--faint);
+    opacity: 0;
+    transition: opacity 160ms var(--ease);
+  }
+
+  .pub-post-link:focus-visible .pub-parens {
+    opacity: 1;
+  }
+
+  .pub-post-desc {
+    max-width: 46rem;
+    margin-top: 0.4375rem;
+    font-size: 0.9375rem;
+    line-height: 1.55;
+    color: var(--muted);
+  }
+
+  .pub-comment {
+    font-family: var(--mono);
+    font-size: 0.875em;
+    color: var(--comment);
+  }
+
+  .pub-post-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.875rem;
+  }
+
+  .pub-tag {
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.75rem;
+    padding: 0.125rem 0.5rem;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    background: var(--ground);
+    font: 400 0.75rem/1.2 var(--mono);
+    color: var(--soft);
+    text-decoration: none;
+    transition: border-color 160ms var(--ease);
+  }
+
+  .pub-attr {
+    color: rgb(255 121 198 / 0.75);
+  }
+
+  .pub-tag-name {
+    color: var(--name);
+  }
+
+  .pub-punct {
+    color: var(--faint);
+  }
+
+  .pub-read {
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.75rem;
+    margin-left: 0.25rem;
+    font: 400 0.8125rem/1 var(--mono);
+    color: var(--muted);
+    text-decoration: none;
+  }
+
+  .pub-read-ty {
+    color: var(--mark-soft);
+  }
+
+  .pub-read-fn {
+    color: var(--name);
+  }
+
+  .pub-read-arrow {
+    width: 1rem;
+    height: 1rem;
+    margin-left: 0.25rem;
+    transition: translate 160ms var(--ease);
+  }
+
+  /* The date on a small pit slab. */
+  .pub-post-date {
+    grid-area: date;
+    justify-self: start;
+    margin-top: 0.875rem;
+    padding: 0.375rem 0.5rem;
+    border-radius: 3px;
+    background: var(--pit);
+    font: 400 0.75rem/1 var(--mono);
+    color: var(--soft);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pub-more {
+    margin-top: 1.5rem;
+  }
+
+  /* ---- Home: the articles beside the newsletter slab ---- */
+  .pub-home {
+    display: grid;
+    gap: 2.5rem;
+    grid-template-areas: "news" "latest";
+  }
+
+  .pub-latest {
+    grid-area: latest;
+    min-width: 0;
+  }
+
+  .pub-latest > .pub-h2 {
+    margin-bottom: 0.875rem;
+  }
+
+  .pub-news {
+    grid-area: news;
+    padding: 1.25rem;
+    border: 2px solid var(--edge);
+    border-radius: 6px;
+    background: var(--pit);
+  }
+
+  .pub-news-text {
+    margin-top: 0.625rem;
+    font-size: 0.9375rem;
+    color: var(--soft);
+  }
+
+  .pub-news-form {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 1rem;
+  }
+
+  .pub-news-form .pub-field {
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* ---- Buttons: outline (default) and the green action ---- */
+  .pub-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.375rem 1.125rem;
+    border: 2px solid var(--edge);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ink);
+    font: 700 1.0625rem/1 var(--cond);
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    transition:
+      background-color 160ms var(--ease),
+      border-color 160ms var(--ease),
+      transform 110ms var(--ease),
+      box-shadow 110ms var(--ease);
+  }
+
+  .pub-btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  .pub-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .pub-btn-go {
+    border-color: var(--go);
+    background: var(--go);
+    color: var(--go-ink);
+    box-shadow: 0 3px 0 var(--go-ledge);
+  }
+
+  .pub-btn-go:active:not(:disabled) {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 var(--go-ledge);
+  }
+
+  .pub-btn-lg {
+    min-height: 3.25rem;
+    padding: 0 1.5rem;
+    font-size: 1.25rem;
+  }
+
+  .pub-btn-block {
+    width: 100%;
+  }
+
+  /* ---- Fields ---- */
+  .pub-label {
+    display: block;
+    margin-bottom: 0.375rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .pub-field {
+    display: block;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1.5px solid var(--edge);
+    border-radius: 6px;
+    background: var(--ground);
+    color: var(--ink);
+    font: inherit;
+    transition:
+      border-color 160ms var(--ease),
+      box-shadow 160ms var(--ease);
+  }
+
+  textarea.pub-field {
+    min-height: 7.5rem;
+    resize: vertical;
+  }
+
+  .pub-field::placeholder {
+    color: var(--muted);
+  }
+
+  .pub-field:focus {
+    outline: none;
+    border-color: var(--go);
+    box-shadow: 0 0 0 3px var(--go-ring);
+  }
+
+  /* ---- Pit-board minis in a band: real counts only ---- */
+  .pub-minis {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    border: 2px solid var(--edge);
+    border-radius: 6px;
+  }
+
+  .pub-mini {
+    display: grid;
+    min-width: 6.25rem;
+    padding: 0.5rem 0.875rem 0.5625rem;
+    border-radius: 3px;
+    background: var(--pit);
+  }
+
+  .pub-mini b {
+    font: 800 2.25rem/1 var(--cond);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pub-mini small {
+    font-size: 0.5em;
+    color: var(--muted);
+  }
+
+  .pub-mini span {
+    margin-top: 0.25rem;
+    font: 700 0.875rem/1 var(--cond);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  /* ---- Pagination: condensed page tabs, the current one green ---- */
+  .pub-pager {
+    display: flex;
+    margin-top: 2rem;
+  }
+
+  .pub-pages {
+    display: flex;
+    overflow: hidden;
+    border: 2px solid var(--edge);
+    border-radius: 6px;
+  }
+
+  .pub-page-nums {
+    display: none;
+  }
+
+  .pub-page {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 2.75rem;
+    padding: 0 0.875rem;
+    font: 700 1.0625rem/1 var(--cond);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    transition: background-color 160ms var(--ease);
+  }
+
+  .pub-page + .pub-page,
+  .pub-page-nums > .pub-page,
+  .pub-page-nums + .pub-page {
+    border-left: 1px solid var(--line);
+  }
+
+  .pub-page:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .pub-page[aria-current] {
+    background: var(--go);
+    color: var(--go-ink);
+  }
+
+  .pub-page-p {
+    font: 400 0.8125rem/1 var(--mono);
+    text-transform: none;
+    color: var(--mark-soft);
+  }
+
+  .pub-page[aria-current] .pub-page-p {
+    color: var(--go-ink);
+  }
+
+  /* Dimmed but still 4.5:1: it is text, not a disabled control. */
+  .pub-page-off {
+    color: #7e8796;
+    cursor: not-allowed;
+  }
+
+  .pub-page-gap {
+    color: var(--muted);
+  }
+
+  .pub-page-now {
+    color: var(--go);
+  }
+
+  .pub-page-icon {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  /* ---- Post page: the band, then the body at its reading measure ---- */
+  .pub-post-head {
+    padding-block: 1.75rem 2rem;
+  }
+
+  .pub-post-h1 {
+    max-width: 60rem;
+    font-size: 2.25rem;
+    line-height: 0.95;
+  }
+
+  .pub-post-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 1rem;
+    font: 400 0.8125rem/1.4 var(--mono);
+    color: var(--soft);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pub-post-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.875rem;
+  }
+
+  /* Newer/older as two pit slabs in one frame; a lone one fills it. */
+  .pub-next {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-block: 3rem 4rem;
+    padding: 6px;
+    border: 2px solid var(--edge);
+    border-radius: 6px;
+  }
+
+  .pub-next-link {
+    display: block;
+    flex: 1;
+    padding: 0.875rem 1.125rem 1rem;
+    border-radius: 3px;
+    background: var(--pit);
+    color: var(--ink);
+    font-weight: 500;
+    line-height: 1.35;
+    text-decoration: none;
+    transition: background-color 160ms var(--ease);
+  }
+
+  .pub-next-dir {
+    display: block;
+    margin-bottom: 0.4375rem;
+    font: 700 0.9375rem/1 var(--cond);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  /* ---- About ---- */
+  .pub-section + .pub-section {
+    margin-top: 3.5rem;
+  }
+
+  .pub-copy {
+    max-width: 42rem;
+    color: var(--soft);
+    line-height: 1.7;
+  }
+
+  .pub-hd + .pub-copy {
+    margin-top: 1.25rem;
+  }
+
+  .pub-copy > * + * {
+    margin-top: 1rem;
+  }
+
+  .pub-link {
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: var(--go);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+    transition: color 160ms var(--ease);
+  }
+
+  .pub-panel {
+    padding: 1.25rem;
+    border: 2px solid var(--edge);
+    border-radius: 6px;
+    background: var(--shell);
+  }
+
+  .pub-panel-hd {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .pub-panel .pub-copy .pub-h3 {
+    color: var(--ink);
+    line-height: 1.2;
+  }
+
+  .pub-group {
+    margin-top: 1.75rem;
+  }
+
+  .pub-sub {
+    margin-bottom: 0.75rem;
+    color: var(--soft);
+  }
+
+  .pub-grid {
+    display: grid;
+    border-top: 2px solid var(--edge);
+  }
+
+  .pub-item {
+    display: grid;
+    grid-template-columns: 2.875rem minmax(0, 1fr);
+    padding: 1rem 0 1.125rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .pub-item-title {
+    font: 700 1.1875rem/1.15 var(--cond);
+    letter-spacing: 0.02em;
+  }
+
+  .pub-item-text {
+    margin-top: 0.375rem;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    color: var(--soft);
+  }
+
+  .pub-stack {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .pub-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.5rem;
+    padding: 0.375rem 0.875rem;
+    border: 1.5px solid var(--edge);
+    border-radius: 999px;
+    font: 700 0.9375rem/1 var(--cond);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .pub-pill .icon {
+    color: var(--go);
+  }
+
+  /* Projects, experience, education: ruled entries with a date slab. */
+  .pub-entry {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "main" "when";
+    gap: 0.875rem;
+    padding: 1.125rem 0 1.25rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .pub-project {
+    grid-template-columns: 2.875rem minmax(0, 1fr);
+    grid-template-areas: "rn main" ". when";
+    column-gap: 0;
+  }
+
+  .pub-project > .pub-rn {
+    grid-area: rn;
+  }
+
+  .pub-entry-main {
+    grid-area: main;
+    min-width: 0;
+  }
+
+  .pub-entry-title {
+    font: 700 1.375rem/1.15 var(--cond);
+    letter-spacing: 0.01em;
+  }
+
+  .pub-entry-link {
+    color: var(--ink);
+    text-decoration: none;
+    transition: color 160ms var(--ease);
+  }
+
+  .pub-entry-icon {
+    margin-right: 0.25rem;
+    font-size: 0.75em;
+    color: var(--go);
+    vertical-align: 0.05em;
+  }
+
+  .pub-entry-org {
+    margin-top: 0.25rem;
+    font-size: 0.9375rem;
+    color: var(--soft);
+  }
+
+  .pub-entry-text {
+    max-width: 46rem;
+    margin-top: 0.5rem;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    color: var(--soft);
+  }
+
+  .pub-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    margin-top: 0.75rem;
+  }
+
+  .pub-chips:empty {
+    display: none;
+  }
+
+  .pub-chip {
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    font: 400 0.75rem/1.2 var(--mono);
+    color: var(--soft);
+  }
+
+  .pub-when {
+    grid-area: when;
+    display: inline-flex;
+    align-items: center;
+    align-self: start;
+    justify-self: start;
+    gap: 0.375rem;
+    padding: 0.4375rem 0.625rem 0.375rem;
+    border-radius: 3px;
+    background: var(--pit);
+    font: 700 0.9375rem/1 var(--cond);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--mark);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pub-when .icon {
+    font-size: 0.8125rem;
+  }
+
+  .pub-contact {
+    display: grid;
+    gap: 2rem;
+    margin-top: 1.25rem;
+  }
+
+  .pub-channels {
+    margin-top: 1.25rem;
+    border-top: 2px solid var(--edge);
+  }
+
+  .pub-channels li {
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .pub-channels .icon {
+    flex: none;
+    width: 1.25rem;
+    font-size: 1.0625rem;
+    color: var(--go);
+  }
+
+  .pub-channels .pub-social-sm {
+    font-size: 0.9rem;
+  }
+
+  .pub-channels a {
+    flex: 1;
+    min-width: 0;
+    padding-block: 0.875rem;
+    color: var(--soft);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    transition: color 160ms var(--ease);
+  }
+
+  .pub-plate {
+    padding: 1.25rem;
+    border: 2px solid var(--edge);
+    border-radius: 6px;
+    background: var(--pit);
+  }
+
+  .pub-form {
+    display: grid;
+    gap: 1rem;
+    margin-top: 1.25rem;
+  }
+
+  /* ---- Form results (htmx fragments) ---- */
+  .pub-result {
+    margin-top: 1.25rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .pub-result-hd {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .pub-result-title {
+    font: 700 1.25rem/1.1 var(--cond);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .pub-result-text {
+    margin-top: 0.625rem;
+    color: var(--soft);
+  }
+
+  .pub-rn-ok {
+    border-color: var(--go);
+    color: var(--go);
+  }
+
+  .pub-rn-bad {
+    border-color: var(--red);
+    color: var(--red);
+  }
+
+  .pub-result-strip {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    margin-top: 1rem;
+    padding: 0.625rem 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    background: var(--ground);
+    font-size: 0.875rem;
+  }
+
+  .pub-badge {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+    font-size: 0.75rem;
+  }
+
+  .pub-badge-ok {
+    background: var(--go);
+    color: var(--go-ink);
+  }
+
+  .pub-badge-bad {
+    background: var(--red-fill);
+    color: #fff;
+  }
+
+  .pub-result-by {
+    display: flex;
+    margin-left: auto;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+
+  /* ---- Status pages (404, 429, 500) ---- */
+  .pub-status {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+  }
+
+  .pub-acts {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    width: 100%;
+  }
+
+  .pub-code {
+    margin: 0;
+    padding: 1rem 1.25rem;
+    overflow-x: auto;
+    border-radius: 3px;
+    background: var(--pit);
+    font: 400 0.8125rem/1.6 var(--mono);
+    color: var(--soft);
+  }
+
+  .pub-status-try {
+    max-width: 32rem;
+    margin-top: 2rem;
+    font: 400 0.875rem/1.5 var(--mono);
+    color: var(--muted);
+  }
+
+  .pub-comment-line {
+    margin-bottom: 0.625rem;
+  }
+
+  .pub-try {
+    border-top: 2px solid var(--edge);
+  }
+
+  .pub-try li {
+    padding-block: 0.625rem;
+    border-bottom: 1px solid var(--line);
+    overflow-wrap: anywhere;
+  }
+
+  .pub-try a {
+    color: var(--go);
+    text-underline-offset: 3px;
+  }
+
+  /* ---- Footer ---- */
+  .pub-foot {
+    padding-block: 1.25rem;
+    background: var(--shell);
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+
+  .pub-foot a {
+    color: var(--soft);
+    text-decoration: underline;
+    text-decoration-color: var(--edge);
+    text-underline-offset: 3px;
+    transition: color 160ms var(--ease);
+  }
+
+  /* ---- Wider screens ---- */
+  @media (min-width: 40rem) {
+    .pub-wide {
+      display: inline;
+    }
+
+    .pub-page-nums {
+      display: flex;
+    }
+
+    .pub-page-now {
+      display: none;
+    }
+
+    .pub-acts {
+      flex-direction: row;
+      width: auto;
+    }
+  }
+
+  @media (min-width: 48rem) {
+    .pub-hero {
+      grid-template-columns: 10rem minmax(0, 1fr);
+      gap: 2.5rem;
+      padding-block: 2.5rem 2.75rem;
+    }
+
+    .pub-photo {
+      width: 10rem;
+      height: 10rem;
+    }
+
+    .pub-post {
+      grid-template-columns: 2.875rem minmax(0, 1fr) auto;
+      grid-template-areas: "rn main date";
+    }
+
+    .pub-post-date {
+      align-self: start;
+      margin: 0.1875rem 0 0 1.5rem;
+    }
+
+    .pub-grid {
+      grid-template-columns: 1fr 1fr;
+      column-gap: 2.5rem;
+    }
+
+    .pub-entry {
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas: "main when";
+      column-gap: 1.5rem;
+    }
+
+    .pub-project {
+      grid-template-columns: 2.875rem minmax(0, 1fr) auto;
+      grid-template-areas: "rn main when";
+    }
+
+    .pub-when {
+      justify-self: end;
+    }
+
+    .pub-contact {
+      grid-template-columns: 1fr 1fr;
+      gap: 2.5rem;
+      align-items: start;
+    }
+
+    .pub-next {
+      flex-direction: row;
+    }
+
+    .pub-next-older {
+      text-align: right;
+    }
+
+    .pub-code {
+      font-size: 0.875rem;
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .pub-in {
+      padding-inline: 2.5rem;
+    }
+
+    .pub-bar {
+      border-bottom-width: 6px;
+    }
+
+    .pub-bar-in {
+      min-height: 4.75rem;
+      gap: 0;
+    }
+
+    .pub-brand {
+      margin-right: 2.75rem;
+      font-size: 1.625rem;
+    }
+
+    .pub-tabs {
+      margin-left: 0;
+    }
+
+    .pub-tab {
+      padding: 0 1.25rem;
+      font-size: 1.1875rem;
+    }
+
+    .pub-band-in {
+      flex-wrap: nowrap;
+      padding-block: 2rem 2.25rem;
+    }
+
+    .pub-h1 {
+      font-size: 3.75rem;
+      line-height: 0.88;
+    }
+
+    .pub-h1-mono {
+      font-size: 2.75rem;
+      line-height: 1.1;
+    }
+
+    .pub-post-h1 {
+      font-size: 3.25rem;
+      line-height: 0.92;
+    }
+
+    .pub-post-head {
+      padding-block: 2.5rem 2.75rem;
+    }
+
+    .pub-h2 {
+      font-size: 1.875rem;
+    }
+
+    .pub-mini b {
+      font-size: 2.75rem;
+    }
+
+    .pub-body {
+      padding-block: 2.5rem 5rem;
+    }
+
+    .pub-home {
+      grid-template-columns: minmax(0, 1fr) 22.5rem;
+      grid-template-areas: "latest news";
+      column-gap: 3.5rem;
+      align-items: start;
+    }
+
+    .pub-post-title {
+      font-size: 1.5rem;
+    }
+
+    .pub-panel,
+    .pub-plate {
+      padding: 1.75rem;
+    }
+  }
+
+  /* Hover only where a pointer hovers. */
+  @media (hover: hover) and (pointer: fine) {
+    .pub-tab:not([aria-current]):hover,
+    .pub-social:hover {
+      background: rgb(255 255 255 / 0.07);
+    }
+
+    .pub-social:hover {
+      border-color: var(--go);
+    }
+
+    .pub-post:hover {
+      background: var(--hover);
+    }
+
+    .pub-post-link:hover,
+    .pub-entry-link:hover,
+    .pub-channels a:hover,
+    .pub-link:hover,
+    .pub-foot a:hover,
+    .pub-read:hover {
+      color: var(--go);
+    }
+
+    .pub-post-link:hover .pub-parens {
+      opacity: 1;
+    }
+
+    .pub-read:hover .pub-read-arrow {
+      translate: 4px 0;
+    }
+
+    .pub-tag:hover {
+      border-color: var(--go);
+    }
+
+    .pub-btn:hover:not(:disabled) {
+      background: rgb(255 255 255 / 0.06);
+    }
+
+    .pub-btn-go:hover:not(:disabled) {
+      background: var(--go-hi);
+    }
+
+    .pub-page:is(a):hover {
+      background: rgb(255 255 255 / 0.07);
+      color: var(--go);
+    }
+
+    .pub-next-link:hover {
+      background: var(--raise);
+    }
+
+    .pub-field:hover:not(:focus) {
+      border-color: var(--muted);
+    }
+  }
+
+  /* Reduced motion: keep colour changes, drop movement. Layered `!important`
+     outranks the site-wide reduced-motion rule above. */
+  @media (prefers-reduced-motion: reduce) {
+    .pub-btn:active,
+    .pub-btn-go:active {
+      transform: none !important;
+    }
+
+    .pub-read:hover .pub-read-arrow {
+      translate: none;
+    }
+  }
+}
+
+/*
+ * ===========================================================================
+ * Chat and secrets (templates/chat/*, admin/chat*.html, admin/secrets.html,
+ * secret.html). The chat client is the same markup in the admin (`.adm`)
+ * and on the public guest page (`.pub`), so these rules use only the
+ * custom properties both scopes define (ground, pit, line, edge, ink, soft,
+ * muted, go, mark, red, the three faces and the ease). Buttons and fields
+ * are each world's own (`adm-btn`/`pub-btn`, `adm-field`/`pub-field`).
+ * Messages read like the admin's change log: a roundel with the sender's
+ * initials (dashed for guests), the name and time, then the message.
+ * ===========================================================================
+ */
+@layer components {
+  .chat-vh {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .chat {
+    display: grid;
+    gap: 2rem;
+  }
+
+  .chat-main {
+    min-width: 0;
+  }
+
+  /* Phones: who is here comes first, as a compact list. */
+  .chat-side {
+    order: -1;
+  }
+
+  @media (min-width: 64rem) {
+    .chat {
+      grid-template-columns: minmax(0, 1fr) 22.5rem;
+      gap: 3.5rem;
+      align-items: start;
+    }
+
+    .chat-side {
+      order: 0;
+    }
+  }
+
+  .chat-hd {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid var(--edge);
+  }
+
+  .chat-h {
+    font: 800 1.5rem/1 var(--cond);
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+
+  .chat-state {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+
+  .chat-state::before {
+    content: "";
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+  }
+
+  .chat-state[data-tone="ok"] {
+    color: var(--go);
+  }
+
+  .chat-state[data-tone="ok"]::before {
+    background: currentColor;
+  }
+
+  .chat-state[data-tone="bad"] {
+    color: var(--red);
+  }
+
+  .chat-count {
+    font: 800 1.5rem/1 var(--cond);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .chat-alert {
+    margin-bottom: 1.5rem;
+    padding: 0.75rem 1rem;
+    border: 2px solid var(--red);
+    border-radius: 6px;
+    color: var(--red);
+    font-weight: 500;
+  }
+
+  .chat-alert code {
+    font-family: var(--mono);
+  }
+
+  .chat-hint {
+    margin-top: 0.375rem;
+    font-size: 0.8125rem;
+    color: var(--muted);
+  }
+
+  /* ---- The message log ---- */
+  .chat-scroll {
+    height: 52vh;
+    min-height: 16rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .chat-scroll:focus-visible {
+    outline-offset: -3px;
+  }
+
+  @media (min-width: 64rem) {
+    .chat-scroll {
+      height: min(56vh, 38rem);
+    }
+
+    .chat-h {
+      font-size: 1.875rem;
+    }
+  }
+
+  .chat-empty {
+    max-width: 40rem;
+    padding: 1.25rem 0;
+    color: var(--muted);
+  }
+
+  .chat-msg {
+    display: grid;
+    grid-template-columns: 2.625rem minmax(0, 1fr);
+    align-items: start;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .chat-rn {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    padding-top: 1px;
+    border: 2px solid var(--mark);
+    border-radius: 50%;
+    background: var(--ground);
+    color: var(--mark);
+    font: 800 0.875rem/1 var(--cond);
+    letter-spacing: 0.02em;
+  }
+
+  /* Guests wear a dashed, quieter roundel. */
+  [data-kind="guest"] > .chat-rn {
+    border-style: dashed;
+    border-color: var(--muted);
+    color: var(--soft);
+  }
+
+  .chat-msg-hd {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.5rem;
+    line-height: 1.25;
+  }
+
+  .chat-msg-hd b {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .chat-msg-hd time {
+    font-size: 0.8125rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .chat-tag {
+    padding: 0.1875rem 0.5rem 0.125rem;
+    border: 1.5px solid var(--edge);
+    border-radius: 999px;
+    font: 700 0.6875rem/1 var(--cond);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .chat-text {
+    margin-top: 0.25rem;
+    color: var(--soft);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .chat-bad {
+    margin-top: 0.25rem;
+    font-size: 0.875rem;
+    color: var(--red);
+  }
+
+  .chat-sys {
+    padding: 0.375rem 0 0.375rem 2.625rem;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.8125rem;
+    color: var(--muted);
+  }
+
+  .chat-code {
+    margin-top: 0.5rem;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--pit);
+  }
+
+  .chat-code-hd {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.375rem 0.375rem 0.375rem 0.875rem;
+    border-bottom: 1px solid var(--line);
+    font: 400 0.75rem/1 var(--mono);
+    color: var(--muted);
+  }
+
+  .chat-code pre {
+    max-height: 24rem;
+    margin: 0;
+    padding: 0.75rem 0.875rem;
+    overflow: auto;
+    font: 400 0.8125rem/1.6 var(--mono);
+    font-variant-ligatures: none;
+    color: var(--ink);
+  }
+
+  .chat-code pre:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .chat-img {
+    display: block;
+    max-width: min(100%, 26rem);
+    max-height: 18rem;
+    margin-top: 0.5rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--pit);
+    object-fit: contain;
+  }
+
+  .chat-chip {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem 0.75rem;
+    max-width: 100%;
+    margin-top: 0.5rem;
+    padding: 0.375rem 0.375rem 0.375rem 0.75rem;
+    border: 1.5px solid var(--edge);
+    border-radius: 6px;
+    background: var(--pit);
+  }
+
+  .chat-chip-name {
+    min-width: 0;
+    max-width: 18rem;
+    overflow: hidden;
+    font: 500 0.8125rem/1.3 var(--mono);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .chat-chip-size {
+    font-size: 0.8125rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .chat-secret {
+    display: grid;
+    justify-items: start;
+    gap: 0.375rem;
+    max-width: 36rem;
+    margin-top: 0.5rem;
+    padding: 0.75rem 0.875rem;
+    border: 1.5px solid var(--edge);
+    border-radius: 6px;
+    background: var(--pit);
+  }
+
+  .chat-secret-label {
+    font: 700 0.9375rem/1 var(--cond);
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+  }
+
+  .chat-secret-url {
+    max-width: 100%;
+    font: 400 0.8125rem/1.4 var(--mono);
+    color: var(--ink);
+    overflow-wrap: anywhere;
+    text-decoration: underline;
+    text-decoration-color: var(--go);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+  }
+
+  .chat-secret-hint {
+    font-size: 0.8125rem;
+    color: var(--muted);
+  }
+
+  /* ---- Composer ---- */
+  .chat-compose {
+    display: grid;
+    gap: 0.75rem;
+    margin-top: 1rem;
+  }
+
+  .chat-input {
+    min-height: 2.75rem;
+    resize: vertical;
+  }
+
+  .chat-mono {
+    font-family: var(--mono);
+    font-size: 0.875rem;
+    font-variant-ligatures: none;
+    font-feature-settings: "calt" 0, "liga" 0;
+  }
+
+  /* A dragged file outlines the box it will be added to. */
+  .chat-box {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .chat[data-dropping] .chat-input {
+    outline: 3px dashed var(--go);
+    outline-offset: 2px;
+  }
+
+  .chat-attached {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .chat-attached .chat-chip {
+    margin-top: 0;
+  }
+
+  .chat-chip-remove {
+    width: 1.75rem;
+    height: 1.75rem;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 1.125rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .chat-chip-remove:focus-visible {
+    outline: 3px solid var(--go);
+    outline-offset: 1px;
+  }
+
+  /* One row: Attach, the secret switch, then Send at the right. Status lines
+     wrap onto their own row underneath so they never push Send around. */
+  .chat-send {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.25rem;
+  }
+
+  .chat-send > [data-chat-send] {
+    margin-left: auto;
+  }
+
+  .chat-secret-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-height: 2.75rem;
+    font: 700 0.9375rem/1 var(--cond);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--soft);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  /* The checkbox drawn as a switch: track + knob, green when on. */
+  .chat-secret-toggle input {
+    appearance: none;
+    position: relative;
+    flex: none;
+    width: 2.5rem;
+    height: 1.375rem;
+    margin: 0;
+    border: 1px solid var(--edge);
+    border-radius: 999px;
+    background: var(--pit);
+    cursor: pointer;
+    transition: background-color 160ms var(--ease), border-color 160ms var(--ease);
+  }
+
+  .chat-secret-toggle input::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: calc(1.375rem - 8px);
+    height: calc(1.375rem - 8px);
+    border-radius: 50%;
+    background: var(--muted);
+    transition: transform 160ms var(--ease), background-color 160ms var(--ease);
+  }
+
+  .chat-secret-toggle input:checked {
+    border-color: var(--go);
+    background: var(--go);
+  }
+
+  .chat-secret-toggle input:checked::after {
+    background: var(--go-ink);
+    transform: translateX(1.125rem);
+  }
+
+  .chat-secret-toggle input:focus-visible {
+    outline: 3px solid var(--go);
+    outline-offset: 2px;
+  }
+
+  .chat-secret-toggle:has(input:checked) {
+    color: var(--go);
+  }
+
+  .chat-secret-toggle:has(input:disabled) {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .chat-secret-toggle input::after {
+      transition: background-color 160ms var(--ease);
+    }
+  }
+
+  /* What Send will do: "Sends as code + 1 file". */
+  .chat-detected {
+    flex-basis: 100%;
+    order: 10;
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+
+  .chat-detected[data-tone="warn"] {
+    color: var(--red);
+  }
+
+  .chat-detected:empty {
+    display: none;
+  }
+
+  .chat-compose-status {
+    flex-basis: 100%;
+    order: 11;
+    font-size: 0.9375rem;
+    color: var(--soft);
+  }
+
+  .chat-compose-status:empty {
+    display: none;
+  }
+
+  /* Phones: Attach and the switch share a row; Send is a full-width thumb target. */
+  @media (max-width: 40rem) {
+    .chat-send > [data-chat-send] {
+      flex-basis: 100%;
+      margin-left: 0;
+      justify-content: center;
+    }
+  }
+
+  /* ---- Who is here ---- */
+  .chat-person {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .chat-person-name {
+    min-width: 0;
+    overflow: hidden;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .chat-side-note {
+    margin-top: 0.75rem;
+  }
+
+  /* Phones: people side by side. */
+  @media (max-width: 63.999rem) {
+    .chat-roster {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 1.25rem;
+    }
+
+    .chat-person {
+      border-bottom: 0;
+    }
+
+    .chat-side-note {
+      margin-top: 0.25rem;
+    }
+  }
+
+  /* Small buttons on the public page (the admin has adm-btn-sm). */
+  .chat-btn-sm {
+    min-height: 2.25rem;
+    padding: 0.25rem 0.75rem;
+    font-size: 0.9375rem;
+  }
+
+  @media (pointer: coarse) {
+    .chat-btn-sm {
+      min-height: 2.75rem;
+    }
+  }
+
+  /* ---- Admin pages around the client ---- */
+  .chat-guest-panel {
+    margin-bottom: 2rem;
+  }
+
+  .chat-how > li {
+    display: grid;
+    grid-template-columns: 2.625rem minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .chat-how p {
+    color: var(--soft);
+  }
+
+  .chat-how b {
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  /* ---- Guest join ---- */
+  .chat-join {
+    max-width: 36rem;
+  }
+
+  .chat-join-row {
+    display: flex;
+    gap: 0.75rem;
+    margin-top: 1rem;
+  }
+
+  .chat-join-row .pub-field {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .chat-join .chat-compose-status {
+    margin-top: 0.75rem;
+  }
+
+  /* ---- Secrets ---- */
+  /* Two segmented controls side by side, wrapping under each other when narrow. */
+  .secret-opts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.25rem 2rem;
+  }
+
+  .secret-opts > fieldset {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .secret-note {
+    margin: 1.25rem 0;
+  }
+
+  .secret-plate {
+    display: grid;
+    gap: 1rem;
+    max-width: 44rem;
+  }
+
+  .secret-act {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1rem;
+  }
+
+  .secret-shown-hd {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .secret-text {
+    min-height: 10rem;
+    resize: vertical;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .chat-secret-url:hover,
+    .chat-chip-remove:hover {
+      color: var(--go);
+    }
+  }
+}

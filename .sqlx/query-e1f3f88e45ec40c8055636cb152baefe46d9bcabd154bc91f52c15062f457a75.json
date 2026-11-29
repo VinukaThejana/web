@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE project SET title = $1, description = $2, tags = $3, url = $4, date = $5\n        WHERE id = $6",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Varchar",
+        "Text",
+        "Varchar",
+        "Varchar",
+        "Varchar",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e1f3f88e45ec40c8055636cb152baefe46d9bcabd154bc91f52c15062f457a75"
+}

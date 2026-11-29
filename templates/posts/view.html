@@ -3,53 +3,84 @@
 {% block head %}
 {% include "components/seo/post.html" %}
 
-<link rel="stylesheet" href="/assets/css/post.min.css">
-<link rel="stylesheet" href="/assets/css/dracula.min.css">
+<link rel="stylesheet" href="/assets/css/post.min.css?v={{ crate::util::ASSET_VERSION }}">
+{% if has_code %}
+<link rel="stylesheet" href="/assets/css/dracula.min.css?v={{ crate::util::ASSET_VERSION }}">
+{% endif %}
+{% if has_math %}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" integrity="sha384-n8MVd4RsNIU0tAv4ct0nTaAbDJwPJzDEaqSD1odI+WdtXRGWt2kTvGFasHpSy3SV" crossorigin="anonymous">
+{% endif %}
 {% endblock %}
 
-{% block content %}
-<div class="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
-  <div class="content-wrapper">
-    <div class="main-content prose prose-lg min-h-screen">
-      <div class="article-metadata">
-        <span class="article-date">{{ date }}</span>
-      </div>
+{% block nav_blog %}aria-current="true"{% endblock %}
 
-      {{ content | safe }}
+{% block content %}
+{#- The band: the post's own heading (or its title), date, reading time and tags. #}
+<header class="pub-band">
+  <div class="pub-in pub-post-head">
+    <h1 class="pub-h1 pub-post-h1">{% if let Some(heading) = heading %}{{ heading|safe }}{% else %}{{ title }}{% endif %}</h1>
+    <p class="pub-post-meta">
+      <span class="pub-post-when"><span aria-hidden="true" class="pub-attr">#[</span>{{ date }}<span aria-hidden="true" class="pub-attr">]</span></span>
+      <span aria-hidden="true" class="pub-punct">·</span>
+      <span>{{ minutes }} min read</span>
+    </p>
+    {% if !tags.is_empty() %}
+    <div class="pub-post-tags">
+      {% for tag in tags %}
+      <a href="/tags/{{ tag|lower|urlencode_strict }}" class="pub-tag">
+        <span aria-hidden="true" class="pub-attr">#[derive(</span><span class="pub-tag-name">{{ tag }}</span><span
+          aria-hidden="true" class="pub-attr">)]</span>
+      </a>
+      {% endfor %}
     </div>
-    
-    <div class="toc-container" id="toc">
-      <div class="toc-title">
-        Contents
-      </div>
+    {% endif %}
+  </div>
+</header>
+
+<div class="pub-in pub-article">
+  <div class="content-wrapper">
+    {#- Filled and shown by post.js when the post has headings: collapsed above
+        the post on small screens, an open sidebar on wide ones. #}
+    <details class="toc-container" id="toc" hidden>
+      <summary class="toc-title">Contents</summary>
       <ul class="toc-list" id="toc-list">
       </ul>
+    </details>
+
+    <div class="main-content prose">
+      {{ content | safe }}
     </div>
   </div>
+
+  {% if newer.is_some() || older.is_some() %}
+  <nav aria-label="More posts" class="pub-next">
+    {% if let Some(link) = newer %}
+    <a href="/posts/{{ link.slug }}" class="pub-next-link">
+      <span class="pub-next-dir">&larr; Newer</span>
+      {{ link.seo_title }}
+    </a>
+    {% endif %}
+    {% if let Some(link) = older %}
+    <a href="/posts/{{ link.slug }}" class="pub-next-link pub-next-older">
+      <span class="pub-next-dir">Older &rarr;</span>
+      {{ link.seo_title }}
+    </a>
+    {% endif %}
+  </nav>
+  {% endif %}
 </div>
 
 {% call super() %}
 {% endblock %}
 
 {% block scripts %}
+{#- Deferred scripts run in document order: highlighting happens before post.js adds the copy buttons. #}
+{% if has_code %}
 {% include "components/article/highlight.html" %}
-<script src="/assets/js/post/post.min.js"></script>
-
-<!-- Add KaTeX JS -->
+{% endif %}
+<script defer src="/assets/js/post/post.min.js?v={{ crate::util::ASSET_VERSION }}"></script>
+{% if has_math %}
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js" integrity="sha384-XjKyOOlGwcjNTAIQHIpgOno0Hl1YQqzUOEleOLALmuqehneUG+vnGctmUb0ZY0l8" crossorigin="anonymous"></script>
-<script>
-  document.addEventListener("DOMContentLoaded", function() {
-    document.querySelectorAll('span.math').forEach(function(el) {
-      const isDisplay = el.classList.contains('math-display');
-      const texContent = el.textContent;
-      
-      katex.render(texContent, el, {
-        displayMode: isDisplay,
-        throwOnError: false,
-        output: 'html'
-      });
-    });
-  });
-</script>
+<script defer src="/assets/js/post/katex-init.js?v={{ crate::util::ASSET_VERSION }}"></script>
+{% endif %}
 {% endblock %}

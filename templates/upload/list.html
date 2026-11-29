@@ -32,7 +32,7 @@
         </div>
         
         <div class="flex flex-col sm:flex-row justify-end gap-2">
-          <button onclick="navigator.clipboard.writeText('https://blob.vinuka.dev/{{ object.path }}')"
+          <button type="button" data-copy-url="https://blob.vinuka.dev/{{ object.path }}"
             class="px-4 py-2 bg-[#44475a] hover:bg-[#282a36] cursor-pointer hover:text-green-400 text-gray-300 font-[JetBrains_Mono] text-sm rounded-md transition">
             Copy
           </button>
@@ -67,4 +67,5 @@
 {% endblock %}
 
 {% block scripts %}
+<script defer src="/assets/js/upload/list.js?v={{ crate::util::ASSET_VERSION }}"></script>
 {% endblock %}

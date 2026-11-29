@@ -1,0 +1,29 @@
+{#- The confirm step before a delete: see `pages::admin::confirm`. #}
+{% extends "admin/layout.html" %}
+{% import "admin/macros.html" as ui %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block band %}
+<div>
+  {% call ui::back(cancel, "Back") %}
+  <h1 class="adm-h1">{{ title }}</h1>
+</div>
+{% endblock %}
+
+{% block content %}
+<section class="adm-confirm" aria-label="The record to delete">
+  <div class="adm-confirm-rec">
+    <span class="adm-rn" aria-hidden="true">{{ subject.mark }}</span>
+    <p class="adm-confirm-name{% if subject.mono %} adm-mono{% endif %}">{{ subject.name }}
+      {% if let Some(published) = subject.published %}{% include "admin/status-badge.html" %}{% endif %}</p>
+    <p class="adm-confirm-detail{% if subject.mono %} adm-mono{% endif %}">{{ subject.detail }}</p>
+    <p class="adm-confirm-msg">{{ message }}</p>
+  </div>
+  <form method="post" action="{{ action }}">
+    {% if let Some(key) = key %}<input type="hidden" name="key" value="{{ key }}">{% endif %}
+    <button type="submit" class="adm-btn adm-btn-danger-solid">Delete</button>
+    <a href="{{ cancel }}" class="adm-btn">Cancel</a>
+  </form>
+</section>
+{% endblock %}

@@ -1,40 +1,48 @@
 {% extends "layout.html" %}
 
 {% block head %}
-{% set title="About" %}
-{% set path="/about" %}
+{% set page_title = "About · " ~ crate::util::AUTHOR %}
+{% set description = "About Vinuka Kodituwakku: software engineer and Rust enthusiast. I build backend systems, and I write about the things I figure out along the way." %}
+{% set path = "/about" %}
+{% set json_ld = crate::util::seo::about() %}
 {% include "components/seo/seo.html" %}
 
-<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+{% include "components/scripts/htmx.html" %}
+{% include "components/scripts/turnstile.html" %}
+{% include "components/scripts/actions.html" %}
 {% endblock %}
+
+{% block nav_about %}aria-current="page"{% endblock %}
 
 {% block content %}
 
 <!-- About Header -->
-<header class="py-12 text-center">
-  <div class="mb-8 flex justify-center">
-    <div class="w-40 h-40 rounded-full overflow-hidden bg-gray-900 border-4 border-[#44475a]">
-      <img src="https://res.cloudinary.com/ddhhebpcx/image/upload/c_crop,g_auto,h_1300,w_1300/vinuka.dev/profile/PXL_20250630_084619837_2_fm6r9r" alt="Profile Photo" class="w-full h-full object-cover" loading="eager">
+<header class="pub-band">
+  <div class="pub-in pub-hero">
+    <img src="https://res.cloudinary.com/ddhhebpcx/image/upload/c_crop,g_auto,h_1300,w_1300/f_auto,q_auto,w_320,h_320,c_fill/vinuka.dev/profile/PXL_20250630_084619837_2_fm6r9r"
+      srcset="https://res.cloudinary.com/ddhhebpcx/image/upload/c_crop,g_auto,h_1300,w_1300/f_auto,q_auto,w_160,h_160,c_fill/vinuka.dev/profile/PXL_20250630_084619837_2_fm6r9r 1x, https://res.cloudinary.com/ddhhebpcx/image/upload/c_crop,g_auto,h_1300,w_1300/f_auto,q_auto,w_320,h_320,c_fill/vinuka.dev/profile/PXL_20250630_084619837_2_fm6r9r 2x"
+      width="160" height="160" alt="Profile Photo" class="pub-photo" loading="eager">
+    <div class="pub-hero-text">
+      <h1 class="pub-h1"><span class="pub-go">Hi, I'm</span> Vinuka <span class="pub-wide">Kodituwakku</span></h1>
+      <p class="pub-tagline">
+        Software Engineer | Rust Enthusiast | Linux Tinkerer | Car Lover
+      </p>
     </div>
   </div>
-  <h1 class="text-4xl font-bold mb-4"><span class="text-green-400">Hi, I'm</span> Vinuka <span class="hidden sm:inline">Kodituwakku</span></h1>
-  <p class="text-xl text-gray-300 max-w-2xl mx-auto">
-    Software Engineer | Rust Enthusiast | Linux Tinkerer | Car Lover
-  </p>
 </header>
 
-<main class="py-8">
+<div class="pub-in pub-body pub-about">
 
 <!-- Bio Section -->
-<section id="about-me" class="mb-16">
-  <h2 class="text-2xl font-bold mb-6 pb-2 border-b border-[#44475a]"><span class="text-green-400">About</span> Me</h2>
-  <div class="space-y-4 text-gray-300">
+<section id="about-me" class="pub-section">
+  <h2 class="pub-h2 pub-hd"><span class="pub-go">About</span> Me</h2>
+  <div class="pub-copy">
     <p>
       I build backend systems, and I write about the things I figure out along the way. I like sitting with a problem until I actually understand it, and most of what I build comes from that curiosity.
     </p>
 
     <p>
-      Through <a href="https://kernel70.com" target="_blank" class="text-green-400 hover:underline">Kernel70</a>, a startup I co-founded, we've shipped production software for real clients, from real-time tracking platforms running in the UK to backend systems for organizations here in Sri Lanka.
+      Through <a href="https://kernel70.com" target="_blank" class="pub-link">Kernel70</a>, a startup I co-founded, we've shipped production software for real clients, from real-time tracking platforms running in the UK to backend systems for organizations here in Sri Lanka.
     </p>
 
     <p>
@@ -49,16 +57,14 @@
 
 
 <!-- Final year research project section -->
-<section id="final-year-project" class="mb-16 p-6 bg-gray-800 rounded-lg border border-green-400/30">
-  <div class="flex items-center mb-6">
-    <div class="w-10 h-10 flex items-center justify-center bg-[#44475a] rounded-lg mr-3">
-      <i class="fa-solid fa-lightbulb text-green-400 text-xl"></i>
-    </div>
-    <h2 class="text-2xl font-bold"><span class="text-green-400">What</span> I'm Building</h2>
+<section id="final-year-project" class="pub-section pub-panel">
+  <div class="pub-panel-hd">
+    <span class="pub-rn">{{ crate::util::icon::LIGHTBULB.svg("")|safe }}</span>
+    <h2 class="pub-h2"><span class="pub-go">What</span> I'm Building</h2>
   </div>
 
-  <div class="space-y-4 text-gray-300">
-    <h3 class="text-xl font-bold text-white">Real-Time Adaptive Bitrate (ABR) Transcoding Engine</h3>
+  <div class="pub-copy">
+    <h3 class="pub-h3">Real-Time Adaptive Bitrate (ABR) Transcoding Engine</h3>
     <p>
       My final year project is a real-time adaptive bitrate streaming engine written in Rust. The idea is simple: ingest a high frame rate source and transcode it on the fly into multiple bitrate formats so the client always gets the best stream their connection can handle.
     </p>
@@ -78,117 +84,105 @@
 </section>
 
 <!-- Skills Section -->
-<section class="mb-16">
-  <h2 class="text-2xl font-bold mb-6 pb-2 border-b border-[#44475a]">
-    <span class="text-green-400">Technical</span> Skills
+<section class="pub-section">
+  <h2 class="pub-h2 pub-hd">
+    <span class="pub-go">Technical</span> Skills
   </h2>
 
-  <div class="mb-8">
-    <h3 class="text-xl font-semibold mb-4 text-[#ff79c6]">Systems & Architecture</h3>
+  <div class="pub-group">
+    <h3 class="pub-h3 pub-sub">Systems & Architecture</h3>
 
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
-      <div class="p-4 bg-gray-800 rounded-lg border border-[#44475a] h-full">
-        <div class="flex items-center mb-2">
-          <div class="w-10 h-10 flex items-center justify-center bg-[#44475a] rounded-lg mr-3">
-            <i class="fa-solid fa-microchip text-green-400 text-xl"></i>
-          </div>
-          <h4 class="font-bold">Systems Programming</h4>
+    <div class="pub-grid">
+      <div class="pub-item">
+        <span class="pub-rn">{{ crate::util::icon::MICROCHIP.svg("")|safe }}</span>
+        <div>
+          <h4 class="pub-item-title">Systems Programming</h4>
+          <p class="pub-item-text">
+            I write performance-critical code in Rust and Go. That means thinking about allocations, understanding what the compiler is actually doing, and not reaching for an abstraction when the problem is fundamentally a low-level one.
+          </p>
         </div>
-        <p class="text-sm text-gray-300">
-          I write performance-critical code in Rust and Go. That means thinking about allocations, understanding what the compiler is actually doing, and not reaching for an abstraction when the problem is fundamentally a low-level one.
-        </p>
       </div>
 
-      <div class="p-4 bg-gray-800 rounded-lg border border-[#44475a] h-full">
-        <div class="flex items-center mb-2">
-          <div class="w-10 h-10 flex items-center justify-center bg-[#44475a] rounded-lg mr-3">
-            <i class="fa-solid fa-network-wired text-green-400 text-xl"></i>
-          </div>
-          <h4 class="font-bold">Distributed Messaging</h4>
+      <div class="pub-item">
+        <span class="pub-rn">{{ crate::util::icon::NETWORK_WIRED.svg("")|safe }}</span>
+        <div>
+          <h4 class="pub-item-title">Distributed Messaging</h4>
+          <p class="pub-item-text">
+            I've built services that talk over gRPC, Kafka, and Redis Pub/Sub. A lot of that work in Go comes down to getting the concurrency right: channels and mutexes, making sure shared state stays consistent.
+          </p>
         </div>
-        <p class="text-sm text-gray-300">
-          I've built services that talk over gRPC, Kafka, and Redis Pub/Sub. A lot of that work in Go comes down to getting the concurrency right: channels and mutexes, making sure shared state stays consistent.
-        </p>
       </div>
 
-      <div class="p-4 bg-gray-800 rounded-lg border border-[#44475a] h-full">
-        <div class="flex items-center mb-2">
-          <div class="w-10 h-10 flex items-center justify-center bg-[#44475a] rounded-lg mr-3">
-            <i class="fa-solid fa-shield-halved text-green-400 text-xl"></i>
-          </div>
-          <h4 class="font-bold">Security & Identity</h4>
+      <div class="pub-item">
+        <span class="pub-rn">{{ crate::util::icon::SHIELD_HALVED.svg("")|safe }}</span>
+        <div>
+          <h4 class="pub-item-title">Security & Identity</h4>
+          <p class="pub-item-text">
+            I've built IAM systems from scratch. OAuth2, WebAuthn, TOTP-based MFA, JWT rotation with Redis-backed session invalidation. I've read enough about how these go wrong to take it seriously.
+          </p>
         </div>
-        <p class="text-sm text-gray-300">
-          I've built IAM systems from scratch. OAuth2, WebAuthn, TOTP-based MFA, JWT rotation with Redis-backed session invalidation. I've read enough about how these go wrong to take it seriously.
-        </p>
       </div>
 
-      <div class="p-4 bg-gray-800 rounded-lg border border-[#44475a] h-full">
-        <div class="flex items-center mb-2">
-          <div class="w-10 h-10 flex items-center justify-center bg-[#44475a] rounded-lg mr-3">
-            <i class="fa-solid fa-terminal text-green-400 text-xl"></i>
-          </div>
-          <h4 class="font-bold">Unix Environment & Tooling</h4>
+      <div class="pub-item">
+        <span class="pub-rn">{{ crate::util::icon::TERMINAL.svg("")|safe }}</span>
+        <div>
+          <h4 class="pub-item-title">Unix Environment & Tooling</h4>
+          <p class="pub-item-text">
+            I live in the terminal. Neovim, tmux, a tiling WM, and a <a href="https://github.com/VinukaThejana/dotfiles" target="_blank" class="pub-link">dotfiles repo</a> that keeps everything reproducible across machines. If I'm doing something more than twice it gets a script.
+          </p>
         </div>
-        <p class="text-sm text-gray-300">
-          I live in the terminal. Neovim, tmux, a tiling WM, and a <a href="https://github.com/VinukaThejana/dotfiles" target="_blank" class="text-green-400 hover:underline">dotfiles repo</a> that keeps everything reproducible across machines. If I'm doing something more than twice it gets a script.
-        </p>
       </div>
     </div>
   </div>
 
   <!-- Infra -->
-  <div class="mb-8">
-    <h3 class="text-xl font-semibold mb-4 text-[#ff79c6]">Data & Infrastructure</h3>
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
+  <div class="pub-group">
+    <h3 class="pub-h3 pub-sub">Data & Infrastructure</h3>
+    <div class="pub-grid">
 
-      <div class="p-4 bg-gray-800 rounded-lg border border-[#44475a] h-full">
-        <div class="flex items-center mb-2">
-          <div class="w-10 h-10 flex items-center justify-center bg-[#44475a] rounded-lg mr-3">
-            <i class="fa-solid fa-database text-green-400 text-xl"></i>
-          </div>
-          <h4 class="font-bold">Database Engineering</h4>
+      <div class="pub-item">
+        <span class="pub-rn">{{ crate::util::icon::DATABASE.svg("")|safe }}</span>
+        <div>
+          <h4 class="pub-item-title">Database Engineering</h4>
+          <p class="pub-item-text">
+            I work with PostgreSQL and MySQL. Most of the interesting work is in the schema design and access patterns, getting those right early saves a lot of pain later. I use Redis on top for caching and session management to keep the database load reasonable.
+          </p>
         </div>
-        <p class="text-sm text-gray-300">
-          I work with PostgreSQL and MySQL. Most of the interesting work is in the schema design and access patterns, getting those right early saves a lot of pain later. I use Redis on top for caching and session management to keep the database load reasonable.
-        </p>
       </div>
 
-      <div class="p-4 bg-gray-800 rounded-lg border border-[#44475a] h-full">
-        <div class="flex items-center mb-2">
-          <div class="w-10 h-10 flex items-center justify-center bg-[#44475a] rounded-lg mr-3">
-            <i class="fa-solid fa-cloud text-green-400 text-xl"></i>
-          </div>
-          <h4 class="font-bold">Cloud-Native Tooling</h4>
+      <div class="pub-item">
+        <span class="pub-rn">{{ crate::util::icon::CLOUD.svg("")|safe }}</span>
+        <div>
+          <h4 class="pub-item-title">Cloud-Native Tooling</h4>
+          <p class="pub-item-text">
+            I deploy on AWS mostly, ECS, Lambda, S3, and some GCP. Docker for containerization, Terraform for infrastructure, and GitHub Actions for CI/CD. Nothing exotic, just making sure things actually ship and stay running.
+          </p>
         </div>
-        <p class="text-sm text-gray-300">
-          I deploy on AWS mostly, ECS, Lambda, S3, and some GCP. Docker for containerization, Terraform for infrastructure, and GitHub Actions for CI/CD. Nothing exotic, just making sure things actually ship and stay running.
-        </p>
       </div>
     </div>
   </div>
 
-  <div>
-    <h3 class="text-xl font-semibold mb-4 text-[#ff79c6]">Primary Tech Stack</h3>
-    <div class="flex flex-wrap gap-3">
-      <div class="px-4 py-2 bg-gray-800 rounded-lg flex items-center border border-[#44475a]">
-        <i class="fa-brands fa-golang text-green-400 mr-2"></i>
+  <div class="pub-group">
+    <h3 class="pub-h3 pub-sub">Primary Tech Stack</h3>
+    <div class="pub-stack">
+      <div class="pub-pill">
+        {{ crate::util::icon::GOLANG.svg("")|safe }}
         <span>Go (Fiber, CHI)</span>
         </div>
-      <div class="px-4 py-2 bg-gray-800 rounded-lg flex items-center border border-[#44475a]">
-        <i class="fa-brands fa-rust text-green-400 mr-2"></i>
+      <div class="pub-pill">
+        {{ crate::util::icon::RUST.svg("")|safe }}
         <span>Rust (Axum, Tonic)</span>
       </div>
-      <div class="px-4 py-2 bg-gray-800 rounded-lg flex items-center border border-[#44475a]">
-        <i class="fa-brands fa-js text-green-400 mr-2"></i>
+      <div class="pub-pill">
+        {{ crate::util::icon::JS.svg("")|safe }}
         <span>TypeScript (Express)</span>
         </div>
-      <div class="px-4 py-2 bg-gray-800 rounded-lg flex items-center border border-[#44475a]">
-        <i class="fa-brands fa-java text-green-400 mr-2"></i>
+      <div class="pub-pill">
+        {{ crate::util::icon::JAVA.svg("")|safe }}
         <span>Java</span>
       </div>
-      <div class="px-4 py-2 bg-gray-800 rounded-lg flex items-center border border-[#44475a]">
-        <i class="fa-brands fa-php text-green-400 mr-2"></i>
+      <div class="pub-pill">
+        {{ crate::util::icon::PHP.svg("")|safe }}
         <span>PHP</span>
       </div>
     </div>
@@ -196,173 +190,155 @@
 </section>
 
   <!-- Key Projects Section -->
-<section id="project-showcase" class="mb-16">
-  <h2 class="text-2xl font-bold mb-6 pb-2 border-b border-[#44475a]"><span class="text-green-400">Key</span> Projects</h2>
+<section id="project-showcase" class="pub-section">
+  <h2 class="pub-h2 pub-hd"><span class="pub-go">Key</span> Projects</h2>
 
-    <div class="space-y-6">
+    <div class="pub-rows">
       {% for project in projects %}
       {% include "components/project.html" %}
       {% endfor %}
     </div>
   </section>
 
-  <section class="mb-16">
-    <h2 class="text-2xl font-bold mb-6 pb-2 border-b border-[#44475a]">
-      <span class="text-green-400">Experience</span>
+  <section class="pub-section">
+    <h2 class="pub-h2 pub-hd">
+      <span class="pub-go">Experience</span>
     </h2>
-    <div>
+    <div class="pub-rows">
       {% for experience in experiences %}
-      <div class="{% if loop.last %}{% else %}mb-10{% endif %}">
-        <div class="mb-1 flex flex-col sm:flex-row sm:items-center">
-          <h3 class="text-xl font-bold">{{ experience.title }}</h3>
-          <span class="sm:ml-auto text-sm text-[#ff79c6]">{{ experience.date }}</span>
+      <div class="pub-entry">
+        <div class="pub-entry-main">
+          <h3 class="pub-entry-title">{{ experience.title }}</h3>
+          <p class="pub-entry-org">{{ experience.company }}</p>
+          <p class="pub-entry-text">
+            {{ experience.description | safe }}
+          </p>
+          <div class="pub-chips">
+            {% for tag in experience.tags %}
+            <span class="pub-chip">{{ tag }}</span>
+            {% endfor %}
+          </div>
         </div>
-        <p class="text-sm text-gray-300 mb-2">{{ experience.company }}</p>
-        <p class="text-gray-300">
-          {{ experience.description | safe }}
-        </p>
-        <div class="mt-2 flex flex-wrap gap-2">
-          {% for tag in experience.tags %}
-          <span class="px-2 py-1 bg-[#44475a] rounded text-xs text-gray-300">{{ tag }}</span>
-          {% endfor %}
-        </div>
+        <span class="pub-when">{{ experience.date }}</span>
       </div>
       {% endfor %}
     </div>
   </section>
 
   <!-- Education Section -->
-  <section class="mb-16">
-    <h2 class="text-2xl font-bold mb-6 pb-2 border-b border-[#44475a]"><span class="text-green-400">Education</span></h2>
+  <section class="pub-section">
+    <h2 class="pub-h2 pub-hd"><span class="pub-go">Education</span></h2>
 
-    <div class="mb-6">
-      <div class="flex flex-col sm:flex-row sm:items-center mb-1">
-        <h3 class="text-xl font-bold">Bsc(Hons) Computer Science</h3>
-        <span class="sm:ml-auto text-sm text-[#ff79c6]">2023 - 2027</span>
+    <div class="pub-rows">
+      <div class="pub-entry">
+        <div class="pub-entry-main">
+          <h3 class="pub-entry-title">Bsc(Hons) Computer Science</h3>
+          <p class="pub-entry-org">
+            NSBM Green University, Colombo, Sri Lanka
+          </p>
+        </div>
+        <span class="pub-when">2023 - 2027</span>
       </div>
-      <p class="text-gray-300">
-        NSBM Green University, Colombo, Sri Lanka
-      </p>
     </div>
   </section>
 
   <!-- Contact Section -->
-  <section>
-    <h2 class="text-2xl font-bold mb-6 pb-2 border-b border-[#44475a]"><span class="text-green-400">Get in</span> Touch</h2>
+  <section class="pub-section">
+    <h2 class="pub-h2 pub-hd"><span class="pub-go">Get in</span> Touch</h2>
 
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+    <div class="pub-contact">
       <div>
-        <p class="text-gray-300 mb-6">
+        <p class="pub-copy">
           I'm always open to discussing new projects, opportunities, or partnerships.
           Feel free to reach out through any of the channels below.
         </p>
 
-        <div class="space-y-4">
-          <div class="flex items-center">
-            <div class="w-10 h-10 flex items-center justify-center bg-gray-800 rounded-full mr-4 border border-[#44475a]">
-              <i class="fa-solid fa-envelope text-green-400"></i>
-            </div>
-            <a href="mailto:vinuka.t@icloud.com" class="text-gray-300 hover:text-green-400 transition">
+        <ul class="pub-channels">
+          <li>
+            {{ crate::util::icon::ENVELOPE.svg("")|safe }}
+            <a href="mailto:vinuka.t@icloud.com">
               vinuka.t@icloud.com
             </a>
-          </div>
+          </li>
 
-          <div class="flex items-center">
-            <div class="w-10 h-10 flex items-center justify-center bg-gray-800 rounded-full mr-4 border border-[#44475a]">
-              <i class="fa-brands fa-github text-green-400"></i>
-            </div>
-            <a href="/github" target="_blank" rel="noopener noreferrer"
-              class="text-gray-300 hover:text-green-400 transition">
+          <li>
+            {{ crate::util::icon::GITHUB.svg("")|safe }}
+            <a href="/github" target="_blank" rel="noopener noreferrer">
               github.com/VinukaThejana
             </a>
-          </div>
+          </li>
 
-          <div class="flex items-center">
-            <div class="w-10 h-10 flex items-center justify-center bg-gray-800 rounded-full mr-4 border border-[#44475a]">
-              <i class="fa-brands fa-linkedin text-green-400"></i>
-            </div>
-            <a href="/linkedin" target="_blank" rel="noopener noreferrer"
-              class="text-gray-300 hover:text-green-400 transition">
+          <li>
+            {{ crate::util::icon::LINKEDIN.svg("")|safe }}
+            <a href="/linkedin" target="_blank" rel="noopener noreferrer">
               linkedin.com/in/vinukakodituwakku
             </a>
-          </div>
+          </li>
 
-          <div class="flex items-center">
-            <div class="w-10 h-10 flex items-center justify-center bg-gray-800 rounded-full mr-4 border border-[#44475a]">
-              <i class="bi bi-substack text-green-400" style="font-size: 0.85em;"></i>
-            </div>
-            <a href="/substack" target="_blank" rel="noopener noreferrer"
-              class="text-gray-300 hover:text-green-400 transition">
+          <li>
+            {{ crate::util::icon::SUBSTACK.svg("pub-social-sm")|safe }}
+            <a href="/substack" target="_blank" rel="noopener noreferrer">
               vinuka.substack.com
             </a>
-          </div>
+          </li>
 
-          <div class="flex items-center">
-            <div class="w-10 h-10 flex items-center justify-center bg-gray-800 rounded-full mr-4 border border-[#44475a]">
-              <i class="fa-brands fa-x-twitter text-green-400"></i>
-            </div>
-            <a href="/x" target="_blank" rel="noopener noreferrer"
-              class="text-gray-300 hover:text-green-400 transition">
+          <li>
+            {{ crate::util::icon::X_TWITTER.svg("")|safe }}
+            <a href="/x" target="_blank" rel="noopener noreferrer">
               @VinukaThejana
             </a>
-          </div>
+          </li>
 
-          <div class="flex items-center">
-            <div class="w-10 h-10 flex items-center justify-center bg-gray-800 rounded-full mr-4 border border-[#44475a]">
-              <i class="fa-solid fa-download text-green-400"></i>
-            </div>
-            <a href="/get-resume" target="_blank" rel="noopener noreferrer"
-              class="text-gray-300 hover:text-green-400 transition">
+          <li>
+            {{ crate::util::icon::DOWNLOAD.svg("")|safe }}
+            <a href="/get-resume" target="_blank" rel="noopener noreferrer">
               resume.pdf
             </a>
-          </div>
-        </div>
+          </li>
+        </ul>
       </div>
 
-      <div id="contact" class="p-6 bg-gray-800 rounded-lg border border-[#44475a]">
-        <h3 class="text-xl font-bold mb-4"><span class="text-green-400">Quick</span> Message</h3>
-        <form>
-          <div class="mb-4">
-            <label for="name" class="block text-sm font-medium text-gray-300 mb-1">Name</label>
-            <input type="text" id="name" name="name"
-              class="w-full px-3 py-2 bg-gray-700 border border-[#44475a] rounded-md focus:outline-none focus:ring-1 focus:ring-green-400">
+      <div id="contact" class="pub-plate">
+        <h3 class="pub-h3"><span class="pub-go">Quick</span> Message</h3>
+        <form id="contact-form" class="pub-form">
+          <div>
+            <label for="name" class="pub-label">Name</label>
+            <input type="text" id="name" name="name" autocomplete="name" class="pub-field">
           </div>
 
-          <div class="mb-4">
-            <label for="email" class="block text-sm font-medium text-gray-300 mb-1">Email</label>
-            <input type="email" id="email" name="email"
-              class="w-full px-3 py-2 bg-gray-700 border border-[#44475a] rounded-md focus:outline-none focus:ring-1 focus:ring-green-400">
+          <div>
+            <label for="email" class="pub-label">Email</label>
+            <input type="email" id="email" name="email" autocomplete="email" class="pub-field">
           </div>
 
-          <div class="mb-4">
-            <label for="message" class="block text-sm font-medium text-gray-300 mb-1">Message</label>
-            <textarea id="message" rows="4" name="message"
-              class="w-full px-3 py-2 bg-gray-700 border border-[#44475a] rounded-md focus:outline-none focus:ring-1 focus:ring-green-400"></textarea>
+          <div>
+            <label for="message" class="pub-label">Message</label>
+            <textarea id="message" rows="4" name="message" class="pub-field"></textarea>
           </div>
 
           <div
             class="cf-turnstile hidden"
-            data-sitekey="{{ &crate::config::ENV.turnstile_site_key }}"
-            data-callback="onSubmit"
-            data-size="invisible">
+            data-sitekey="{{ &crate::config::ENV.turnstile_site_key }}">
           </div>
 
           <button type="submit"
             hx-trigger="click"
             hx-post="/api/components/contact/send"
-            hx-target="#contact"
-            hx-swap="outerHTML"
+            hx-target="#contact-status"
+            hx-swap="innerHTML"
             hx-disabled-elt="this"
             hx-indicator="#spinner"
-            class="w-full px-4 py-2 bg-green-400 text-gray-900 font-medium rounded-md hover:bg-green-500 transition">
-            <i id="spinner" class="htmx-indicator fa-solid fa-spinner animate-spin hidden"></i>
+            class="pub-btn pub-btn-go pub-btn-block">
+            <span id="spinner" class="htmx-indicator hidden">{{ crate::util::icon::SPINNER.svg("animate-spin")|safe }}</span>
             Send Message
           </button>
         </form>
+
+        <div id="contact-status" role="status" aria-live="polite"></div>
       </div>
     </div>
   </section>
-</main>
+</div>
 
 {% call super() %}
 {% endblock %}
