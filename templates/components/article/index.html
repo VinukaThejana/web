@@ -1,13 +1,13 @@
 {#- One post on the rail (home, blog, tags, load-more): `fn` in the gutter,
-    the title (green carets draw in under it on hover or focus), the date, a
+    the date, the title (carets draw in under it on hover or focus), a
     `///` summary, then a `= derive:` note with the tags and
     `Post::read_more()`. #}
 <article id="{{ post.id }}" class="src-b pub-post">
   <span class="src-g src-g-fn" aria-hidden="true">fn</span>
   <div class="src-c">
     <div class="pub-post-hd">
-      <h3 class="pub-post-title"><a href="/posts/{{ post.slug }}" class="pub-post-link">{{ post.seo_title }}</a></h3>
       <span class="pub-post-date">{{ post.date }}</span>
+      <h3 class="pub-post-title"><a href="/posts/{{ post.slug }}" class="pub-post-link">{{ post.seo_title }}</a></h3>
     </div>
 
     <p class="pub-post-desc"><span aria-hidden="true" class="pub-comment">/// </span>{{ post.description }}</p>

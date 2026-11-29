@@ -348,6 +348,73 @@ html {
     }
   }
 
+  /* Phones: no rail. A full-height line is the loudest thing on a narrow
+     screen and its gutter costs ~12% of the measure, so each gutter mark
+     floats in front of the first line of its block instead (`--> src/…`,
+     `fn 2025-11-16`, `mod Latest articles`, `= note: …`), and the rest of
+     the block runs the full width. Empty marks and bare rail go away. */
+  @media (width < 48rem) {
+    .src-b {
+      display: flow-root;
+    }
+
+    .src-g {
+      float: left;
+      padding: var(--lead, 0px) 0.6rem 0 0;
+      font-size: 0.8125rem;
+    }
+
+    .src-g:empty {
+      display: none;
+    }
+
+    .src-c {
+      padding-left: 0;
+      border-left: 0;
+    }
+
+    .src-gap::after {
+      content: none;
+    }
+
+    /* Each mark shares the baseline of the line it stands in front of. */
+    .src-b:has(> .pub-sec-hd, > .src-c > .pub-sec-hd:first-child) > .src-g {
+      padding-top: calc(var(--lead, 0px) + 0.5rem);
+    }
+
+    .src-b:has(> .src-c > .pub-diag:first-child) > .src-g {
+      padding-top: 1px;
+    }
+
+    .pub-foot .src-g {
+      padding-top: 0.25rem;
+      line-height: 1.75;
+    }
+
+    /* Flex and grid boxes would sit beside the float for their whole
+       height; as plain blocks their lines wrap under the mark instead.
+       (`.src-c` outranks the base rules, which come later in the file.) */
+    .src-c.pub-hero-row,
+    .src-c .pub-post-hd,
+    .src-c .pub-entry-hd {
+      display: block;
+    }
+
+    .src-c.pub-hero-row > .pub-news {
+      margin-top: 2rem;
+    }
+
+    .pub-post-date,
+    .pub-when {
+      display: block;
+    }
+
+    .pub-post-hd .pub-post-date,
+    .pub-entry-hd .pub-when {
+      margin-bottom: 0.125rem;
+    }
+  }
+
   /* `-->` locator line: the real path of the thing, then its facts. */
   .src-loc {
     display: flex;
@@ -667,7 +734,6 @@ html {
   }
 
   .pub-post-date {
-    order: -1;
     font: 400 0.8125rem/1.5 var(--mono);
     color: var(--faint);
     white-space: nowrap;
@@ -737,7 +803,7 @@ html {
     }
 
     .pub-post-date {
-      order: 0;
+      order: 1;
     }
 
     .pub-post-title {
@@ -1208,7 +1274,6 @@ html {
   }
 
   .pub-when {
-    order: -1;
     font: 400 0.8125rem/1.5 var(--mono);
     color: var(--faint);
     white-space: nowrap;
@@ -1238,7 +1303,7 @@ html {
     }
 
     .pub-entry-hd .pub-when {
-      order: 0;
+      order: 1;
     }
   }
 

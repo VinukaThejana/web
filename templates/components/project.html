@@ -1,14 +1,14 @@
 {#- One project on the rail (about page): its position in the list in the
-    gutter, the title linking out, the dates, the description and a
+    gutter, the dates, the title linking out, the description and a
     `= stack:` note. Needs `loop.index` from the caller's loop. #}
 <div class="src-b">
   <span class="src-g" aria-hidden="true">{{ loop.index }}</span>
   <div class="src-c">
     <div class="pub-entry-hd">
+      <span class="pub-when">{{ project.date }}</span>
       <h3 class="pub-entry-title">
         <a href="{{ project.url }}" target="_blank" rel="noopener noreferrer" class="pub-entry-link">{{ project.title }}<span class="pub-entry-ext" aria-hidden="true">-&gt;</span></a>
       </h3>
-      <span class="pub-when">{{ project.date }}</span>
     </div>
     <p class="pub-entry-text">
       {{ project.description | safe }}
