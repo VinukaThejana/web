@@ -15,58 +15,68 @@
 {% block nav_blog %}aria-current="true"{% endblock %}
 
 {% block content %}
-{#- The band: the post's own heading (or its title), date, reading time and tags. #}
-<header class="pub-band">
-  <div class="pub-in pub-post-head">
-    <h1 class="pub-h1 pub-post-h1">{% if let Some(heading) = heading %}{{ heading|safe }}{% else %}{{ title }}{% endif %}</h1>
-    <p class="pub-post-meta">
-      <span class="pub-post-when"><span aria-hidden="true" class="pub-attr">#[</span>{{ date }}<span aria-hidden="true" class="pub-attr">]</span></span>
-      <span aria-hidden="true" class="pub-punct">·</span>
-      <span>{{ minutes }} min read</span>
-    </p>
-    {% if !tags.is_empty() %}
-    <div class="pub-post-tags">
-      {% for tag in tags %}
-      <a href="/tags/{{ tag|lower|urlencode_strict }}" class="pub-tag">
-        <span aria-hidden="true" class="pub-attr">#[derive(</span><span class="pub-tag-name">{{ tag }}</span><span
-          aria-hidden="true" class="pub-attr">)]</span>
-      </a>
-      {% endfor %}
+<div class="pub-in">
+  {#- The head: the post's real path and facts, its own heading (or its
+      title), and its tags as a `= derive:` note. #}
+  <header class="src-b">
+    <span class="src-g" aria-hidden="true">--&gt;</span>
+    <div class="src-c">
+      <p class="src-loc">
+        <span class="src-path">posts/{{ url.rsplit("/").next().unwrap_or("") }}</span>
+        <span>{{ date.split(" ").next().unwrap_or(date) }} · {{ minutes }} min read</span>
+      </p>
+      <h1 class="pub-h1 pub-post-h1">{% if let Some(heading) = heading %}{{ heading|safe }}{% else %}{{ title }}{% endif %}</h1>
+      {% if !tags.is_empty() %}
+      <p class="src-eq pub-tags">
+        <span aria-hidden="true" class="src-k">= derive:</span>
+        {% for tag in tags %}
+        <a href="/tags/{{ tag|lower|urlencode_strict }}" class="pub-tag">{{ tag }}</a>
+        {% endfor %}
+      </p>
+      {% endif %}
     </div>
-    {% endif %}
-  </div>
-</header>
+  </header>
 
-<div class="pub-in pub-article">
-  <div class="content-wrapper">
-    {#- Filled and shown by post.js when the post has headings: collapsed above
-        the post on small screens, an open sidebar on wide ones. #}
-    <details class="toc-container" id="toc" hidden>
-      <summary class="toc-title">Contents</summary>
-      <ul class="toc-list" id="toc-list">
-      </ul>
-    </details>
+  <div class="src-gap src-gap-lg" aria-hidden="true"></div>
 
-    <div class="main-content prose">
-      {{ content | safe }}
+  <div class="src-b">
+    <span class="src-g" aria-hidden="true"></span>
+    <div class="src-c pub-article">
+      <div class="content-wrapper">
+        {#- Filled and shown by post.js when the post has headings: collapsed above
+            the post on small screens, an open sidebar on wide ones. #}
+        <details class="toc-container" id="toc" hidden>
+          <summary class="toc-title">{{ crate::util::icon::CHEVRON_RIGHT.svg("toc-chev")|safe }}contents</summary>
+          <ul class="toc-list" id="toc-list">
+          </ul>
+        </details>
+
+        <div class="main-content prose">
+          {{ content | safe }}
+        </div>
+      </div>
     </div>
   </div>
 
   {% if newer.is_some() || older.is_some() %}
-  <nav aria-label="More posts" class="pub-next">
-    {% if let Some(link) = newer %}
-    <a href="/posts/{{ link.slug }}" class="pub-next-link">
-      <span class="pub-next-dir">&larr; Newer</span>
-      {{ link.seo_title }}
-    </a>
-    {% endif %}
-    {% if let Some(link) = older %}
-    <a href="/posts/{{ link.slug }}" class="pub-next-link pub-next-older">
-      <span class="pub-next-dir">Older &rarr;</span>
-      {{ link.seo_title }}
-    </a>
-    {% endif %}
-  </nav>
+  <div class="src-gap src-gap-lg" aria-hidden="true"></div>
+  <div class="src-b">
+    <span class="src-g" aria-hidden="true">=</span>
+    <nav aria-label="More posts" class="src-c pub-next">
+      {% if let Some(link) = newer %}
+      <a href="/posts/{{ link.slug }}" class="pub-next-link">
+        <span class="pub-next-dir">&lt;- newer</span>
+        {{ link.seo_title }}
+      </a>
+      {% endif %}
+      {% if let Some(link) = older %}
+      <a href="/posts/{{ link.slug }}" class="pub-next-link pub-next-older">
+        <span class="pub-next-dir">older -&gt;</span>
+        {{ link.seo_title }}
+      </a>
+      {% endif %}
+    </nav>
+  </div>
   {% endif %}
 </div>
 

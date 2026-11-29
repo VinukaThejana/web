@@ -1,18 +1,10 @@
-<div class="pub-result pub-result-bad">
-  <div class="pub-result-hd">
-    <span class="pub-rn pub-rn-bad">{{ crate::util::icon::CIRCLE_EXCLAMATION.svg("")|safe }}</span>
-    <h3 class="pub-result-title"><span class="pub-go">Message</span> Failed</h3>
-  </div>
-  <p class="pub-result-text">
+<div class="pub-res-block">
+  <p class="pub-res pub-res-bad">
+    <span class="pub-res-k">error:</span>
+    <span>Message Failed</span>
+    <span class="pub-res-by">{% include "icons/cloudflare.html" %}</span>
+  </p>
+  <p class="pub-res-text">
     Sorry, there was a problem sending your message. Please try again later.
   </p>
-  <div class="pub-result-strip">
-    <span class="pub-badge pub-badge-bad">
-      {{ crate::util::icon::XMARK.svg("")|safe }}
-    </span>
-    <span>Failed</span>
-    <span class="pub-result-by">
-      {% include "icons/cloudflare.html" %}
-    </span>
-  </div>
 </div>

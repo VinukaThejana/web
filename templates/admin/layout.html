@@ -1,8 +1,9 @@
-{#- Signed-in admin pages: the livery shell (blue top bar with the orange
-    stripe, condensed tabs, account menu), then the page: its blue head band
-    (`band` block: title, status line, actions) and the work area (`content`).
-    Needs a `shell: pages::admin::Shell` field. Every page starts at the same
-    left edge; `width` may add a class to the work area.
+{#- Signed-in admin pages: the top row (the `vinuka.dev/admin` brand,
+    lowercase section tabs with the current one on carets, and the account
+    menu), then the page on one gutter rail: its head block (`band`: the
+    `admin/…` locator, the title, `= note:` lines and the page's actions,
+    after a `-->` gutter mark) and its work (`content`, which brings its own
+    rail blocks). Needs a `shell: pages::admin::Shell` field.
     htmx is loaded here for every signed-in page (the account menu's purge
     uses it), so pages must not include it again. #}
 {% extends "admin/base.html" %}
@@ -15,37 +16,41 @@
 
 {% block body %}
 <a href="#main" class="adm-skip">Skip to content</a>
-<header class="adm-bar">
-  <a href="/admin" class="adm-brand">vinuka.dev <small>Admin</small></a>
-  <nav aria-label="Sections" class="adm-tabs">
-    {% for item in shell.nav %}
-    <a href="{{ item.href }}" class="adm-tab" {% if item.current %}aria-current="page"{% endif %}>{{ item.label }}</a>
-    {% endfor %}
-  </nav>
-  <button type="button" class="adm-account" popovertarget="account-menu" aria-label="Account menu for {{ shell.display_name }}">
-    <span class="adm-who"><b>{{ shell.display_name }}</b><span>{{ shell.role.as_str()|capitalize }}</span></span>
-    <span class="adm-av" aria-hidden="true">{{ shell.initials() }}</span>
-    {% call ui::icon("chev-d", "") %}
-  </button>
-  <div id="account-menu" popover class="adm-menu">
-    <p class="adm-menu-who"><strong>{{ shell.display_name }}</strong>{{ shell.role.as_str()|capitalize }}</p>
-    <a href="/admin/account" class="adm-menu-item" {% if shell.tab == crate::pages::admin::Tab::Account %}aria-current="page"{% endif %}>Account and passkeys</a>
-    {% if shell.role.can(crate::model::admin::Section::Cache) %}
-    <form method="post" action="/admin/cache/purge" hx-post="/admin/cache/purge" hx-target="#purge-status" class="adm-menu-group">
-      <button type="submit" class="adm-menu-item" title="Marks every cached page stale in Redis and purges Cloudflare; the next visits rebuild them.">Purge cache</button>
-      <p id="purge-status" role="status" aria-live="polite" class="adm-menu-status"></p>
-    </form>
-    {% endif %}
-    <form method="post" action="/admin/logout">
-      <button type="submit" class="adm-menu-item adm-danger-hover">Log out</button>
-    </form>
-  </div>
-</header>
+<div class="adm-in">
+  <header class="adm-top">
+    <a href="/admin" class="adm-brand">vinuka.dev<small>/admin</small></a>
+    <nav aria-label="Sections" class="adm-tabs">
+      {% for item in shell.nav %}
+      <a href="{{ item.href }}" class="adm-tab" {% if item.current %}aria-current="page"{% endif %}>{{ item.label|lower }}</a>
+      {% endfor %}
+    </nav>
+    <button type="button" class="adm-account" popovertarget="account-menu" aria-label="Account menu for {{ shell.display_name }}">
+      <span class="adm-who"><b>{{ shell.display_name }}</b> · {{ shell.role.as_str() }}</span>
+      <span class="adm-who-sm" aria-hidden="true">{{ shell.initials() }}</span>
+      {% call ui::icon("chev-d", "") %}
+    </button>
+    <div id="account-menu" popover class="adm-menu">
+      <p class="adm-menu-who"><strong>{{ shell.display_name }}</strong>{{ shell.role.as_str() }}</p>
+      <a href="/admin/account" class="adm-menu-item" {% if shell.tab == crate::pages::admin::Tab::Account %}aria-current="page"{% endif %}>Account and passkeys</a>
+      {% if shell.role.can(crate::model::admin::Section::Cache) %}
+      <form method="post" action="/admin/cache/purge" hx-post="/admin/cache/purge" hx-target="#purge-status" class="adm-menu-group">
+        <button type="submit" class="adm-menu-item" title="Marks every cached page stale in Redis and purges Cloudflare; the next visits rebuild them.">Purge cache</button>
+        <p id="purge-status" role="status" aria-live="polite" class="adm-menu-status"></p>
+      </form>
+      {% endif %}
+      <form method="post" action="/admin/logout">
+        <button type="submit" class="adm-menu-item adm-danger-hover">Log out</button>
+      </form>
+    </div>
+  </header>
 
-<main id="main">
-  <div class="adm-band"><div class="adm-band-in">{% block band %}{% endblock %}</div></div>
-  <div class="adm-body {% block width %}{% endblock %}">
+  <main id="main">
+    <div class="adm-b">
+      <span class="adm-g" aria-hidden="true">--&gt;</span>
+      <div class="adm-c adm-head-c">{% block band %}{% endblock %}</div>
+    </div>
+    <div class="adm-gap adm-gap-lg" aria-hidden="true"></div>
     {% block content %}{% endblock %}
-  </div>
-</main>
+  </main>
+</div>
 {% endblock %}

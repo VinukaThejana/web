@@ -4,11 +4,11 @@
 {% block title %}{{ title }}{% endblock %}
 
 {% block band %}
-<div>
-  <h1 id="plate-title" class="adm-h1">{{ title }}</h1>
-  <p class="adm-band-sub">{{ message }}</p>
-</div>
-<div class="adm-acts">
-  <a href="/admin" class="adm-act adm-act-pri"><span><b>Go to the admin area</b></span></a>
-</div>
+<p class="adm-loc"><span class="adm-path">admin/</span></p>
+<h1 id="plate-title" class="adm-h1">{{ title }}</h1>
+<p class="adm-eq adm-mt"><span class="adm-k">= note:</span> {{ message }}</p>
+{% endblock %}
+
+{% block card %}
+<a href="/admin" class="adm-btn adm-btn-primary">Go to the admin area</a>
 {% endblock %}

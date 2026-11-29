@@ -15,29 +15,36 @@
 {% block nav_about %}aria-current="page"{% endblock %}
 
 {% block content %}
-
-<!-- About Header -->
-<header class="pub-band">
-  <div class="pub-in pub-hero">
-    <img src="https://res.cloudinary.com/ddhhebpcx/image/upload/c_crop,g_auto,h_1300,w_1300/f_auto,q_auto,w_320,h_320,c_fill/vinuka.dev/profile/PXL_20250630_084619837_2_fm6r9r"
-      srcset="https://res.cloudinary.com/ddhhebpcx/image/upload/c_crop,g_auto,h_1300,w_1300/f_auto,q_auto,w_160,h_160,c_fill/vinuka.dev/profile/PXL_20250630_084619837_2_fm6r9r 1x, https://res.cloudinary.com/ddhhebpcx/image/upload/c_crop,g_auto,h_1300,w_1300/f_auto,q_auto,w_320,h_320,c_fill/vinuka.dev/profile/PXL_20250630_084619837_2_fm6r9r 2x"
-      width="160" height="160" alt="Profile Photo" class="pub-photo" loading="eager">
-    <div class="pub-hero-text">
-      <h1 class="pub-h1"><span class="pub-go">Hi, I'm</span> Vinuka <span class="pub-wide">Kodituwakku</span></h1>
-      <p class="pub-tagline">
-        Software Engineer | Rust Enthusiast | Linux Tinkerer | Car Lover
+<div class="pub-in">
+  {#- Who I am: the photo and the name on the rail, the tagline as a note. #}
+  <header class="src-b">
+    <span class="src-g" aria-hidden="true">--&gt;</span>
+    <div class="src-c">
+      <p class="src-loc">
+        <span class="src-path">src/about.rs</span>
+        <span>Sri Lanka<span data-local-time hidden> · <time data-fill="local-time"></time> local</span></span>
       </p>
+      <div class="pub-hero">
+        <img src="https://res.cloudinary.com/ddhhebpcx/image/upload/c_crop,g_auto,h_1300,w_1300/f_auto,q_auto,w_320,h_320,c_fill/vinuka.dev/profile/PXL_20250630_084619837_2_fm6r9r"
+      srcset="https://res.cloudinary.com/ddhhebpcx/image/upload/c_crop,g_auto,h_1300,w_1300/f_auto,q_auto,w_160,h_160,c_fill/vinuka.dev/profile/PXL_20250630_084619837_2_fm6r9r 1x, https://res.cloudinary.com/ddhhebpcx/image/upload/c_crop,g_auto,h_1300,w_1300/f_auto,q_auto,w_320,h_320,c_fill/vinuka.dev/profile/PXL_20250630_084619837_2_fm6r9r 2x"
+      width="160" height="160" alt="Vinuka Kodituwakku" class="pub-photo" loading="eager">
+        <div>
+          <h1 class="pub-h1">Hi, I'm Vinuka Kodituwakku</h1>
+          <p class="src-eq pub-tagline"><span class="src-k">= note:</span> Software Engineer | Rust Enthusiast | Linux Tinkerer | Car Lover</p>
+        </div>
+      </div>
     </div>
-  </div>
-</header>
+  </header>
 
-<div class="pub-in pub-body pub-about">
+  <div class="src-gap src-gap-lg" aria-hidden="true"></div>
 
-<!-- Bio Section -->
-<section id="about-me" class="pub-section">
-  <h2 class="pub-h2 pub-hd"><span class="pub-go">About</span> Me</h2>
-  <div class="pub-copy">
-    <p>
+  <section id="about-me" class="src-b" aria-labelledby="about-me-h">
+    <span class="src-g src-g-fn" aria-hidden="true">mod</span>
+    <div class="src-c">
+      <div class="pub-sec-hd"><h2 id="about-me-h" class="pub-h2">About me</h2></div>
+      <div class="pub-split">
+        <div class="pub-copy">
+<p>
       I build backend systems, and I write about the things I figure out along the way. I like sitting with a problem until I actually understand it, and most of what I build comes from that curiosity.
     </p>
 
@@ -52,19 +59,26 @@
     <p>
       If you're into backend work or just like how systems fit together, there's probably something here for you.
     </p>
-  </div>
-</section>
+        </div>
+        <dl class="pub-notes" aria-label="At a glance">
+          <div><dt>= based in:</dt><dd>Sri Lanka</dd></div>
+          <div><dt>= co-founder:</dt><dd><a href="https://kernel70.com" target="_blank" class="pub-link">Kernel70</a></dd></div>
+          <div><dt>= studying:</dt><dd>BSc (Hons) Computer Science<small>NSBM Green University · 2023–2027</small></dd></div>
+          <div><dt>= writes about:</dt><dd>Backend systems and system design</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
 
+  <div class="src-gap src-gap-lg" aria-hidden="true"></div>
 
-<!-- Final year research project section -->
-<section id="final-year-project" class="pub-section pub-panel">
-  <div class="pub-panel-hd">
-    <span class="pub-rn">{{ crate::util::icon::LIGHTBULB.svg("")|safe }}</span>
-    <h2 class="pub-h2"><span class="pub-go">What</span> I'm Building</h2>
-  </div>
-
-  <div class="pub-copy">
-    <h3 class="pub-h3">Real-Time Adaptive Bitrate (ABR) Transcoding Engine</h3>
+  <section id="final-year-project" class="src-b" aria-labelledby="building-h">
+    <span class="src-g src-g-fn" aria-hidden="true">mod</span>
+    <div class="src-c">
+      <div class="pub-sec-hd"><h2 id="building-h" class="pub-h2">What I'm building</h2></div>
+      <div class="pub-split">
+        <div class="pub-copy">
+<h3 class="pub-h3">Real-Time Adaptive Bitrate (ABR) Transcoding Engine</h3>
     <p>
       My final year project is a real-time adaptive bitrate streaming engine written in Rust. The idea is simple: ingest a high frame rate source and transcode it on the fly into multiple bitrate formats so the client always gets the best stream their connection can handle.
     </p>
@@ -80,180 +94,133 @@
     <p>
       If you've worked with FFmpeg from Rust before, I'd genuinely love to hear how you approached it.
     </p>
-  </div>
-</section>
-
-<!-- Skills Section -->
-<section class="pub-section">
-  <h2 class="pub-h2 pub-hd">
-    <span class="pub-go">Technical</span> Skills
-  </h2>
-
-  <div class="pub-group">
-    <h3 class="pub-h3 pub-sub">Systems & Architecture</h3>
-
-    <div class="pub-grid">
-      <div class="pub-item">
-        <span class="pub-rn">{{ crate::util::icon::MICROCHIP.svg("")|safe }}</span>
-        <div>
-          <h4 class="pub-item-title">Systems Programming</h4>
-          <p class="pub-item-text">
-            I write performance-critical code in Rust and Go. That means thinking about allocations, understanding what the compiler is actually doing, and not reaching for an abstraction when the problem is fundamentally a low-level one.
-          </p>
         </div>
-      </div>
-
-      <div class="pub-item">
-        <span class="pub-rn">{{ crate::util::icon::NETWORK_WIRED.svg("")|safe }}</span>
-        <div>
-          <h4 class="pub-item-title">Distributed Messaging</h4>
-          <p class="pub-item-text">
-            I've built services that talk over gRPC, Kafka, and Redis Pub/Sub. A lot of that work in Go comes down to getting the concurrency right: channels and mutexes, making sure shared state stays consistent.
-          </p>
-        </div>
-      </div>
-
-      <div class="pub-item">
-        <span class="pub-rn">{{ crate::util::icon::SHIELD_HALVED.svg("")|safe }}</span>
-        <div>
-          <h4 class="pub-item-title">Security & Identity</h4>
-          <p class="pub-item-text">
-            I've built IAM systems from scratch. OAuth2, WebAuthn, TOTP-based MFA, JWT rotation with Redis-backed session invalidation. I've read enough about how these go wrong to take it seriously.
-          </p>
-        </div>
-      </div>
-
-      <div class="pub-item">
-        <span class="pub-rn">{{ crate::util::icon::TERMINAL.svg("")|safe }}</span>
-        <div>
-          <h4 class="pub-item-title">Unix Environment & Tooling</h4>
-          <p class="pub-item-text">
-            I live in the terminal. Neovim, tmux, a tiling WM, and a <a href="https://github.com/VinukaThejana/dotfiles" target="_blank" class="pub-link">dotfiles repo</a> that keeps everything reproducible across machines. If I'm doing something more than twice it gets a script.
-          </p>
-        </div>
+        <dl class="pub-notes" aria-label="Project at a glance">
+          <div><dt>= language:</dt><dd>Rust</dd></div>
+          <div><dt>= media:</dt><dd>FFmpeg</dd></div>
+          <div><dt>= use case:</dt><dd>Live sports broadcasting</dd></div>
+          <div><dt>= stage:</dt><dd>Final year project<small>In progress</small></dd></div>
+        </dl>
       </div>
     </div>
-  </div>
+  </section>
 
-  <!-- Infra -->
-  <div class="pub-group">
-    <h3 class="pub-h3 pub-sub">Data & Infrastructure</h3>
-    <div class="pub-grid">
+  <div class="src-gap src-gap-lg" aria-hidden="true"></div>
 
-      <div class="pub-item">
-        <span class="pub-rn">{{ crate::util::icon::DATABASE.svg("")|safe }}</span>
-        <div>
-          <h4 class="pub-item-title">Database Engineering</h4>
-          <p class="pub-item-text">
-            I work with PostgreSQL and MySQL. Most of the interesting work is in the schema design and access patterns, getting those right early saves a lot of pain later. I use Redis on top for caching and session management to keep the database load reasonable.
-          </p>
-        </div>
+  <section class="src-b" aria-labelledby="skills-h">
+    <span class="src-g src-g-fn" aria-hidden="true">mod</span>
+    <div class="src-c">
+      <div class="pub-sec-hd"><h2 id="skills-h" class="pub-h2">Technical skills</h2></div>
+
+      <div class="pub-group">
+        <h3 class="pub-group-h">Systems &amp; Architecture</h3>
+        <dl class="pub-skills">
+          <dt>Systems Programming</dt>
+          <dd>I write performance-critical code in Rust and Go. That means thinking about allocations, understanding what the compiler is actually doing, and not reaching for an abstraction when the problem is fundamentally a low-level one.</dd>
+          <dt>Distributed Messaging</dt>
+          <dd>I've built services that talk over gRPC, Kafka, and Redis Pub/Sub. A lot of that work in Go comes down to getting the concurrency right: channels and mutexes, making sure shared state stays consistent.</dd>
+          <dt>Security & Identity</dt>
+          <dd>I've built IAM systems from scratch. OAuth2, WebAuthn, TOTP-based MFA, JWT rotation with Redis-backed session invalidation. I've read enough about how these go wrong to take it seriously.</dd>
+          <dt>Unix Environment & Tooling</dt>
+          <dd>I live in the terminal. Neovim, tmux, a tiling WM, and a <a href="https://github.com/VinukaThejana/dotfiles" target="_blank" class="pub-link">dotfiles repo</a> that keeps everything reproducible across machines. If I'm doing something more than twice it gets a script.</dd>
+        </dl>
       </div>
 
-      <div class="pub-item">
-        <span class="pub-rn">{{ crate::util::icon::CLOUD.svg("")|safe }}</span>
-        <div>
-          <h4 class="pub-item-title">Cloud-Native Tooling</h4>
-          <p class="pub-item-text">
-            I deploy on AWS mostly, ECS, Lambda, S3, and some GCP. Docker for containerization, Terraform for infrastructure, and GitHub Actions for CI/CD. Nothing exotic, just making sure things actually ship and stay running.
-          </p>
-        </div>
+      <div class="pub-group">
+        <h3 class="pub-group-h">Data &amp; Infrastructure</h3>
+        <dl class="pub-skills">
+          <dt>Database Engineering</dt>
+          <dd>I work with PostgreSQL and MySQL. Most of the interesting work is in the schema design and access patterns, getting those right early saves a lot of pain later. I use Redis on top for caching and session management to keep the database load reasonable.</dd>
+          <dt>Cloud-Native Tooling</dt>
+          <dd>I deploy on AWS mostly, ECS, Lambda, S3, and some GCP. Docker for containerization, Terraform for infrastructure, and GitHub Actions for CI/CD. Nothing exotic, just making sure things actually ship and stay running.</dd>
+        </dl>
       </div>
-    </div>
-  </div>
 
-  <div class="pub-group">
-    <h3 class="pub-h3 pub-sub">Primary Tech Stack</h3>
-    <div class="pub-stack">
-      <div class="pub-pill">
-        {{ crate::util::icon::GOLANG.svg("")|safe }}
-        <span>Go (Fiber, CHI)</span>
-        </div>
-      <div class="pub-pill">
-        {{ crate::util::icon::RUST.svg("")|safe }}
-        <span>Rust (Axum, Tonic)</span>
-      </div>
-      <div class="pub-pill">
-        {{ crate::util::icon::JS.svg("")|safe }}
-        <span>TypeScript (Express)</span>
-        </div>
-      <div class="pub-pill">
-        {{ crate::util::icon::JAVA.svg("")|safe }}
-        <span>Java</span>
-      </div>
-      <div class="pub-pill">
-        {{ crate::util::icon::PHP.svg("")|safe }}
-        <span>PHP</span>
+      <div class="pub-group">
+        <h3 class="pub-group-h">Primary Tech Stack</h3>
+        <p class="src-eq"><span class="src-k">= stack:</span> Go (Fiber, CHI) · Rust (Axum, Tonic) · TypeScript (Express) · Java · PHP</p>
       </div>
     </div>
-  </div>
-</section>
+  </section>
 
-  <!-- Key Projects Section -->
-<section id="project-showcase" class="pub-section">
-  <h2 class="pub-h2 pub-hd"><span class="pub-go">Key</span> Projects</h2>
+  <div class="src-gap src-gap-lg" aria-hidden="true"></div>
 
-    <div class="pub-rows">
+  <section id="project-showcase" aria-labelledby="projects-h">
+    <div class="src-b">
+      <span class="src-g src-g-fn" aria-hidden="true">mod</span>
+      <div class="src-c pub-sec-hd"><h2 id="projects-h" class="pub-h2">Key projects</h2></div>
+    </div>
+    <div class="src-gap" aria-hidden="true"></div>
+    <div class="pub-entries">
       {% for project in projects %}
       {% include "components/project.html" %}
       {% endfor %}
     </div>
   </section>
 
-  <section class="pub-section">
-    <h2 class="pub-h2 pub-hd">
-      <span class="pub-go">Experience</span>
-    </h2>
-    <div class="pub-rows">
+  <div class="src-gap src-gap-lg" aria-hidden="true"></div>
+
+  <section aria-labelledby="experience-h">
+    <div class="src-b">
+      <span class="src-g src-g-fn" aria-hidden="true">mod</span>
+      <div class="src-c pub-sec-hd"><h2 id="experience-h" class="pub-h2">Experience</h2></div>
+    </div>
+    <div class="src-gap" aria-hidden="true"></div>
+    <div class="pub-entries">
       {% for experience in experiences %}
-      <div class="pub-entry">
-        <div class="pub-entry-main">
-          <h3 class="pub-entry-title">{{ experience.title }}</h3>
+      <div class="src-b">
+        <span class="src-g" aria-hidden="true">{{ loop.index }}</span>
+        <div class="src-c">
+          <div class="pub-entry-hd">
+            <span class="pub-when">{{ experience.date }}</span>
+            <h3 class="pub-entry-title">{{ experience.title }}</h3>
+          </div>
           <p class="pub-entry-org">{{ experience.company }}</p>
           <p class="pub-entry-text">
             {{ experience.description | safe }}
           </p>
-          <div class="pub-chips">
-            {% for tag in experience.tags %}
-            <span class="pub-chip">{{ tag }}</span>
-            {% endfor %}
-          </div>
+          {% if !experience.tags.is_empty() %}
+          <p class="src-eq"><span class="src-k">= stack:</span> {{ experience.tags.join(" · ") }}</p>
+          {% endif %}
         </div>
-        <span class="pub-when">{{ experience.date }}</span>
       </div>
       {% endfor %}
     </div>
   </section>
 
-  <!-- Education Section -->
-  <section class="pub-section">
-    <h2 class="pub-h2 pub-hd"><span class="pub-go">Education</span></h2>
+  <div class="src-gap src-gap-lg" aria-hidden="true"></div>
 
-    <div class="pub-rows">
-      <div class="pub-entry">
-        <div class="pub-entry-main">
-          <h3 class="pub-entry-title">Bsc(Hons) Computer Science</h3>
-          <p class="pub-entry-org">
-            NSBM Green University, Colombo, Sri Lanka
-          </p>
+  <section aria-labelledby="education-h">
+    <div class="src-b">
+      <span class="src-g src-g-fn" aria-hidden="true">mod</span>
+      <div class="src-c pub-sec-hd"><h2 id="education-h" class="pub-h2">Education</h2></div>
+    </div>
+    <div class="src-gap" aria-hidden="true"></div>
+    <div class="src-b">
+      <span class="src-g" aria-hidden="true">1</span>
+      <div class="src-c">
+        <div class="pub-entry-hd">
+          <span class="pub-when">2023–2027</span>
+          <h3 class="pub-entry-title">BSc (Hons) Computer Science</h3>
         </div>
-        <span class="pub-when">2023 - 2027</span>
+        <p class="pub-entry-org">NSBM Green University, Colombo, Sri Lanka</p>
       </div>
     </div>
   </section>
 
-  <!-- Contact Section -->
-  <section class="pub-section">
-    <h2 class="pub-h2 pub-hd"><span class="pub-go">Get in</span> Touch</h2>
+  <div class="src-gap src-gap-lg" aria-hidden="true"></div>
 
-    <div class="pub-contact">
-      <div>
-        <p class="pub-copy">
-          I'm always open to discussing new projects, opportunities, or partnerships.
-          Feel free to reach out through any of the channels below.
-        </p>
-
-        <ul class="pub-channels">
+  <section id="get-in-touch" class="src-b" aria-labelledby="touch-h">
+    <span class="src-g src-g-fn" aria-hidden="true">mod</span>
+    <div class="src-c">
+      <div class="pub-sec-hd"><h2 id="touch-h" class="pub-h2">Get in touch</h2></div>
+      <div class="pub-contact">
+        <div>
+          <p class="pub-copy">
+            I'm always open to discussing new projects, opportunities, or partnerships.
+            Feel free to reach out through any of the channels below.
+          </p>
+          <ul class="pub-channels">
           <li>
             {{ crate::util::icon::ENVELOPE.svg("")|safe }}
             <a href="mailto:vinuka.t@icloud.com">
@@ -296,11 +263,11 @@
             </a>
           </li>
         </ul>
-      </div>
+        </div>
 
-      <div id="contact" class="pub-plate">
-        <h3 class="pub-h3"><span class="pub-go">Quick</span> Message</h3>
-        <form id="contact-form" class="pub-form">
+        <div id="contact" class="pub-plate">
+          <h3 class="pub-form-h">help: quick message</h3>
+          <form id="contact-form" class="pub-form">
           <div>
             <label for="name" class="pub-label">Name</label>
             <input type="text" id="name" name="name" autocomplete="name" class="pub-field">
@@ -334,7 +301,8 @@
           </button>
         </form>
 
-        <div id="contact-status" role="status" aria-live="polite"></div>
+          <div id="contact-status" role="status" aria-live="polite"></div>
+        </div>
       </div>
     </div>
   </section>

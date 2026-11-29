@@ -1,3 +1,5 @@
+{#- First-run setup (`pages::admin::setup`): the owner account and its first
+    passkey, on a form plate. #}
 {% extends "admin/card.html" %}
 {% import "admin/macros.html" as ui %}
 
@@ -8,10 +10,9 @@
 {% endblock %}
 
 {% block band %}
-<div>
-  <h1 id="plate-title" class="adm-h1">Set up</h1>
-  <p class="adm-band-sub">Create the owner account and its first passkey. This page closes for good once it is done.</p>
-</div>
+<p class="adm-loc"><span class="adm-path">admin/setup</span><span>first run</span></p>
+<h1 id="plate-title" class="adm-h1">Set up</h1>
+<p class="adm-eq adm-mt"><span class="adm-k">= note:</span> Create the owner account and its first passkey. This page closes for good once it is done.</p>
 {% endblock %}
 
 {% block card %}

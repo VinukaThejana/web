@@ -1,68 +1,68 @@
-{#- The admin home (`pages::admin::dashboard`): the head band with the three
-    create actions, recent changes by day (roundels P post, L link, U user),
-    and the totals board with the top links (owners). #}
+{#- The admin home (`pages::admin::dashboard`): the head with the three
+    create actions, recent changes as a log on the rail (the time in the
+    gutter, newest day first), and the totals with the top links (owners,
+    ranked in the gutter) beside it. #}
 {% extends "admin/layout.html" %}
 {% import "admin/macros.html" as ui %}
 
 {% block title %}Home{% endblock %}
 
 {% block band %}
+<p class="adm-loc"><span class="adm-path">admin/</span><span>{{ status }}</span></p>
 <div>
   <h1 class="adm-h1">Home</h1>
-  <p class="adm-band-sub">{{ status }}</p>
 </div>
 <nav aria-label="Create" class="adm-acts">
-  <a href="/admin/posts/new" class="adm-act adm-act-pri">{% call ui::icon("pen", "") %}<span><b>New post</b><small>Write in Markdown</small></span></a>
+  <a href="/admin/posts/new" class="adm-btn adm-btn-primary">New post <small>Write in Markdown</small></a>
   {% if show_links %}
-  <a href="/admin/links#new" class="adm-act">{% call ui::icon("link", "") %}<span><b>Shorten link</b><small>vinuka.dev/…</small></span></a>
+  <a href="/admin/links#new" class="adm-btn">Shorten link <small>vinuka.dev/…</small></a>
   {% endif %}
-  <a href="/admin/assets#upload" class="adm-act">{% call ui::icon("upload", "") %}<span><b>Upload</b><small>Images, PDFs, files</small></span></a>
+  <a href="/admin/assets#upload" class="adm-btn">Upload <small>Images, PDFs, files</small></a>
 </nav>
 {% endblock %}
 
 {% block content %}
-<div class="adm-home">
+<div class="adm-home adm-cols">
   <section aria-labelledby="changes-heading">
-    <div class="adm-hd"><h2 id="changes-heading" class="adm-h2">Recent changes</h2></div>
+    <div class="adm-b">
+      <span class="adm-g adm-g-fn" aria-hidden="true">mod</span>
+      <div class="adm-c"><h2 id="changes-heading" class="adm-h2">Recent changes</h2></div>
+    </div>
     {% if days.is_empty() %}
-    <div class="mt-3.5">
     {% if show_links %}
     {% call ui::zero("Changes", "Every post you save, link you shorten and person who joins lands here, newest first.", "/admin/posts/new", "New post", "") %}
     {% else %}
     {% call ui::zero("Changes", "Every post you save lands here, newest first.", "/admin/posts/new", "New post", "") %}
     {% endif %}
-    </div>
     {% endif %}
     {% for day in days %}
     <section aria-labelledby="day-{{ loop.index }}">
-      <div class="adm-day">
-        <h3 id="day-{{ loop.index }}">{{ day.label }}</h3>
-        <span>{{ day.date }}</span>
-        <em>{{ day.rows.len() }} change{% if day.rows.len() != 1 %}s{% endif %}</em>
+      <div class="adm-gap" aria-hidden="true"></div>
+      <div class="adm-b">
+        <span class="adm-g" aria-hidden="true"></span>
+        <div class="adm-c adm-day">
+          <h3 id="day-{{ loop.index }}">{{ day.label|lower }}</h3>
+          <span>{{ day.date }}</span>
+          <em>{{ day.rows.len() }} change{% if day.rows.len() != 1 %}s{% endif %}</em>
+        </div>
       </div>
-      <ol>
+      <ol class="adm-list">
         {% for row in day.rows %}
-        <li>
-          <a href="{{ row.href() }}" class="adm-row">
+        <li class="adm-b adm-ev">
+          <time class="adm-g" datetime="{{ row.iso }}">{{ row.time }}</time>
+          <div class="adm-c">
             {% match row.change %}
             {% when crate::database::admin::Change::Post { title, published, .. } %}
-            <span class="adm-rn" aria-hidden="true">P</span>
-            <time class="adm-t" datetime="{{ row.iso }}">{{ row.time }}</time>
-            <span class="adm-what"><b>{{ title }}</b><span><span class="adm-when">{{ row.time }} · </span>Post updated</span></span>
-            <span class="adm-meta">{% let published = *published %}{% include "admin/status-badge.html" %}</span>
+            <p class="adm-ev-t"><a href="{{ row.href() }}" class="adm-cl">{{ title }}</a></p>
+            <p class="adm-ev-meta"><span><span class="adm-k" aria-hidden="true">= </span>post updated</span>{% let published = *published %}{% include "admin/status-badge.html" %}</p>
             {% when crate::database::admin::Change::Link { key, target, views } %}
-            <span class="adm-rn" aria-hidden="true">L</span>
-            <time class="adm-t" datetime="{{ row.iso }}">{{ row.time }}</time>
-            <span class="adm-what"><b title="{{ target }}"><code>/{{ key }}</code><span class="adm-arrow" aria-label="to">→</span><code class="adm-dst">{{ crate::pages::admin::dashboard::short_target(target) }}</code></b><span><span class="adm-when">{{ row.time }} · </span>Link created</span></span>
-            <span class="adm-meta"><span class="adm-v">{{ crate::pages::admin::grouped(*views) }}</span><small>view{% if *views != 1 %}s{% endif %}</small></span>
+            <p class="adm-ev-t adm-rt-mono"><a href="{{ row.href() }}" class="adm-cl">/{{ key }}</a> <span class="adm-to" title="{{ target }}"><span aria-hidden="true">-&gt;</span><span class="sr-only">to</span> {{ crate::pages::admin::dashboard::short_target(target) }}</span></p>
+            <p class="adm-ev-meta"><span><span class="adm-k" aria-hidden="true">= </span>link created</span><span class="adm-tag"><b>{{ crate::pages::admin::grouped(*views) }}</b> view{% if *views != 1 %}s{% endif %}</span></p>
             {% when crate::database::admin::Change::Person { name, role } %}
-            <span class="adm-rn" aria-hidden="true">U</span>
-            <time class="adm-t" datetime="{{ row.iso }}">{{ row.time }}</time>
-            <span class="adm-what"><b>{{ name }}</b><span><span class="adm-when">{{ row.time }} · </span>Person joined</span></span>
-            <span class="adm-meta"><span class="adm-pill adm-pill-role">{{ role.as_str() }}</span></span>
+            <p class="adm-ev-t"><a href="{{ row.href() }}" class="adm-cl">{{ name }}</a></p>
+            <p class="adm-ev-meta"><span><span class="adm-k" aria-hidden="true">= </span>person joined</span><span class="adm-tag">{{ role.as_str() }}</span></p>
             {% endmatch %}
-            {% call ui::icon("chev-r", "adm-chev") %}
-          </a>
+          </div>
         </li>
         {% endfor %}
       </ol>
@@ -70,27 +70,46 @@
     {% endfor %}
   </section>
 
+  <div class="adm-gap adm-gap-lg adm-stack-gap" aria-hidden="true"></div>
   <aside aria-labelledby="totals-heading">
-    <div class="adm-hd"><h2 id="totals-heading" class="adm-h2">Totals</h2><span>All time</span></div>
-    <div class="adm-board">
-      <a href="/admin/posts" class="adm-slab"><b>{{ crate::pages::admin::grouped(stats.drafts) }}</b><span>Draft{% if stats.drafts != 1 %}s{% endif %}<small>Waiting to publish</small></span>{% call ui::icon("chev-r", "adm-chev") %}</a>
-      <a href="/admin/posts" class="adm-slab"><b>{{ crate::pages::admin::grouped(stats.posts) }}</b><span>Published<small>Live on the blog</small></span>{% call ui::icon("chev-r", "adm-chev") %}</a>
-      {% if show_links %}
-      <a href="/admin/links" class="adm-slab"><b>{{ crate::pages::admin::grouped(stats.links) }}</b><span>Link{% if stats.links != 1 %}s{% endif %}<small>Short links live</small></span>{% call ui::icon("chev-r", "adm-chev") %}</a>
-      <a href="/admin/links" class="adm-slab"><b>{{ crate::pages::admin::grouped(stats.link_views) }}</b><span>Link views<small>Across all {{ stats.links }} link{% if stats.links != 1 %}s{% endif %}</small></span>{% call ui::icon("chev-r", "adm-chev") %}</a>
-      {% endif %}
+    <div class="adm-b">
+      <span class="adm-g" aria-hidden="true">=</span>
+      <div class="adm-c">
+        <div class="adm-hd"><h2 id="totals-heading" class="adm-h2">Totals</h2><span>all time</span></div>
+        <dl class="adm-tot">
+          <div><dt><a href="/admin/posts">Draft{% if stats.drafts != 1 %}s{% endif %}</a><small>Waiting to publish</small></dt><dd>{{ crate::pages::admin::grouped(stats.drafts) }}</dd></div>
+          <div><dt><a href="/admin/posts">Published</a><small>Live on the blog</small></dt><dd>{{ crate::pages::admin::grouped(stats.posts) }}</dd></div>
+          {% if show_links %}
+          <div><dt><a href="/admin/links">Link{% if stats.links != 1 %}s{% endif %}</a><small>Short links live</small></dt><dd>{{ crate::pages::admin::grouped(stats.links) }}</dd></div>
+          <div><dt><a href="/admin/links">Link views</a><small>Across all {{ stats.links }} link{% if stats.links != 1 %}s{% endif %}</small></dt><dd>{{ crate::pages::admin::grouped(stats.link_views) }}</dd></div>
+          {% endif %}
+        </dl>
+      </div>
     </div>
 
     {% if show_links %}
-    <h3 class="adm-h3 mt-8 mb-1">Top links</h3>
-    {% if top_links.is_empty() %}
-    {% call ui::zero("Views", "No links yet. Shorten one and its views show here.", "/admin/links#new", "Shorten link", "") %}
-    {% endif %}
-    {% for link in top_links %}
-    <a href="/admin/links/{{ link.key|urlencode_strict }}" class="adm-lk">
-      <code>/{{ link.key }}</code><b>{{ crate::pages::admin::grouped(link.views) }}</b><i style="--w: {{ link.share }}%" aria-hidden="true"></i>
-    </a>
-    {% endfor %}
+    <section aria-labelledby="top-heading">
+      <div class="adm-gap" aria-hidden="true"></div>
+      <div class="adm-b">
+        <span class="adm-g adm-g-fn" aria-hidden="true">mod</span>
+        <div class="adm-c"><h3 id="top-heading" class="adm-h3">Top links</h3></div>
+      </div>
+      {% if top_links.is_empty() %}
+      {% call ui::zero("Views", "No links yet. Shorten one and its views show here.", "/admin/links#new", "Shorten link", "") %}
+      {% endif %}
+      <ol class="adm-list">
+        {% for link in top_links %}
+        <li class="adm-b adm-ev">
+          <span class="adm-g" aria-hidden="true">{{ loop.index }}</span>
+          <div class="adm-c">
+            <a href="/admin/links/{{ link.key|urlencode_strict }}" class="adm-bar">
+              <code>/{{ link.key }}</code><b>{{ crate::pages::admin::grouped(link.views) }}</b><i style="--w: {{ link.share }}%" aria-hidden="true"></i>
+            </a>
+          </div>
+        </li>
+        {% endfor %}
+      </ol>
+    </section>
     {% endif %}
   </aside>
 </div>

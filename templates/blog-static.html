@@ -5,30 +5,40 @@
 {% set path = "/blog/" ~ page %}
 {% set json_ld = "" %}
 {% include "components/seo/seo.html" %}
+
+{% include "components/scripts/htmx.html" %}
+{% include "components/scripts/turnstile.html" %}
+{% include "components/scripts/actions.html" %}
 {% endblock %}
 {% block nav_blog %}aria-current="{% if page == 1 %}page{% else %}true{% endif %}"{% endblock %}
 {% block content %}
-<div class="pub-band">
-  <div class="pub-in pub-band-in">
-    <h1 class="pub-h1">
-      <span class="pub-go">All</span> articles<span class="sr-only">, page {{ page }} of {{ total_pages }}</span>
-    </h1>
-    {#- The page count as a pit-board slab; the heading already says it to screen readers. #}
-    <div class="pub-minis" aria-hidden="true">
-      <div class="pub-mini"><b>{{ page }}<small>/{{ total_pages }}</small></b><span>Page</span></div>
+<div class="pub-in">
+  <header class="src-b">
+    <span class="src-g" aria-hidden="true">--&gt;</span>
+    <div class="src-c pub-hero-row pub-hero-row-short">
+      <div>
+      <p class="src-loc"><span class="src-path">blog/</span><span>page {{ page }} of {{ total_pages }}</span></p>
+      <h1 class="pub-h1">All articles<span class="sr-only">, page {{ page }} of {{ total_pages }}</span></h1>
+      </div>
+      {% include "components/newsletter/signup.html" %}
+    </div>
+  </header>
+
+  <div class="src-gap" aria-hidden="true"></div>
+
+  {#- The posts on the rail, full width, as on home. #}
+  <div>
+    <div>
+      <section id="blob-page-{{ page }}" class="pub-rows" aria-label="Articles">
+        {% for post in posts %}
+        {% include "components/article/index.html" %}
+        {% endfor %}
+      </section>
+
+      {% set path="/blog" %}
+      {% include "components/pagination.html" %}
     </div>
   </div>
-</div>
-
-<div class="pub-in pub-body">
-  <section id="blob-page-{{ page }}" class="pub-rows">
-    {% for post in posts %}
-    {% include "components/article/index.html" %}
-    {% endfor %}
-  </section>
-
-  {% set path="/blog" %}
-  {% include "components/pagination.html" %}
 </div>
 {% call super() %}
 {% endblock %}

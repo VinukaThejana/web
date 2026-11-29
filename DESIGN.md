@@ -1,442 +1,361 @@
 ---
 name: vinuka.dev
-description: Two scoped worlds on one codebase. The public site is a dark, code-voiced portfolio and blog; the /admin back office wears a light "Racing livery".
+description: The public site and its admin as one well-annotated Rust source file, set in rustc's diagnostic typography on e-ink-dark greys.
 colors:
-  # ---- Public site (templates/*.html, templates/components/**; Tailwind v4 palette + Dracula) ----
-  site-ground: "#101828"
-  site-card: "#1e2939"
-  site-raise: "#364153"
-  site-line: "#44475a"
-  site-line-soft: "#364153"
-  site-text: "#f3f4f6"
-  site-text-2: "#d1d5dc"
-  site-muted: "#99a1af"
-  site-faint: "#6a7282"
-  site-green: "#05df72"
-  site-pink: "#ff79c6"
-  site-dracula-green: "#50fa7b"
-  site-comment-blue: "#6272a4"
-  # ---- Admin "Racing livery" (templates/admin/*, `.adm` scope in global.css) ----
-  livery-blue: "#9cc8e8"
-  livery-orange: "#f26b1d"
-  livery-orange-hi: "#ff8443"
-  livery-orange-ink: "#a8440b"
-  livery-navy: "#0d1b2a"
-  livery-navy-2: "#1f3a55"
-  livery-press: "#050c14"
-  livery-paper: "#f7f4ee"
-  livery-white: "#ffffff"
-  livery-hover: "#efeae0"
-  livery-grey: "#6e6a64"
-  livery-placeholder: "#7c776f"
-  livery-line: "#e2ddd3"
-  livery-rule: "#cfc8bb"
-  livery-ice: "#c9dcec"
-  livery-red: "#b3261e"
-  livery-red-fill: "#c62828"
-  livery-ok: "#1a7f3c"
-  livery-drop: "#fff4ec"
-  livery-preview-ground: "#101828"
+  ground: "#1c1c1c"
+  pit: "#151515"
+  hover: "#262626"
+  line: "#333333"
+  rail: "#3b3b3b"
+  edge: "#6b6b6b"
+  ink: "#dedede"
+  soft: "#c2c2c2"
+  muted: "#9a9a9a"
+  faint: "#8a8a8a"
+  comment: "#8a8a8a"
+  go: "#d4d4d4"
+  go-hi: "#dedede"
+  go-ink: "#1c1c1c"
+  mark: "#bababa"
+  name: "#cccccc"
+  red: "#ff6467"
+  red-line: "#5a2a2b"
 typography:
-  # ---- Public site ----
-  site-display:
+  display:
     fontFamily: "Roboto Flex, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "1.875rem"
-    fontWeight: 700
+    fontSize: "clamp(2.25rem, 1.5rem + 3.6vw, 3.75rem)"
+    fontWeight: 640
+    lineHeight: 1.04
+    letterSpacing: "-0.028em"
+  display-admin:
+    fontFamily: "Roboto Flex, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "2.75rem"
+    fontWeight: 640
+    lineHeight: 1.05
+    letterSpacing: "-0.028em"
+  headline:
+    fontFamily: "Roboto Flex, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "1.5rem"
+    fontWeight: 620
     lineHeight: 1.2
-  site-title:
+    letterSpacing: "-0.015em"
+  title:
     fontFamily: "Roboto Flex, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "1.25rem"
-    fontWeight: 700
-    lineHeight: 1.4
-  site-body:
+    fontSize: "1.3125rem"
+    fontWeight: 600
+    lineHeight: 1.5
+    letterSpacing: "-0.01em"
+  title-row:
     fontFamily: "Roboto Flex, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "0.875rem"
-    fontWeight: 400
-    lineHeight: 1.625
-  site-mono:
-    fontFamily: "JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace"
-    fontSize: "0.75rem"
-    fontWeight: 400
-  # ---- Admin "Racing livery" ----
-  livery-display:
-    fontFamily: "Barlow Condensed, Arial Narrow, sans-serif"
-    fontSize: "3.75rem"
-    fontWeight: 800
-    lineHeight: 0.88
-    letterSpacing: "0.01em"
-  livery-numeral:
-    fontFamily: "Barlow Condensed, Arial Narrow, sans-serif"
-    fontSize: "3.5rem"
-    fontWeight: 800
-    lineHeight: 1
-    fontFeature: "\"tnum\" 1"
-  livery-headline:
-    fontFamily: "Barlow Condensed, Arial Narrow, sans-serif"
-    fontSize: "1.875rem"
-    fontWeight: 800
-    lineHeight: 1
-    letterSpacing: "0.02em"
-  livery-title:
-    fontFamily: "Barlow Condensed, Arial Narrow, sans-serif"
-    fontSize: "1.25rem"
-    fontWeight: 700
-    lineHeight: 1
-    letterSpacing: "0.08em"
-  livery-label:
-    fontFamily: "Barlow Condensed, Arial Narrow, sans-serif"
+    fontSize: "1.03125rem"
+    fontWeight: 600
+    lineHeight: 1.45
+    letterSpacing: "-0.01em"
+  body:
+    fontFamily: "Roboto Flex, ui-sans-serif, system-ui, sans-serif"
     fontSize: "1.0625rem"
-    fontWeight: 700
-    lineHeight: 1
-    letterSpacing: "0.07em"
-  livery-pill:
-    fontFamily: "Barlow Condensed, Arial Narrow, sans-serif"
+    fontWeight: 400
+    lineHeight: 1.78
+  body-sm:
+    fontFamily: "Roboto Flex, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "0.96875rem"
+    fontWeight: 400
+    lineHeight: 1.65
+  label:
+    fontFamily: "JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace"
     fontSize: "0.8125rem"
-    fontWeight: 700
-    lineHeight: 1
-    letterSpacing: "0.1em"
-  livery-body:
-    fontFamily: "Barlow, system-ui, sans-serif"
-    fontSize: "1rem"
     fontWeight: 400
     lineHeight: 1.5
-  livery-row:
-    fontFamily: "Barlow, system-ui, sans-serif"
-    fontSize: "0.9375rem"
-    fontWeight: 500
-    lineHeight: 1.25
-  livery-mono:
+    letterSpacing: "0.01em"
+    fontFeature: "\"calt\" 0, \"liga\" 0"
+  gutter:
     fontFamily: "JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace"
-    fontSize: "0.875em"
-    fontWeight: 400
+    fontSize: "0.8125rem"
+    fontWeight: 500
+    lineHeight: 1.5
+    letterSpacing: "0.02em"
     fontFeature: "\"calt\" 0, \"liga\" 0"
 rounded:
-  site-sm: "0.25rem"
-  site-md: "0.375rem"
-  site-lg: "0.5rem"
-  site-full: "9999px"
-  livery-slab: "3px"
-  livery-control: "6px"
-  livery-pill: "999px"
-  livery-round: "50%"
+  chip: "4px"
+  control: "6px"
+  plate: "8px"
+  photo: "50%"
 spacing:
-  site-gutter: "1rem"
-  site-card-pad: "1.25rem"
-  site-card-pad-lg: "1.5rem"
-  livery-xs: "0.375rem"
-  livery-sm: "0.75rem"
-  livery-md: "1.25rem"
-  livery-gutter: "1rem"
-  livery-gutter-lg: "2.5rem"
-  livery-section: "2.75rem"
-  livery-column-gap: "3.5rem"
+  gut-phone: "2rem"
+  gut-phone-admin: "2.75rem"
+  gut: "4.5rem"
+  pad-phone: "1rem"
+  pad-phone-admin: "0.875rem"
+  pad: "1.75rem"
+  gap: "2rem"
+  gap-lg: "4.5rem"
+  lead: "2.25rem"
 components:
-  # ---- Public site ----
-  site-card:
-    backgroundColor: "{colors.site-card}"
-    textColor: "{colors.site-text-2}"
-    rounded: "{rounded.site-lg}"
-    padding: "1.25rem"
-  site-button:
-    backgroundColor: "{colors.site-line}"
-    textColor: "{colors.site-text-2}"
-    rounded: "{rounded.site-sm}"
-    padding: "0.5rem 1rem"
-  site-button-hover:
-    backgroundColor: "{colors.site-pink}"
-    textColor: "{colors.site-ground}"
-  site-field:
-    backgroundColor: "{colors.site-raise}"
-    textColor: "{colors.site-text-2}"
-    rounded: "{rounded.site-sm}"
+  button-primary:
+    backgroundColor: "{colors.go}"
+    textColor: "{colors.go-ink}"
+    rounded: "{rounded.control}"
+    typography: "{typography.label}"
+    padding: "0 1rem"
+    height: "2.5rem"
+  button-primary-hover:
+    backgroundColor: "{colors.go-hi}"
+    textColor: "{colors.go-ink}"
+  button-quiet:
+    backgroundColor: "transparent"
+    textColor: "{colors.soft}"
+    rounded: "{rounded.control}"
+    typography: "{typography.label}"
+    padding: "0 1rem"
+    height: "2.5rem"
+  button-quiet-hover:
+    backgroundColor: "{colors.hover}"
+    textColor: "{colors.ink}"
+  button-danger:
+    backgroundColor: "transparent"
+    textColor: "{colors.red}"
+    rounded: "{rounded.control}"
+    typography: "{typography.label}"
+    padding: "0 0.875rem"
+    height: "2.375rem"
+  button-danger-solid:
+    backgroundColor: "{colors.red}"
+    textColor: "{colors.go-ink}"
+    rounded: "{rounded.control}"
+    typography: "{typography.label}"
+    padding: "0 0.875rem"
+    height: "2.375rem"
+  field:
+    backgroundColor: "{colors.pit}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.control}"
     padding: "0.5rem 0.75rem"
-  site-tag:
-    backgroundColor: "{colors.site-ground}"
-    textColor: "{colors.site-text-2}"
-    typography: "{typography.site-mono}"
-    rounded: "{rounded.site-sm}"
-    padding: "0.25rem 0.5rem"
-  site-date-chip:
-    backgroundColor: "{colors.site-raise}"
-    textColor: "{colors.site-text-2}"
-    typography: "{typography.site-mono}"
-    rounded: "{rounded.site-full}"
-    padding: "0.25rem 0.5rem"
-  # ---- Admin "Racing livery" ----
-  livery-tab:
-    backgroundColor: "transparent"
-    textColor: "{colors.livery-navy}"
-    typography: "{typography.livery-label}"
-    height: "2.75rem"
-    padding: "0 0.9375rem"
-  livery-tab-current:
-    backgroundColor: "{colors.livery-orange}"
-    textColor: "{colors.livery-navy}"
-  livery-button:
-    backgroundColor: "transparent"
-    textColor: "{colors.livery-navy}"
-    typography: "{typography.livery-label}"
-    rounded: "{rounded.livery-control}"
-    padding: "0.375rem 1.125rem"
-    height: "2.75rem"
-  livery-button-primary:
-    backgroundColor: "{colors.livery-orange}"
-    textColor: "{colors.livery-navy}"
-    typography: "{typography.livery-label}"
-    rounded: "{rounded.livery-control}"
-    padding: "0.375rem 1.125rem"
-    height: "2.75rem"
-  livery-button-primary-hover:
-    backgroundColor: "{colors.livery-orange-hi}"
-    textColor: "{colors.livery-navy}"
-  livery-button-navy:
-    backgroundColor: "{colors.livery-navy}"
-    textColor: "{colors.livery-white}"
-    typography: "{typography.livery-label}"
-    rounded: "{rounded.livery-control}"
-    padding: "0.375rem 1.125rem"
-    height: "2.75rem"
-  livery-button-navy-hover:
-    backgroundColor: "{colors.livery-navy-2}"
-    textColor: "{colors.livery-white}"
-  livery-button-danger:
-    backgroundColor: "transparent"
-    textColor: "{colors.livery-red}"
-    typography: "{typography.livery-label}"
-    rounded: "{rounded.livery-control}"
-    padding: "0.375rem 1.125rem"
-  livery-button-danger-solid:
-    backgroundColor: "{colors.livery-red-fill}"
-    textColor: "{colors.livery-white}"
-    typography: "{typography.livery-label}"
-    rounded: "{rounded.livery-control}"
-    padding: "0.375rem 1.125rem"
-  livery-band-action:
-    backgroundColor: "{colors.livery-navy}"
-    textColor: "{colors.livery-white}"
-    rounded: "{rounded.livery-control}"
-    padding: "0 1.75rem 0 1.25rem"
-    height: "4.25rem"
-  livery-band-action-primary:
-    backgroundColor: "{colors.livery-orange}"
-    textColor: "{colors.livery-navy}"
-  livery-field:
-    backgroundColor: "{colors.livery-white}"
-    textColor: "{colors.livery-navy}"
-    typography: "{typography.livery-body}"
-    rounded: "{rounded.livery-control}"
-    padding: "0.5rem 0.75rem"
-    height: "2.75rem"
-  livery-field-readonly:
-    backgroundColor: "{colors.livery-hover}"
-    textColor: "{colors.livery-navy}"
-  livery-pill:
-    backgroundColor: "transparent"
-    textColor: "{colors.livery-navy}"
-    typography: "{typography.livery-pill}"
-    rounded: "{rounded.livery-pill}"
-    padding: "0.3125rem 0.75rem 0.25rem"
-  livery-pill-published:
-    backgroundColor: "{colors.livery-navy}"
-    textColor: "{colors.livery-orange}"
-    rounded: "{rounded.livery-pill}"
-  livery-pill-role:
-    backgroundColor: "transparent"
-    textColor: "{colors.livery-grey}"
-    rounded: "{rounded.livery-pill}"
-  livery-roundel:
-    backgroundColor: "{colors.livery-white}"
-    textColor: "{colors.livery-navy}"
-    rounded: "{rounded.livery-round}"
-    size: "2rem"
-  livery-slab:
-    backgroundColor: "{colors.livery-navy}"
-    textColor: "{colors.livery-white}"
-    typography: "{typography.livery-numeral}"
-    rounded: "{rounded.livery-slab}"
-    padding: "0 1.125rem"
-    height: "4.5rem"
-  livery-slab-hover:
-    backgroundColor: "{colors.livery-navy-2}"
-  livery-panel:
-    backgroundColor: "{colors.livery-white}"
-    textColor: "{colors.livery-navy}"
-    rounded: "{rounded.livery-control}"
+    height: "2.5rem"
+  form-plate:
+    backgroundColor: "{colors.ground}"
+    rounded: "{rounded.plate}"
     padding: "1.5rem"
+  form-plate-admin:
+    backgroundColor: "{colors.pit}"
+    rounded: "{rounded.control}"
+    padding: "1.5rem 1.75rem"
+  account-menu:
+    backgroundColor: "{colors.pit}"
+    textColor: "{colors.soft}"
+    rounded: "{rounded.control}"
+    padding: "0.375rem"
+    width: "15rem"
+  code-plate:
+    backgroundColor: "{colors.pit}"
+    textColor: "{colors.soft}"
+    rounded: "{rounded.plate}"
+    padding: "1rem 1.25rem"
+  inline-code:
+    backgroundColor: "{colors.pit}"
+    textColor: "{colors.name}"
+    rounded: "{rounded.chip}"
+    padding: "0.1em 0.35em"
 ---
 
 # Design System: vinuka.dev
 
-This file records two visual systems that share one codebase and one stylesheet. They are scoped, not layered. Every token prefixed `site-` belongs to the **public site** (`templates/*.html`, `templates/components/**`, Tailwind utility classes on `<body class="bg-gray-900">`). Every token prefixed `livery-` belongs to the **admin** (`templates/admin/*`, styles under the `.adm` body class in `public/assets/css/global.css`). Neither world's palette, type, shapes or devices apply to the other. When a rule below names one world, it says nothing about the other.
+> **Scope.** This file covers one world on two surfaces: the public site (`templates/layout.html` and every page extending it, `<body class="pub">`, styled by the `.pub` block of `public/assets/css/global.css` and by `post.min.css` for post bodies) and the admin (`templates/admin/*`, `<body class="adm">`, styled by `public/assets/css/admin.css`, which global.css imports at its top). Both declare the same palette on their own scope. Where the admin differs (its top row, the account menu, dense lists, the danger red), the difference is stated in place. The chat and secret client CSS after the `.pub` block is shared by both surfaces; the admin restyles it in its own section 13.
 
 ## Overview
 
-**Creative North Star (public site): "The Source File"**
+**Creative North Star: "Annotated source"**
 
-**Creative North Star (admin): "Racing Livery"**
+Every page, public or admin, reads like a well-annotated Rust source file printed in rustc's diagnostic typography. One thin vertical rail runs down the page; a narrow gutter to its left carries short code-voice labels that say what each block is (`-->` for the page head, `mod` for a section, `fn` for a post, `//` for something commented out, a number or a time for an entry, `=` for notes and totals). Content hangs off the rail's right side. A `-->` locator line names the real path of the thing you are looking at; `= note:` lines carry facts; `^^^^` carets underline what matters, the way rustc underlines a span.
 
-**The public site** reads like an engineer's own source code shown in a dark editor. The ground is deep navy, cards are one step lighter, and the copy is Roboto Flex in grey on navy. The site's voice comes from syntax decorations set in JetBrains Mono and Dracula colours: posts are introduced with a pink `fn`, descriptions follow a comment-blue `///`, dates sit in `#[2025-01-01]` chips, tags read `#[derive(rust)]`, and "read more" reads `Post::read_more()`. Green is the link and accent colour. Pink marks names and syntax. It is a single centred column (max 48rem) with quiet, evenly spaced cards.
+The world is pure e-ink-dark: one charcoal ground, a ramp of greys, and no hue. It is two-tone in commitment: ground, rail, type. There are no bands, cards or slabs. The only boxes hold something you type into (fields, the newsletter and contact forms, the secret and chat-join plates, the admin's signed-out plates) or code you read in a post. State is a mark, not a fill: the current tab, the current page, the hovered row and the current contents heading are all marked by carets or a `-->`, never by a coloured background. Because there is no hue, the code voice is told apart by weight and slant. The single exception is the admin's danger red, kept for destructive actions and errors so that a delete never looks like a save.
 
-**The admin** wears the owner's car-lover side as a classic endurance-racing team identity. A powder-blue shell (the top bar and each page's head band) carries one orange stripe under the bar. Orange is the only action and selection colour. Navy is the ink, the solid buttons and the "pit-board" slabs that hold big numbers. The work ground is a warm off-white. Headings, tabs, buttons and numerals are uppercase Barlow Condensed; running text is Barlow; keys, slugs and URLs are JetBrains Mono. Kinds of record are marked with race-number roundels (a letter or number in a navy ring). It is a light theme, dense but calm, with motion only on state change.
+Prose and headings are calm, tightly tracked Roboto Flex; everything that belongs to the code voice (gutter, locators, notes, dates, tags, tabs, buttons, keys, slugs) is JetBrains Mono with ligatures off so `-->` stays three literal characters. Motion is restrained to one signature: carets drawing in under a row title on hover or focus. Nothing animates on load.
 
 **Key Characteristics:**
-- Public: deep navy ground (site-ground) with one card layer (site-card); green for links and accents; pink and comment blue for code-voice decoration only.
-- Public: Roboto Flex for all copy; JetBrains Mono only inside syntax decorations, dates and tags.
-- Admin: powder-blue shell, one orange stripe, off-white work ground, navy ink and slabs.
-- Admin: Barlow Condensed uppercase for every heading, tab, button, label and big numeral; tabular numerals throughout.
-- Admin: race-number roundels for record kinds, navy pit-board slabs for counts.
-- Admin: state transitions of 160–200ms on a strong ease-out curve; press shrinks to scale(0.97).
+- One charcoal ground everywhere; depth comes from a darker pit for inputs and code, never from shadows.
+- A 1px rail with a gutter of mono labels structures every page, public and admin.
+- Light-grey carets (an SVG `^` tile) mark the current and the important.
+- No hue: bold and italic carry the code voice's distinctions; red appears only in the admin, for danger.
+- Frames only around forms, fields and code.
+- Two voices: Roboto Flex prose, JetBrains Mono annotations with ligatures off.
+- Live facts in the locator (real paths, counts, the live Sri Lanka time on home, the last change on admin home).
 
 ## Colors
 
-The two palettes never mix. The admin's post preview is the one place the public ground appears inside the admin, because it shows a post as the public site renders it.
+A strictly achromatic grey ramp on a #1C1C1C ground (the owner's Ghostty e-ink theme on a darker base), with one light grey for state and action, and one red that lives only in the admin.
 
 ### Primary
-- **Signal Green** (site-green): public site only. Links on hover, the green word in headings ("**Software** Engineer", "**Stay** up to date", "**Latest** articles"), social icons, and every focus ring (`focus-visible:ring-2`). This is Tailwind `green-400`.
-- **Livery Orange** (livery-orange): admin only. The stripe under the top bar, the current tab's fill, the primary button and the primary band action, the subtab underline, field focus border and halo, focus outlines, caret, `accent-color`, the drag-over drop zone border, the text in Published pills, and link underlines. **Bright Orange** (livery-orange-hi) is its hover fill. **Burnt Orange** (livery-orange-ink) is orange used as text on paper (current menu item, hovered links), because the stripe orange is too light for text.
+- **Caret Grey** (go): carets under the current tab, the current page and hovered row titles; the hanging caret note on the home heading; link hover colour and underline; the `help:` form headings; the `ok` and `note` words in diagnostics and form results; the focus outline and the field focus ring; the share line under admin top links; and the fill of the one primary button per view. Text on it is **Caret Ink** (go-ink, the ground colour); its hover lifts to **Caret Lift** (go-hi), which matches Ink.
 
 ### Secondary
-- **Dracula Pink** (site-pink): public site only. Syntax markers (`fn`, `#[derive(`, `Post`), the owner's name in the intro, dates on project cards, the code icon in the hero, and the Join button's hover fill.
-- **Powder Blue** (livery-blue): admin only. The top bar, the page-head band, the signed-out page ground, the phone sticky action bar, and the uppercase labels inside navy slabs.
-- **Livery Navy** (livery-navy): admin only. All ink, 2px frames and rules, navy buttons and band actions, the avatar, pit-board slabs, record slabs, the signed-out plate, and Published pill fill. **Navy Two** (livery-navy-2) is navy's hover fill and secondary ink on blue. **Press Navy** (livery-press) is the dark ledge under solid buttons (see Elevation).
+- **Keyword Grey** (mark): on the public site, the `fn` / `mod` gutter marks, `Post` in `Post::read_more()`, and the `#[derive( … )]` brackets on a tag page heading. It is a syntax tone for keywords, never for emphasis or actions. The admin sets the same marks in Ink.
+- **Identifier Grey** (name): `read_more`, the tag name inside `#[derive(…)]`, inline code in posts, and highlight.js titles. It names things; it does not mark state.
 
 ### Tertiary
-- **Dracula Green** (site-dracula-green): public site only. Tag names inside `#[derive(...)]` and `read_more`, and some focus rings in components.
-- **Comment Blue** (site-comment-blue): public site only. The `///` before post descriptions.
-- **Ice** (livery-ice): admin only. Secondary text on navy (slab sublabels, band-action hints, record values, text in the signed-out plate).
+- **Comment Grey** (comment): the same value as Faint, named for its role. Gutter labels, `///` summary prefixes, the keys of `= note:` / `= derive:` / `= stack:` / `= help:` lines, `#` / `##` beside post headings, the `<-` / `->` direction labels on next/previous, blockquote rules, and highlight.js comments. It is the annotation layer.
+- **Danger Red** (red): admin only. Destructive buttons (an outlined Delete, the one filled Delete on a confirm page), the `-` gutter mark on the record a delete removes, rustc-style `error:` lines, invalid fields, a failed-upload tag and the Log out item's hover. Its border tone is **Danger Hairline** (red-line); a hovered danger button gets an 8% red wash. On the public site `--red` resolves to Ink, so a public `error` word is set apart by weight, not hue.
 
 ### Neutral
-- **Public:** **Deep Navy Ground** (site-ground, Tailwind `gray-900`) is the page. **Card Navy** (site-card, `gray-800`) is every card. **Raised Slate** (site-raise, `gray-700`) fills inputs and date chips. **Dracula Line** (site-line, `#44475a`) borders cards and fills buttons and project tags. Text runs **Near White** (site-text) for post titles, **Soft Grey** (site-text-2) for most copy, **Muted Grey** (site-muted) for descriptions and the footer, and **Faint Grey** (site-faint) for punctuation in code decorations.
-- **Admin:** **Paper** (livery-paper) is the work ground. **White** (livery-white) fills fields, panels, the menu, the board frame and roundels. **Warm Hover** (livery-hover) is row and menu hover and read-only fields. **Warm Grey** (livery-grey) is secondary text; **Placeholder Grey** (livery-placeholder) is placeholders only. **Hairline** (livery-line) divides rows; **Rule** (livery-rule) is field borders, role pills and the drop zone's dashed edge. **Alarm Red** (livery-red) and **Red Fill** (livery-red-fill) are destructive states only. **Pit Green** (livery-ok) is the success note's icon only. **Drop Cream** (livery-drop) fills the drop zone while dragging.
+- **Charcoal Ground** (ground): the page, everywhere. Also the colour of the cover that hides row-title carets at rest, and of the admin's sticky action bar.
+- **Pit Black** (pit): inside fields, code blocks, inline-code chips, the admin's signed-out plates and account menu, the drop zone, the photo's empty state and the skip link.
+- **Hover Grey** (hover): the fill behind a hovered quiet button, social icon or menu item, and the checked option of an admin segmented choice; the one place a fill means state.
+- **Hairline** (line): plate, field and button borders, table rules, `<hr>`, the underline of note links, the admin's dashed total and result rules.
+- **Rail Grey** (rail): the 1px rail itself, and nothing else.
+- **Edge Grey** (edge): field and quiet-button borders on hover, and the dashed border of the admin drop zone. A border tone only, never text.
+- **Ink** (ink): headings, the current tab, names, row titles, counts.
+- **Soft** (soft): body copy, note values and quiet-button text.
+- **Muted** (muted): locators, tabs at rest, post summaries, entry text, labels, hints.
+- **Faint** (faint): dates and times, placeholders, admin gutter labels and note keys, disabled pager steps. It is the dimmest text tone and still clears 4.5:1 on the ground (4.94:1); nothing dimmer carries text.
+
+Contrast on the ground (#1C1C1C): Ink 12.67, Caret Lift 12.67, Caret Grey 11.50, Identifier Grey 10.61, Soft 9.57, Keyword Grey 8.78, Muted 6.06, Danger Red 5.90, Faint and Comment Grey 4.94. Every text token passes WCAG AA for body text. Caret Ink on Caret Grey is 11.50; Caret Ink on Danger Red is 5.90. Edge Grey (3.20) clears the 3:1 non-text bar and is never used for text.
 
 ### Named Rules
-**The One Stripe Rule (admin).** Orange appears as one 5–6px stripe under the top bar and otherwise only where the user can act or where something is selected or live. It never decorates a card or a heading.
+**The No Hue Rule.** Every colour on the public site is a grey. Distinctions that a palette would carry are carried by weight, slant and position instead. A new hue on a public surface is a bug.
 
-**The Syntax-Only Pink Rule (public).** Pink is for code-voice markers and names. Green, not pink, is the link and focus colour.
+**The Code Voice Without Hue Rule.** Keywords are bold: `fn` and `mod` gutter marks, `#[derive]`, `Post::`. Comments and annotation keys are italic: `///` summaries, `//` drafts and disabled people, `= key:` note keys, `help:` form headings, highlight.js comments. Weight and slant never decorate; they only classify.
 
-**The Scoped Palette Rule.** A `site-` colour is never used under `.adm`, and a `livery-` colour is never used on the public site. The admin's post preview (livery-preview-ground) is the single deliberate exception.
+**The Red Means Danger Rule.** Red (#ff6467) exists only in the admin, and only on destructive actions, the record a delete removes, and errors. Nothing decorative is red, and the public site has no red at all.
+
+**The One Primary Button Rule.** Each view has at most one filled Caret Grey button; every other action is a quiet outlined button or a mono link. A confirm page's one action is the filled red Delete instead.
 
 ## Typography
 
-**Public site.** **Body and display:** Roboto Flex (with ui-sans-serif, system-ui). **Mono:** JetBrains Mono, only for syntax decorations, dates and tags. Both self-hosted, latin subset, weights 400–700.
+**Display Font:** Roboto Flex (with ui-sans-serif, system-ui)
+**Body Font:** Roboto Flex (with ui-sans-serif, system-ui)
+**Label/Mono Font:** JetBrains Mono (with ui-monospace, SFMono-Regular, Menlo), ligatures off
 
-**Admin.** **Display, headings, labels and numerals:** Barlow Condensed 700/800, always uppercase (with Arial Narrow). **Body:** Barlow 400/500/600 (with system-ui). **Mono:** JetBrains Mono, ligatures off, for keys, slugs, URLs and the markdown editor. All self-hosted from Google Fonts, latin subset.
+**Character:** A quiet humanist sans in heavy-but-not-bold weights (600–640) with tight negative tracking carries everything a person reads; a literal, ligature-free monospace carries everything the "compiler" says about it.
 
-**Character:** The public pairing is a plain humanist sans for reading with mono used as punctuation. The admin pairing is a narrow, loud condensed face for anything you scan or press, and a quiet grotesque for anything you read.
-
-### Hierarchy (public site)
-- **Display** (700, 1.875rem): the home hero line and page titles.
-- **Title** (700, 1.25rem): section headings and card titles.
-- **Body** (400, 0.875rem, relaxed leading): card copy and descriptions, inside a 48rem column (36rem for the intro paragraph).
-- **Mono** (400, 0.75rem): date chips, tags, `Post::read_more()`.
-- Navigation and footer are 0.875rem.
-
-### Hierarchy (admin)
-- **Display** (800, 2.75rem on phones, 3.75rem from 64rem, line-height 0.88–0.9, uppercase): the page title in the blue band. A key or slug as a page title switches to mono 500 at 2rem/2.75rem, as typed.
-- **Numeral** (800, 3.5rem, tabular): pit-board slab and record-slab numbers. Mini slabs in the band use 2.25rem/2.75rem.
-- **Headline** (800, 1.5rem rising to 1.875rem, 0.02em tracking): section headings ("Recent changes", "Totals").
-- **Title** (700, 1.25rem, 0.08em tracking): sub-section headings ("Top links", "Pending invites"); day headings in the change log are 1.1875rem at 0.09em.
-- **Label** (700, 1.0625rem, 0.07em tracking, uppercase): tabs (1.1875rem on desktop), buttons, menu items, table headers (0.9375rem). Band actions are 1.3125rem/1.4375rem.
-- **Body** (400, 1rem, 1.5): running text. Row subjects are 500 at 0.9375rem; secondary lines are 0.8125rem Warm Grey.
-- **Pill** (700, 0.8125rem, 0.1em tracking, uppercase): status and role pills.
+### Hierarchy
+- **Display** (640, fluid 2.25rem to 3.75rem, 1.04): public page headings after the `-->` locator. The home heading is slightly smaller (to 3.5rem) and the post heading tops out at 3.25rem. Balanced wrap.
+- **Display admin** (640, 2.125rem phone / 2.75rem from 48rem, 1.05): admin page heads. A key used as a page title (a short link) is mono 500 at 1.75rem / 2.25rem.
+- **Headline** (620, 1.5rem, 1.2): public `mod` section heads (Latest articles, Key projects, Experience). Admin section heads are 620 at 1.25rem.
+- **Title** (600, 1.1875rem phone / 1.3125rem from 48rem, 1.5): post titles on the public rail; entry titles (projects, experience) at 1.1875rem / 1.4.
+- **Row title** (600, 1.03125rem, 1.45): admin list rows; keys and paths as row titles drop to mono 500 0.875rem. Admin home events are 550 at 0.96875rem.
+- **Body** (400, 1.0625rem, 1.78 in posts / 1.7 for the lede): the post body at a 68ch measure, about copy at 64ch, the home lede at 62ch (1.125rem from 48rem). Admin body is 1rem/1.6.
+- **Body small** (400, 0.96875rem, 1.65–1.7): post summaries, entry text, skill descriptions, at 66–70ch.
+- **Label** (mono 400, 0.8125rem, 1.5, 0.01em): locators, `= note:` lines, dates, tags, pager, form results, admin hints and `error:` lines. Public nav is 0.875rem (0.9375rem from 48rem); the admin top row is 0.875rem. Buttons are mono 600: 0.875rem public, 0.8125rem admin.
+- **Gutter** (mono 500, 0.75rem phone / 0.8125rem from 48rem, 0.02em): gutter labels, right-aligned against the rail.
+- **Tag heading** (mono 500, fluid 1.75rem to 2.75rem, -0.02em): the `#[derive(tag)]` heading on tag pages, the one place the mono voice takes display size.
+- **Totals** (600, 1.625rem, -0.02em, tabular): the admin home's counts, right-aligned in a notes table.
 
 ### Named Rules
-**The Condensed Means Act Rule (admin).** Barlow Condensed uppercase is for what you scan or press: titles, tabs, buttons, labels, numbers. Sentences are always Barlow in sentence case.
+**The Literal Arrow Rule.** Ligatures are off in the mono voice (`font-variant-ligatures: none; font-feature-settings: "calt" 0, "liga" 0`). `-->`, `<-` and `->` are typed characters, never arrow glyphs. A later `font` shorthand resets `font-variant-ligatures`, and Chrome then forms the arrow anyway, so every mono element that can carry an arrow also sets a non-zero letter-spacing (0.01em; the gutter uses 0.02em), which suppresses the ligature. New mono elements carrying `->` add it.
 
-**The Tabular Numbers Rule (admin).** Every count, time and date sits on tabular numerals so columns of numbers align.
+**The No-Caps Rule.** Headings are sentence case with negative tracking; tabs and the admin top row are lowercase mono. Nothing on the public site or in the admin is set in uppercase.
 
-**The Mono Is Literal Rule (both worlds).** JetBrains Mono marks something literal: on the public site, code syntax; in the admin, a key, slug, URL or markdown source.
+**The Two Voices Rule.** If a person wrote it, it is Roboto Flex. If it annotates, locates, dates, tags, counts or navigates, it is JetBrains Mono.
 
 ## Layout
 
-**Public site.** One centred column, `max-width: 48rem` with a 1rem gutter. Navigation is three centred text links at the top; the footer is a centred line. Sections stack vertically with generous padding (3rem for the hero, 2rem otherwise). Cards are full-width in the column and stack 2rem apart. Phone and desktop share the layout; the only changes at `sm` (40rem) are small text and flex-direction shifts.
+A centred container holds a single spatial grammar: **the rail**. The public container is max 76rem with inline padding clamp(1rem, 4vw, 3.5rem); the admin's is max 84rem with clamp(1.5rem, 4vw, 3rem) from 48rem and 1rem (plus safe-area insets) on phones. Every block is a two-column grid: a gutter column holding a right-aligned mono label, then the content, separated from the gutter by a 1px Rail Grey border and padded from it. The gutter is 4.5rem from 48rem on both surfaces; on phones it is 2rem public and 2.75rem admin (wide enough for a `14:05` log time), with content padding 1rem public and 0.875rem admin (1.75rem from 48rem on both). The rail runs unbroken from the page head to the footer.
 
-**Admin.** Full-width, left-aligned, three horizontal strata: the blue top bar, the blue page-head band, and the paper work area. Every page starts at the same left edge: a 1rem gutter on phones and 2.5rem from 64rem. The single breakpoint is 64rem (48rem for the delete confirmation's side-by-side layout; 40rem for the table reflow).
-- **Top bar:** on phones, wordmark and avatar on one row and a sideways-scrolling tab row beneath; from 64rem, one 4.75rem row of wordmark, tabs and account.
-- **Band:** title and a one-line tabular status at left, actions at right on desktop; on phones the actions stack full width under the title.
-- **Work area:** from 64rem, Home and record pages use a two-column grid of `1fr | 22.5rem` with a 3.5rem gap (the work beside its slabs); on phones the side column falls below. Sections are 2.75rem apart.
-- **Tables** reflow on phones: the header hides, each row becomes a block with its roundel at left, the title full width, then status, numbers and actions on one line.
-- **Post editor:** markdown and live preview side by side from 64rem (70vh each); on phones they stack and a sticky blue action bar with an orange top stripe holds the save buttons above the safe area.
-- **Signed-out pages** (login, setup, invite, messages): a full-height blue ground with a centred navy plate, max 30rem.
+Vertical rhythm lives **on** the rail. Space between consecutive blocks is a lead added to the top of the block's own gutter and content (so the rail continues through it), never a margin between blocks, which would leave a gap in the rail. Bare stretches of rail separate groups: public short 1.5rem / 2rem and long 3rem / 4.5rem; admin short 1.25rem / 1.75rem and long 2.5rem / 3.5rem (phone / from 48rem). Consecutive public posts sit 1.75rem / 2.25rem apart and entries 2rem; admin rows sit 1rem apart and home events 0.875rem, which makes the admin's lists denser than the public site's.
+
+Responsive behaviour stacks in place rather than reflowing into new shapes. Breakpoints: 40rem (pager shows numbers instead of "2/3"; diagnostics stop wrapping; admin segmented choices stop filling the width), 48rem (wider gutter, a row's date moves beside its title, skills become a two-column name|description grid, `#` / `##` appear beside post headings, the admin tabs join the brand's line and admin form grids go two-column), 64rem (public home hero gains a 19rem newsletter column; about prose sits beside its sticky `= note:` facts; contact sits beside its form; a post sits beside its sticky 15rem contents list; admin home sets its 19rem totals column beside recent changes and an admin record sets its 18rem `= key:` notes beside the work; an admin page head puts its actions beside the title), 80rem (admin three-column form grid).
+
+### Named Rules
+**The Unbroken Rail Rule.** Space between blocks is lead on the rail or a bare rail stretch, never a margin that cuts the rail.
+
+**The No Bands Rule.** One ground for the whole page. No full-width bands, no alternating section backgrounds, no cards around list items.
 
 ## Elevation & Depth
 
-**Public site.** Mostly flat with tonal layering (ground, then card, then raised input). Cards carry a 1px border and gain Tailwind's soft `shadow-md` on hover; post cards instead brighten their border on hover. That lift is the public site's only shadow.
-
-**Admin.** Flat. Depth comes from colour blocks (blue shell over paper, navy slabs inside a white board frame) and from 2px navy frames, not from shadows. The account menu is the one floating surface: white, 2px navy border, 6px radius, no shadow. The field focus halo (3px, orange at 25% alpha) is a focus treatment, not elevation. The phone action bar uses a 100vmax spread in blue, clipped horizontally, to paint the bar edge to edge.
-
-The shipped build also gives solid buttons and band actions a hard press ledge (a zero-blur Press Navy offset below the button, 3–4px, that collapses on press). It is recorded here because it exists, not as a rule: see Do's and Don'ts.
+Flat. There are no shadows on either surface. Depth is tonal and one step deep: Pit Black sits a shade below the ground for things you type into, code you read, the admin's signed-out plates and its account menu; Hover Grey sits a shade above it for a hovered quiet control. Structure comes from the rail and hairlines, not from lift. The admin's field focus draws a 1px Caret Grey ring with `box-shadow: 0 0 0 1px` beside a Caret Grey border; that is a focus ring, not elevation.
 
 ### Named Rules
-**The Frames, Not Shadows Rule (admin).** Separate surfaces with a 2px navy frame or a block of colour. Do not add blurred shadows.
+**The Flat Ground Rule.** No elevation shadows anywhere. If something needs separating, it gets a hairline or a place on the rail. A popover (the account menu) is a Pit Black plate with a hairline, not a lifted card.
 
 ## Shapes
 
-**Public site.** Gently rounded: cards 0.5rem, buttons and inputs 0.25rem, tags 0.25rem, date chips and the profile photo fully round. Borders are 1px (the profile photo has a 4px Dracula Line ring).
-
-**Admin.** Firm and mechanical. Controls and frames (buttons, fields, notes, panels, the board, the menu, thumbnails, the preview) use a 6px radius. Slabs inside a frame use 3px. Pills are fully round; roundels and the avatar are circles. Frames and solid buttons use 2px navy borders; fields use 1.5px Rule borders; row dividers are 1px hairlines; section heads and table heads sit on a 2px navy rule. The signed-out plate is square with a 6px orange top edge, like the bar. The current subtab carries a 5px orange underline.
+Mostly straight lines: the vertical rail, horizontal hairlines on tables, contents and `<hr>`, the admin's dashed total rules. Corners are small and few: inline-code chips and menu items (4px), buttons, fields, segmented choices, the account menu, the preview pane, the drop zone, the admin's signed-out plates and the copy button (6px, 5px on copy), and the public's form plates and code plates (8px). The profile photo is the one circle. The signature shape is the caret, an 8×6 SVG `^` stroked in Caret Grey (#D4D4D4), tiled under text with `round no-repeat` so the row always ends on a whole caret.
 
 ## Components
 
 ### Buttons
-Admin: one shape, four colourings, condensed uppercase labels.
-- **Shape:** 6px radius, 2px border, min height 2.75rem (2.25rem small, 2.75rem again on coarse pointers; 3.5rem large in the editor band).
-- **Primary:** Livery Orange fill with navy text and navy border.
-- **Navy:** navy fill, white text. **Outline (default):** transparent with navy border and text. **Danger:** red border and text; **Danger solid:** red fill, white text.
-- **Hover / Focus:** hover only on fine pointers: primary goes Bright Orange, navy goes Navy Two, outline gains a 6% navy tint, danger a red tint. Focus is a 3px orange outline at 3px offset; on the blue shell and on orange fills it turns navy. Disabled is 45% opacity. Transitions run 160ms on `cubic-bezier(0.23, 1, 0.32, 1)`; outline buttons press to scale(0.97).
-- **Band actions:** the head band's big buttons (4.25rem tall on desktop, 3.625rem on phones): an inline SVG icon, a condensed label and a small Ice hint (navy on the orange one). One orange "New post", the rest navy.
-
-Public: a single button style. Dracula Line fill, Soft Grey text, 0.25rem radius, 0.5rem 1rem padding; hover fills pink with Deep Navy text; disabled is 50%.
-
-### Chips and pills
-- **Admin pills:** 1.5px navy border, fully round, condensed uppercase. Published is navy fill with orange text; Draft is outline; role pills use the Rule border and grey text; bad is red.
-- **Public chips:** date chips are fully round Raised Slate with mono `#[date]`; tags are Deep Navy with `#[derive(tag)]` mono decorations; project tags are Dracula Line fill.
-
-### Cards / Containers
-- **Public card:** Card Navy, 1px Dracula Line border (post cards use `gray-700`, brightening on hover), 0.5rem radius, 1.25–1.5rem padding.
-- **Admin panel:** white, 2px navy frame, 6px radius, 1.25rem (1.5rem desktop) padding. Lists are open rows with 1px hairlines under a 2px navy top rule, not cards.
+Mono, compact and quiet; one filled light-grey button per view.
+- **Shape:** gently rounded (6px), mono 600. Public: 2.5rem tall (2.75rem for the large page-level action), 0.875rem, padding 0 1rem. Admin: 2.375rem tall (2.75rem on coarse pointers), 0.8125rem, padding 0 0.875rem; a small variant is 2rem / 0.75rem. Admin buttons may carry a quieter second phrase in regular weight at 70% opacity ("New post *Write in Markdown*").
+- **Primary:** Caret Grey fill, Caret Ink text, Caret Grey border. Used for Join, Send, Reveal secret, Back to Home, Try again, and in the admin New post, Save / Publish, Create link, Sign in with a passkey.
+- **Hover / Focus:** primary lifts to Caret Lift; quiet buttons gain a Hover Grey fill, Edge Grey border and Ink text (admin hover only on fine pointers). Press scales to 0.97 over 160ms (off under reduced motion). Focus is a 2px Caret Grey outline offset 3px.
+- **Quiet:** transparent with a Hairline border and Soft text (See more, Go back, Search, Cancel).
+- **Danger (admin):** outlined in Danger Hairline with Danger Red text, gaining a red border and an 8% red wash on hover. The filled red Delete, with Caret Ink text, is reserved for the one action on a confirm page.
+- **Text buttons (admin):** copy, edit and open inside a `= note:` line are underlined mono text in Soft with a Hairline underline that turns Caret Grey on hover; the danger text button is red.
 
 ### Inputs / Fields
-- **Admin:** white, 1.5px Rule border, 6px radius, min height 2.75rem. Hover darkens the border to Warm Grey. Focus turns the border orange with a 3px orange halo at 25% alpha and no outline. `:user-invalid` is a red border. Read-only uses Warm Hover. Keys, slugs and the markdown editor are mono with ligatures off.
-- **Admin drop zone:** 2px dashed Rule border on paper; orange border with Drop Cream fill on hover, focus and drag.
-- **Public:** Raised Slate fill, 1px `gray-500` border, 0.25rem radius; focus is a 2px green ring.
+- **Style:** Pit Black fill, Hairline border, 6px corners, Faint placeholder. Roboto Flex 1rem public, 0.9375rem admin (1rem on coarse pointers so iOS does not zoom); keys and slugs use mono 0.8125rem.
+- **Focus:** public fields swap the border for a 2px Caret Grey outline at offset 0. Admin fields turn the border Caret Grey and add a 1px Caret Grey ring. Hover raises the border to Edge Grey on both.
+- **Prefixed field (admin):** a fixed mono prefix in Faint (`/posts/`, `vinuka.dev/`) inside the same frame as the field.
+- **Segmented choice (admin):** radio options drawn as one framed row with hairline dividers; the checked option is Hover Grey with Ink 700 text. Fills the width below 40rem.
+- **Error:** an invalid admin field turns its border red; why the last action failed is one rustc-style line above the form, `error:` in bold then the message, all in Danger Red.
+- **Labels:** mono 500 (0.8125rem public, 0.75rem admin) in Muted above the field; optional fields add an italic Faint "optional".
+
+### Form plates
+The only boxes beyond fields. On the public site, a Hairline border at 8px corners on the ground (no fill), 1.25rem padding (1.5rem from 48rem); each opens with a mono 600 `help:`-style heading (the newsletter's is `help: stay up to date`). Used for the newsletter signup, the contact form, the secret reveal and shown states, and the chat-join form. In the admin, the signed-out pages (sign in, setup, invites, messages) use a Pit Black plate with a Hairline border at 6px, 1.25rem padding (1.5rem 1.75rem from 48rem), its fields set on the ground for contrast.
+
+### Form results
+Responses from the newsletter and contact forms read as a single diagnostic line in mono 0.8125rem: an `ok` key in Caret Grey or a bold `error` key, then the message in Soft. Admin saves confirm with a `= note:` line in Soft.
 
 ### Navigation
-- **Admin top bar:** powder blue with a 5px (6px desktop) orange stripe. Wordmark "VINUKA.DEV" in condensed 800 with a small tracked "ADMIN". Tabs are condensed uppercase navy; the current tab is filled orange edge to edge; hover is an 8% navy tint. Account at right: name and role (desktop), a navy initials avatar and a chevron, opening a native popover menu that fades and drops from scale(0.97) over 180ms (120ms to close). Phones scroll the tabs sideways.
-- **Admin subtabs:** condensed uppercase grey labels on a 2px navy rule; the current one is navy with a 5px orange underline.
-- **Public:** three centred 0.875rem text links that turn green on hover.
+- **Public top row:** mono, `vinuka.dev` in Ink on the left, `home blog about` in Muted on the right. Hover turns a tab Ink; the current tab is Ink with a row of carets beneath it. No fills, no pills. On phones the row keeps the same shape at 0.875rem.
+- **Admin top row:** mono 0.875rem lowercase: `vinuka.dev` in Ink with `/admin` in Faint, then the tabs `home posts links assets about chat secrets people` in Muted, the current one Ink over carets, then the signed-in person at the right (`Vinuka Kodituwakku · owner`, with a chevron). On phones the tabs drop to their own full-width line and scroll sideways with no scrollbar; the person shortens to their initials. The about page's two lists use the same caret-marked mono subtabs.
+- **Account menu (admin):** the person opens a popover: a Pit Black plate with a Hairline border at 6px, min 15rem, 0.375rem padding, holding the name (Roboto Flex 600) and role in mono, then mono 500 0.8125rem items (Account and passkeys, Purge cache, Log out) separated into groups by hairlines. Items fill Hover Grey on hover; the current page is Ink 700; Log out washes red on hover. It fades and drops 4px in over 180ms (120ms out) on the strong ease-out; its chevron turns 180° while open. A status line swapped in by htmx (the cache purge) fades up 3px over 180ms.
 
-### Race-number roundel (admin signature)
-A 2rem white circle with a 2px navy ring and a condensed 800 letter or number: P post, L link, U person, E experience, a project's position. It leads every change-log row, table row and delete confirmation. It is the only kind marker; there are no icon badges for kinds.
+### The rail block (signature)
+Gutter label plus content on a 1px rail. Gutter marks are fixed: `-->` page heads; `mod` section heads and `fn` published posts, both bold (Keyword Grey public, Ink admin); `//` in italic for drafts, non-image assets and disabled people; `1`, `2`, `3` for projects, experience, education and ranked lists; times (`12:48`) for admin home events; `=` for status diagnostics, totals and the footer; a bold red `-` for the record a delete confirm removes; blank for blocks that simply continue (pager, forms, See more).
 
-### Pit board (admin signature)
-A white board with a 2px navy frame and 6px padding holding navy slabs 6px apart. Each slab (4.5rem tall, 3px radius) shows a big right-aligned tabular numeral, a condensed uppercase Powder Blue label and an Ice sublabel, and links to its section (Navy Two on hover). Variants: the band's mini board (smaller numerals), the record slab beside an edit form (a number and a definition list), and the zero slab that stands in for an empty section with its main action.
+### Locator and note lines
+- **Locator:** under the `-->` gutter mark, mono 0.8125rem: the real path in Soft 500 (`src/vinuka.rs`, `posts/<slug>`, `blog/`, `tags/rust`, `admin/posts`, the requested path on status pages), then its facts in Muted (place and live local time, date and minutes read, page n of m, post count, `5 posts · 2 drafts · 3 published`). An admin record's locator opens with a mono `<- Back`.
+- **Note lines:** mono 0.8125rem/1.75, an italic Comment Grey key (`= note:`, `= derive:`, `= stack:`, `= links:`, `= help:`) then the value in Soft. Links inside underline in Hairline and turn Caret Grey on hover.
+- **Note lists (admin):** a record's facts as a definition list, `= key:` (the `= ` and `:` drawn by CSS) in italic Faint, the value in Soft with figures in Ink 600; beside the work in an 18rem column from 64rem. Prose-length facts stack key above a Roboto Flex 0.875rem explanation.
 
-### Change log (admin Home)
-Day groups headed in condensed uppercase on a 2px navy rule, with the date and change count in grey. Each row is one link on a 1px hairline: roundel, tabular time (desktop), subject (Barlow 500 for titles, mono for link keys with a grey `→ target`), then a pill or a condensed tabular view count, then a chevron. Top links beside it carry a 4px share bar, navy on hairline.
+### Row on the rail (signature motion)
+- **Public post:** `fn` in the gutter; the title (Title role, Ink) with its date in Faint mono beside it from 48rem (above it on phones); a `///` summary in Muted; a `= derive:` note with tag links and `Post::read_more()`.
+- **Admin row:** the gutter mark, the title (Row title role, Ink), the date, count or state at the right from 48rem (above the title on phones; views and roles stay after it), then a mono line of facts (`--> /posts/htmx-csp · updated 2026-11-23 07:48`) with actions at its right. A draft's state reads as an italic Muted `draft` tag.
+- **The draw-in:** on hover of the row or focus of the title link, carets draw in under the title: a ground-coloured cover over the caret row shrinks to the right over 200ms on `cubic-bezier(0.23, 1, 0.32, 1)`. Under reduced motion the carets appear without the draw.
 
-### Delete confirmation (admin)
-The record (roundel, name, detail) in a white 2px-framed box, with Cancel and the red Delete as full-height joined buttons below on phones and beside it from 48rem.
+### Admin home
+Recent changes grouped by day under a mono day line (`today  Sun 29 Nov` with `5 changes` at the right), each event a time in the gutter, a title, and a `= post updated` / `= link created` line with its state or views at the right. Beside it from 64rem, a 19rem `Totals` column: a notes table of mono keys with Faint subtitles and large Ink counts on dashed hairlines, then `Top links` as ranked mono rows with a thin share line in Caret Grey on a Hairline track.
 
-### Public post card (public signature)
-Card Navy, title prefixed with a pink mono `fn` (and a faint `()` on hover), date chip top right, `///` comment-blue description, `#[derive(tag)]` tags, and `Post::read_more()` with an arrow that slides 4px on hover.
+### Admin editor and assets
+- **Editor:** the markdown field in mono 0.875rem/1.7 beside a live preview pane framed in Hairline at 6px on the ground; loading lines pulse in Hover Grey while the first preview renders. On phones one set of save buttons sits in a sticky action bar on the ground with a Hairline top rule.
+- **Drop zone:** a dashed Edge Grey frame at 6px on Pit Black, mono 0.8125rem, turning Caret Grey on hover, focus or drag. Upload results sit under dashed hairlines with 4px thumbnails on Pit Black.
+
+### Carets as emphasis
+- Under "Engineer" in the home heading, with a mono note (`backend · systems · infra`) hanging below the carets, right-aligned to the word, as rustc labels a span.
+- Under the current tab and the current pagination page (one centred caret).
+- In the post contents list, the current heading is pointed at by a mono `-->` in Caret Grey instead.
+
+### Pagination
+Mono 500 0.875rem on the rail: `<- prev`, page numbers, `next ->`. Links Muted, Caret Grey on hover; the current page Ink over one caret; unavailable steps Faint at 60% opacity. Below 40rem the numbers collapse to `2/3`.
+
+### Post body
+Roboto Flex 1.0625rem/1.78 at a 68ch measure, headings 620 with `#` / `##` in Comment Grey in the gutter from 48rem. Links are Ink with a Caret Grey underline. Code blocks are Pit Black plates with a Hairline border at 8px, a quiet mono copy button on the corner that turns Caret Grey when copied. Syntax highlighting is a grey ramp: base Soft, keywords Ink, titles Identifier Grey, strings and literals #b0b0b0, comments italic Comment Grey. Inline code is a Pit Black chip in Identifier Grey. Tables are hairline rows with mono Muted heads and no fills; on phones each row stacks into labelled lines. Blockquotes are a 1px Comment Grey rule with Muted text. The contents list is a collapsed `<details>` above the post on small screens and a sticky column beside it from 1024px.
+
+### Status diagnostic
+404, 429 and 500 tell their story as a real rustc diagnostic in mono 0.875rem/1.75: `error[404]` in bold Ink, a `-->` line with the requested path, a `|`, and an `= note:` with `note` in Caret Grey, followed by an `= help:` line and a list of `-->` suggestions. The admin's delete confirm uses the same voice: a bold Ink `warning:` before the consequence.
+
+### Skills rows
+On About, skills are plain name | description rows: name in Ink 600 1.0625rem, description in Muted body-small, stacked on phones and in a 15rem / fluid two-column grid from 48rem. No chips, no bars.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** scope every new admin style under `.adm` with `livery-` tokens, and every public style with the site's Tailwind classes and `site-` tokens.
-- **Do** keep orange (#f26b1d) in the admin for the stripe, the current tab, the primary action and focus; use Burnt Orange (#a8440b) when orange must be text on paper.
-- **Do** set admin headings, tabs, buttons and numbers in uppercase Barlow Condensed with tabular numerals, and sentences in Barlow.
-- **Do** mark admin record kinds with a race-number roundel and show admin counts on navy pit-board slabs.
-- **Do** keep admin motion to state changes: 160–200ms, `cubic-bezier(0.23, 1, 0.32, 1)`, press to scale(0.97); drop movement under reduced motion.
-- **Do** keep hover effects behind `(hover: hover) and (pointer: fine)` in the admin.
-- **Do** keep the public site's code voice (`fn`, `///`, `#[derive(...)]`) in JetBrains Mono, hidden from screen readers when decorative.
+- **Do** put every block on the rail: a gutter label from the fixed set (`-->`, `mod`, `fn`, `//`, a number or time, `=`, `-` on a delete confirm, or blank) and content padded off a 1px Rail Grey border.
+- **Do** space blocks with lead on the rail or a bare rail stretch (public 1.5rem/2rem short, 3rem/4.5rem long; admin 1.25rem/1.75rem short, 2.5rem/3.5rem long).
+- **Do** open each page with a `-->` locator naming the real path and live facts.
+- **Do** carry facts as `= note:`-style mono lines or `= key:` note lists with italic Comment Grey keys.
+- **Do** tell the code voice apart with weight and slant: keywords bold, comments and keys italic.
+- **Do** mark current state with carets or a `-->`, never with a fill.
+- **Do** keep JetBrains Mono ligatures off so `-->` stays literal, and give any new mono element that carries an arrow `letter-spacing: 0.01em`.
+- **Do** frame only forms, fields and code (Hairline border, 6px or 8px corners, no shadow).
+- **Do** keep one filled Caret Grey button per view.
+- **Do** report admin failures as one rustc-style `error:` line in Danger Red.
 
 ### Don't:
-- **Don't** use Livery Orange, Powder Blue, Barlow or Barlow Condensed on the public site.
-- **Don't** use the public navy ground, green, pink, Dracula colours or Roboto Flex in the admin (the post preview's public ground is the one exception).
-- **Don't** add a second orange stripe, checkered flags, cars, speed lines, gradients or glows to the admin.
-- **Don't** add blurred shadows to admin surfaces; frame them with 2px navy or a colour block.
-- **Don't** extend the press ledge under admin buttons to any new element (cards, panels, slabs, fields). It is carried by the shipped buttons, not a system device.
-- **Don't** use pink for public links or focus; green is the public action colour.
-- **Don't** put decorative kicker or eyebrow labels above headings in either world. The admin's condensed back link above a band title (for example "← Posts") is navigation, not a label, and stays.
+- **Don't** add hue to the public site; every public colour is a grey.
+- **Don't** use red outside the admin, or in the admin for anything but destructive actions, the deleted record and errors.
+- **Don't** add bands, cards, slabs or alternating section backgrounds; the ground is one colour.
+- **Don't** use a margin between rail blocks; it breaks the rail.
+- **Don't** set headings, tabs or labels in caps, or use a condensed display face.
+- **Don't** add shadows or load-time animation.
+- **Don't** let the mono voice render arrow ligatures.

@@ -13,6 +13,8 @@
 //   data-fill="time" / "user-agent" / "path"
 //                                   filled with the current time / the browser's user agent /
 //                                   the page's path
+//   data-fill="local-time"          the time in Sri Lanka (HH:MM), kept current; its closest
+//                                   [data-local-time] wrapper is unhidden once filled
 //   data-form-success               on an htmx response fragment: the form that sent the
 //                                   request is cleared (other outcomes keep what was typed)
 (() => {
@@ -49,6 +51,28 @@
 		if (element.dataset.fill === "time") element.textContent = new Date().toISOString();
 		if (element.dataset.fill === "user-agent") element.textContent = navigator.userAgent;
 		if (element.dataset.fill === "path") element.textContent = location.pathname;
+		if (element.dataset.fill === "local-time") showLocalTime(element);
+	}
+
+	// The time where Vinuka is; pages are edge-cached, so it is filled here.
+	function showLocalTime(element) {
+		let format;
+		try {
+			format = new Intl.DateTimeFormat("en-GB", {
+				timeZone: "Asia/Colombo",
+				hour: "2-digit",
+				minute: "2-digit",
+			});
+		} catch {
+			return;
+		}
+		const tick = () => {
+			element.textContent = format.format(new Date());
+		};
+		tick();
+		setInterval(tick, 30_000);
+		const wrapper = element.closest("[data-local-time]");
+		if (wrapper) wrapper.hidden = false;
 	}
 
 	// Fires after htmx has swapped the response into its target.

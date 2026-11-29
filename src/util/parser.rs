@@ -1,5 +1,5 @@
 use ammonia::Builder;
-use lol_html::{HtmlRewriter, Settings, element, text};
+use lol_html::{HtmlRewriter, Settings, element, html_content::ContentType, text};
 use pulldown_cmark::{Options, Parser, html};
 use std::{
     cell::{Cell, RefCell},
@@ -24,8 +24,9 @@ pub struct Rendered {
 }
 
 /// Renders a post's markdown to HTML: markdown -> sanitized HTML -> our own
-/// rewrites (external links open in a new tab, table cells get `data-label`,
-/// images after the first load lazily, all decode asynchronously).
+/// rewrites (external links open in a new tab, tables are wrapped in a
+/// `div.table-scroll` and their cells get `data-label`, images after the
+/// first load lazily, all decode asynchronously).
 /// Fails only if the rewriter rejects the HTML.
 pub fn cmark(input: &str) -> anyhow::Result<Rendered> {
     rewrite(&SANITIZER.clean(&markdown_to_html(input)).to_string())
@@ -122,9 +123,11 @@ fn rewrite(html: &str) -> anyhow::Result<Rendered> {
                     images.set(images.get() + 1);
                     Ok(())
                 }),
-                // Add data attributes to tables
-                // Reset table state when a new table starts
-                element!("table", |_| {
+                // Wrap each table in a scroll container (post.min.css scrolls
+                // it on narrow screens), and reset the header state.
+                element!("table", |el| {
+                    el.before(r#"<div class="table-scroll">"#, ContentType::Html);
+                    el.after("</div>", ContentType::Html);
                     let mut state = state.borrow_mut();
                     state.headers.clear();
                     state.current_column_index = 0;
@@ -263,6 +266,16 @@ H<sub>2</sub>O, <kbd>Ctrl</kbd>, line<br>break.
 
         let plain = cmark("Text with `inline code` and a $ sign.").unwrap();
         assert!(!plain.has_code && !plain.has_math, "{plain:?}");
+    }
+
+    #[test]
+    fn wraps_tables_in_a_scroll_container() {
+        let html = cmark("| a | b |\n|---|---|\n| 1 | 2 |").unwrap().html;
+        assert!(
+            html.starts_with(r#"<div class="table-scroll"><table>"#)
+                && html.trim_end().ends_with("</table></div>"),
+            "{html}"
+        );
     }
 
     #[test]

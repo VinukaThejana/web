@@ -18,40 +18,54 @@
 {% block analytics %}{% endblock %}
 
 {% block content %}
-<div class="pub-band">
-  <div class="pub-in pub-band-in">
-    <div>
-      {% if chat.is_some() %}
+{% if let Some(chat) = chat %}
+<div class="pub-in">
+  <header class="src-b">
+    <span class="src-g" aria-hidden="true">--&gt;</span>
+    <div class="src-c">
+      <p class="src-loc"><span class="src-path">chat/</span><span>end-to-end encrypted · nothing stored</span></p>
       <h1 class="pub-h1">Join the chat</h1>
-      <p class="pub-band-sub">You were invited to a private, end-to-end encrypted chat. Nothing is stored: you see messages sent while you are here, and they are gone when you leave.</p>
-      {% else %}
-      <h1 class="pub-h1">Link expired</h1>
-      <p class="pub-band-sub">This guest link is invalid, has expired or was revoked. Ask the person who sent it for a new one.</p>
-      {% endif %}
+      <p class="pub-lede">You were invited to a private, end-to-end encrypted chat. Nothing is stored: you see messages sent while you are here, and they are gone when you leave.</p>
     </div>
-  </div>
-</div>
+  </header>
 
-<div class="pub-in pub-body">
-  {% if let Some(chat) = chat %}
-  {% if !enabled %}
-  <p role="alert" class="chat-alert">Chat is turned off on this site right now, so the room can't be opened.</p>
-  {% endif %}
-  <form data-chat-join class="pub-plate chat-join">
-    <h2 class="pub-h3">Your name</h2>
-    <p class="chat-hint">Shown to everyone in the room, next to what you send.</p>
-    <div class="chat-join-row">
-      <label for="guest-name" class="chat-vh">Your name</label>
-      <input id="guest-name" name="name" type="text" required maxlength="40" autocomplete="name" placeholder="e.g. Amaya" class="pub-field">
-      <button type="submit" class="pub-btn pub-btn-go" {% if !enabled %}disabled{% endif %}>Join</button>
+  <div class="src-gap" aria-hidden="true"></div>
+
+  <div class="src-b">
+    <span class="src-g" aria-hidden="true"></span>
+    <div class="src-c">
+      {% if !enabled %}
+      <p role="alert" class="chat-alert">Chat is turned off on this site right now, so the room can't be opened.</p>
+      {% endif %}
+      <form data-chat-join class="pub-plate chat-join">
+        <h2 class="pub-h3">Your name</h2>
+        <p class="chat-hint">Shown to everyone in the room, next to what you send.</p>
+        <div class="chat-join-row">
+          <label for="guest-name" class="chat-vh">Your name</label>
+          <input id="guest-name" name="name" type="text" required maxlength="40" autocomplete="name" placeholder="e.g. Amaya" class="pub-field">
+          <button type="submit" class="pub-btn pub-btn-go" {% if !enabled %}disabled{% endif %}>Join</button>
+        </div>
+        <p data-chat-join-status role="status" aria-live="polite" class="chat-compose-status"></p>
+      </form>
+      <div data-chat-room hidden>
+        {% include "chat/client.html" %}
+      </div>
     </div>
-    <p data-chat-join-status role="status" aria-live="polite" class="chat-compose-status"></p>
-  </form>
-  <div data-chat-room hidden>
-    {% include "chat/client.html" %}
   </div>
-  {% else %}
-  <a href="/" class="pub-btn pub-btn-go pub-btn-lg">{{ crate::util::icon::HOUSE.svg("")|safe }} Go to vinuka.dev</a>
-  {% endif %}
 </div>
+{% else %}
+<div class="pub-in">
+  <header class="src-b">
+    <span class="src-g" aria-hidden="true">--&gt;</span>
+    <div class="src-c">
+      <p class="src-loc"><span class="src-path">chat/</span><span>link expired</span></p>
+      <h1 class="pub-h1">Link expired</h1>
+      <p class="pub-lede">This guest link is invalid, has expired or was revoked. Ask the person who sent it for a new one.</p>
+      <div class="pub-acts">
+        <a href="/" class="pub-btn pub-btn-go pub-btn-lg">{{ crate::util::icon::HOUSE.svg("")|safe }} Go to vinuka.dev</a>
+      </div>
+    </div>
+  </header>
+</div>
+{% endif %}
 {% endblock %}

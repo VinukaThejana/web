@@ -1,6 +1,7 @@
 {#- One chat room (`pages::admin::chat::room`) for a signed-in member: the
-    shared client (chat/client.html, driven by public/assets/js/chat.js) with
-    the band's guest-link and room-link actions. #}
+    shared client (chat/client.html, driven by public/assets/js/chat.js) on
+    the rail, with the head's guest-link and room-link actions. chat.js swaps
+    the text of the `<b>` in `[data-copy-room]` for "Copied". #}
 {% extends "admin/layout.html" %}
 {% import "admin/macros.html" as ui %}
 
@@ -13,33 +14,47 @@
 {% endblock %}
 
 {% block band %}
-<div>
+<p class="adm-loc">
   {% call ui::back("/admin/chat", "Chat") %}
+  <span class="adm-path">admin/chat/{{ chat.room }}</span>
+</p>
+<div>
   <h1 class="adm-h1">Room</h1>
-  <p class="adm-band-sub"><span class="adm-mono">{{ chat.room }}</span> · encrypted in your browser · nothing stored</p>
+  <p class="adm-eq"><span class="adm-k">= note:</span> encrypted in your browser · nothing stored</p>
 </div>
 <div class="adm-acts">
-  <button type="button" data-share-guest class="adm-act adm-act-pri" {% if !enabled %}disabled{% endif %}>{% call ui::icon("user-plus", "") %}<span><b>Share guest link</b><small>12 hours</small></span></button>
-  <button type="button" data-copy-room data-copied="Copied" class="adm-act">{% call ui::icon("copy", "") %}<span><b>Copy room link</b><small>Members only</small></span></button>
+  <button type="button" data-share-guest class="adm-btn adm-btn-primary" {% if !enabled %}disabled{% endif %}>Share guest link <small>12 hours</small></button>
+  <button type="button" data-copy-room data-copied="Copied" class="adm-btn"><b>Copy room link</b> <small>Members only</small></button>
 </div>
 {% endblock %}
 
 {% block content %}
 {% if !enabled %}
-<p role="alert" class="adm-alert">{% call ui::icon("alert", "") %}<span>Chat is turned off: the server has no chat ticket key (<code class="adm-mono">CHAT_TICKET_KEY</code>).</span></p>
+<div class="adm-b">
+  <span class="adm-g" aria-hidden="true"></span>
+  <div class="adm-c"><p role="alert" class="adm-alert"><b aria-hidden="true">error: </b>Chat is turned off: the server has no chat ticket key (<code>CHAT_TICKET_KEY</code>).</p></div>
+</div>
 {% endif %}
 
-<section data-guest-panel hidden aria-labelledby="guest-heading" class="adm-panel chat-guest-panel">
-  <h2 id="guest-heading" class="adm-h3">Guest link</h2>
-  <p class="adm-hint">Anyone with this link can join this room for 12 hours without an account. Revoking it stops new joins; people already here stay until they leave.</p>
-  <div class="mt-3 flex flex-wrap gap-3">
-    <label for="guest-link" class="chat-vh">Guest link</label>
-    <input id="guest-link" type="text" readonly class="adm-field adm-mono min-w-0 flex-1" data-guest-link>
-    <button type="button" data-action="copy" data-copy-from="guest-link" data-copied="Copied" class="adm-btn adm-btn-navy">Copy</button>
-    <button type="button" data-revoke-guest class="adm-btn adm-btn-danger">Revoke</button>
+<section data-guest-panel hidden aria-labelledby="guest-heading" class="adm-b adm-guest">
+  <span class="adm-g adm-g-fn" aria-hidden="true">mod</span>
+  <div class="adm-c">
+    <h2 id="guest-heading" class="adm-h3">Guest link</h2>
+    <p class="adm-hint">Anyone with this link can join this room for 12 hours without an account. Revoking it stops new joins; people already here stay until they leave.</p>
+    <div class="adm-inline adm-guest-row">
+      <div>
+        <label for="guest-link" class="chat-vh">Guest link</label>
+        <input id="guest-link" type="text" readonly class="adm-field adm-mono" data-guest-link>
+      </div>
+      <button type="button" data-action="copy" data-copy-from="guest-link" data-copied="Copied" class="adm-btn">Copy</button>
+      <button type="button" data-revoke-guest class="adm-btn adm-btn-danger">Revoke</button>
+    </div>
+    <p data-guest-status role="status" aria-live="polite" class="adm-status"></p>
   </div>
-  <p data-guest-status role="status" aria-live="polite" class="adm-status mt-2"></p>
 </section>
 
-{% include "chat/client.html" %}
+<div class="adm-b">
+  <span class="adm-g" aria-hidden="true"></span>
+  <div class="adm-c">{% include "chat/client.html" %}</div>
+</div>
 {% endblock %}

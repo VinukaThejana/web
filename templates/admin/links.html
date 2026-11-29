@@ -1,4 +1,6 @@
-{#- Short links (`pages::admin::links`): create, search, copy, edit. #}
+{#- Short links (`pages::admin::links`): shorten one at the top, then every
+    link as `/key -> target` with its views, newest first and numbered in
+    the gutter; copy and edit sit in each link's `= note:` line. #}
 {% extends "admin/layout.html" %}
 {% import "admin/macros.html" as ui %}
 
@@ -9,50 +11,61 @@
 {% endblock %}
 
 {% block band %}
+<p class="adm-loc"><span class="adm-path">admin/links</span><span>{% call ui::count(stats.links, "link", "links") %} · {% call ui::count(stats.link_views, "view", "views") %}</span></p>
 <div>
   <h1 class="adm-h1">Links</h1>
-  <p class="adm-band-sub"><span class="adm-mono">{{ origin }}/&lt;key&gt;</span> redirects to its target and counts views</p>
-</div>
-<div class="adm-band-side">
-  <div class="adm-minis" aria-label="Link totals">{% call ui::mini(stats.links, "Links") %}{% call ui::mini(stats.link_views, "Views") %}</div>
+  <p class="adm-eq"><span class="adm-k">= note:</span> {{ origin }}/&lt;key&gt; redirects to its target and counts views.</p>
 </div>
 {% endblock %}
 
 {% block content %}
-{% call ui::alert(error) %}
-
-<section id="new" aria-labelledby="new-heading" class="adm-panel max-w-4xl scroll-mt-6">
-  <h2 id="new-heading" class="adm-h2">Shorten a link</h2>
-  <form method="post" action="/admin/links" class="mt-4 grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-    <div>
-      <label for="key" class="adm-label">Key</label>
-      <input id="key" name="key" type="text" required minlength="2" maxlength="30" value="{{ new.key }}" aria-describedby="key-hint" autocapitalize="off" spellcheck="false" class="adm-field adm-mono">
-      <p id="key-hint" class="adm-hint adm-mono">{{ origin }}/&lt;key&gt;</p>
-    </div>
-    <div>
-      <label for="long_url" class="adm-label">Target URL</label>
-      <input id="long_url" name="long_url" type="url" required maxlength="255" value="{{ new.long_url }}" placeholder="https://example.com/…" class="adm-field adm-mono">
-    </div>
-    <div class="md:col-span-2">
-      <label for="description" class="adm-label">Description</label>
-      <input id="description" name="description" type="text" required maxlength="160" value="{{ new.description }}" class="adm-field">
-    </div>
-    <div class="md:col-span-2">
-      <button type="submit" class="adm-btn adm-btn-primary">{% call ui::icon("link", "") %}Create link</button>
-    </div>
-  </form>
+<section id="new" aria-labelledby="new-heading" class="adm-b">
+  <span class="adm-g adm-g-fn" aria-hidden="true">mod</span>
+  <div class="adm-c adm-sec">
+    {% call ui::alert(error) %}
+    <h2 id="new-heading" class="adm-h2">Shorten a link</h2>
+    <form method="post" action="/admin/links" class="adm-grid adm-grid-3">
+      <div>
+        <label for="key" class="adm-label">Key</label>
+        <div class="adm-pre">
+          <span aria-hidden="true">{{ crate::pages::admin::dashboard::short_target(origin) }}/</span>
+          <input id="key" name="key" type="text" required minlength="2" maxlength="30" value="{{ new.key }}" aria-describedby="key-hint" autocapitalize="off" spellcheck="false" class="adm-field adm-mono">
+        </div>
+        <p id="key-hint" class="adm-hint adm-mono">{{ origin }}/&lt;key&gt;</p>
+      </div>
+      <div>
+        <label for="long_url" class="adm-label">Target URL</label>
+        <input id="long_url" name="long_url" type="url" required maxlength="255" value="{{ new.long_url }}" placeholder="https://example.com/…" class="adm-field adm-mono">
+      </div>
+      <div class="adm-wide-md">
+        <label for="description" class="adm-label">Description</label>
+        <input id="description" name="description" type="text" required maxlength="160" value="{{ new.description }}" class="adm-field">
+      </div>
+      <div class="adm-wide">
+        <button type="submit" class="adm-btn adm-btn-primary">Create link</button>
+      </div>
+    </form>
+  </div>
 </section>
 
-<section aria-labelledby="all-heading" class="adm-section">
-  <h2 id="all-heading" class="adm-h2 mb-4">All links</h2>
-  <form method="get" action="/admin/links" role="search" class="mb-6 flex max-w-3xl flex-wrap items-end gap-3">
-    <div class="min-w-0 flex-1 basis-56">
-      <label for="q" class="adm-label">Search keys, targets and descriptions</label>
-      <input id="q" name="q" type="search" value="{{ search }}" maxlength="100" class="adm-field">
+<div class="adm-gap adm-gap-lg" aria-hidden="true"></div>
+
+<section aria-labelledby="all-heading">
+  <div class="adm-b">
+    <span class="adm-g adm-g-fn" aria-hidden="true">mod</span>
+    <div class="adm-c adm-sec">
+      <h2 id="all-heading" class="adm-h2">All links</h2>
+      <form method="get" action="/admin/links" role="search" class="adm-inline">
+        <div>
+          <label for="q" class="adm-label">Search keys, targets and descriptions</label>
+          <input id="q" name="q" type="search" value="{{ search }}" maxlength="100" class="adm-field">
+        </div>
+        <button type="submit" class="adm-btn">Search</button>
+        {% if !search.is_empty() %}<a href="/admin/links" class="adm-btn">Clear</a>{% endif %}
+      </form>
     </div>
-    <button type="submit" class="adm-btn adm-btn-navy">Search</button>
-    {% if !search.is_empty() %}<a href="/admin/links" class="adm-btn">Clear</a>{% endif %}
-  </form>
+  </div>
+  <div class="adm-gap" aria-hidden="true"></div>
 
   {% if links.is_empty() %}
   {% if search.is_empty() %}
@@ -61,41 +74,26 @@
   {% call ui::zero("Matches", "No links match the search; it looks at keys, targets and descriptions.", "/admin/links", "Show all links", "") %}
   {% endif %}
   {% else %}
-  <div class="adm-scroll">
-    <table class="adm-table">
-      <caption class="sr-only">Short links, newest first</caption>
-      <thead>
-        <tr>
-          <th scope="col" class="adm-c-rn"><span class="sr-only">Kind</span></th>
-          <th scope="col">Link</th>
-          <th scope="col" class="adm-end">Views</th>
-          <th scope="col" class="hidden md:table-cell">Created</th>
-          <th scope="col"><span class="sr-only">Actions</span></th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for link in links %}
-        <tr>
-          <td class="adm-c-rn"><span class="adm-rn" aria-hidden="true">L</span></td>
-          <td class="adm-c-main sm:w-full sm:max-w-0">
-            <a href="/admin/links/{{ link.key|urlencode_strict }}" class="adm-title-link adm-mono">/{{ link.key }}</a>
-            <span class="adm-sub adm-mono" title="{{ link.long_url }}">{{ crate::pages::admin::dashboard::short_target(link.long_url) }}</span>
-            <span class="adm-sub">{{ link.description }}</span>
-          </td>
-          <td class="adm-end"><span class="adm-v">{{ crate::pages::admin::grouped(link.views) }}</span></td>
-          <td class="hidden whitespace-nowrap adm-num adm-muted md:table-cell">{{ link.created_at.format("%Y-%m-%d") }}</td>
-          <td class="adm-c-act">
-            <div class="flex justify-end gap-2">
-              <button type="button" data-action="copy" data-copy-text="{{ origin }}/{{ link.key }}" data-copied="Copied"
-                aria-label="Copy the short URL for {{ link.key }}" class="adm-btn adm-btn-sm">Copy</button>
-              <a href="/admin/links/{{ link.key|urlencode_strict }}" aria-label="Edit {{ link.key }}" class="adm-btn adm-btn-sm hidden sm:inline-flex">Edit</a>
-            </div>
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
+  <ol class="adm-list" aria-label="Short links, newest first">
+    {% for link in links %}
+    <li class="adm-b adm-row">
+      <span class="adm-g" aria-hidden="true">{{ loop.index }}</span>
+      <div class="adm-c">
+        <div class="adm-rh">
+          <p class="adm-rt adm-rt-mono"><a href="/admin/links/{{ link.key|urlencode_strict }}" class="adm-cl">/{{ link.key }}</a> <span class="adm-to" title="{{ link.long_url }}"><span aria-hidden="true">-&gt;</span><span class="sr-only">to</span> {{ crate::pages::admin::dashboard::short_target(link.long_url) }}</span></p>
+          <span class="adm-rd adm-rd-end"><b>{{ crate::pages::admin::grouped(link.views) }}</b> view{% if link.views != 1 %}s{% endif %}</span>
+        </div>
+        <p class="adm-eq"><span class="adm-k" aria-hidden="true">= </span>{{ link.description }}</p>
+        <p class="adm-eq">
+          <span class="adm-k">= created</span> {{ link.created_at.format("%Y-%m-%d") }} ·
+          <button type="button" data-action="copy" data-copy-text="{{ origin }}/{{ link.key }}" data-copied="Copied"
+            aria-label="Copy the short URL for {{ link.key }}" class="adm-tbtn">Copy</button> ·
+          <a href="/admin/links/{{ link.key|urlencode_strict }}" aria-label="Edit {{ link.key }}" class="adm-tbtn">Edit</a>
+        </p>
+      </div>
+    </li>
+    {% endfor %}
+  </ol>
   {% endif %}
 </section>
 {% endblock %}

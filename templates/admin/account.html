@@ -1,4 +1,6 @@
-{#- The signed-in user's passkeys (`pages::admin::account`). #}
+{#- The signed-in user's passkeys (`pages::admin::account`): one numbered
+    line each with its rename field, adding another, and the account's
+    facts as `= note:` lines beside them. #}
 {% extends "admin/layout.html" %}
 {% import "admin/macros.html" as ui %}
 
@@ -9,69 +11,88 @@
 {% endblock %}
 
 {% block band %}
+<p class="adm-loc"><span class="adm-path">admin/account</span><span>{% call ui::count(passkeys.len(), "passkey", "passkeys") %}</span></p>
 <div>
   <h1 class="adm-h1">Account</h1>
-  <p class="adm-band-sub">{{ shell.display_name }} · {{ shell.role.as_str() }} · passkeys only, no password</p>
-</div>
-<div class="adm-band-side">
-  <div class="adm-minis" aria-label="Account totals">{% call ui::mini(passkeys.len(), "Passkeys") %}</div>
+  <p class="adm-eq"><span class="adm-k">= note:</span> {{ shell.display_name }} · {{ shell.role.as_str() }} · passkeys only, no password</p>
 </div>
 {% endblock %}
 
 {% block content %}
+<div class="adm-split adm-cols">
+  <div>
+    <section aria-labelledby="passkeys-heading">
+      <div class="adm-b">
+        <span class="adm-g adm-g-fn" aria-hidden="true">mod</span>
+        <div class="adm-c">
+          {% call ui::alert(error) %}
+          <h2 id="passkeys-heading" class="adm-h2">Passkeys</h2>
+        </div>
+      </div>
+      <ol class="adm-list">
+        {% for passkey in passkeys %}
+        {#- Like a pending invite on People: who and when, with the destructive
+            action at the right, then the field below. #}
+        <li class="adm-b adm-row">
+          <span class="adm-g" aria-hidden="true">{{ loop.index }}</span>
+          <div class="adm-c">
+            <p class="adm-rt">{{ passkey.label }}</p>
+            <div class="adm-rf">
+              <p class="adm-eq">
+                <span class="adm-k">= added</span> {{ passkey.created_at.format("%Y-%m-%d") }} ·
+                {% if let Some(used) = passkey.last_used_at %}<span class="adm-k">last used</span> {{ used.format("%Y-%m-%d %H:%M UTC") }}{% else %}never used to sign in{% endif %}
+              </p>
+              <form method="post" action="/admin/account/passkeys/{{ passkey.id }}/delete">
+                <button type="submit" aria-label="Remove {{ passkey.label }}" {% if passkeys.len() == 1 %}disabled aria-describedby="last-passkey"{% endif %} class="adm-btn adm-btn-sm adm-btn-danger">Remove</button>
+              </form>
+            </div>
+            <form method="post" action="/admin/account/passkeys/{{ passkey.id }}/rename" class="adm-inline adm-mt">
+              <div>
+                <label for="label-{{ passkey.id }}" class="sr-only">New name for {{ passkey.label }}</label>
+                <input id="label-{{ passkey.id }}" name="label" type="text" maxlength="100" value="{{ passkey.label }}" class="adm-field">
+              </div>
+              <button type="submit" class="adm-btn">Rename</button>
+            </form>
+          </div>
+        </li>
+        {% endfor %}
+      </ol>
+      {% if passkeys.len() == 1 %}
+      <div class="adm-b adm-row">
+        <span class="adm-g" aria-hidden="true"></span>
+        <div class="adm-c"><p id="last-passkey" class="adm-eq"><span class="adm-k">= note:</span> Your only passkey cannot be removed; add another one first.</p></div>
+      </div>
+      {% endif %}
+    </section>
 
-{% call ui::alert(error) %}
+    <div class="adm-gap adm-gap-lg" aria-hidden="true"></div>
 
-<div class="adm-split">
-<div>
-<section aria-labelledby="passkeys-heading">
-  <h2 id="passkeys-heading" class="adm-h2 mb-3">Passkeys</h2>
-  <ul class="adm-rows">
-    {% for passkey in passkeys %}
-    <li>
-      <p class="font-medium">{{ passkey.label }}</p>
-      <p class="adm-hint mt-0.5">
-        Added <span class="adm-mono">{{ passkey.created_at.format("%Y-%m-%d") }}</span> ·
-        {% if let Some(used) = passkey.last_used_at %}last used <span class="adm-mono">{{ used.format("%Y-%m-%d %H:%M UTC") }}</span>{% else %}never used to sign in{% endif %}
-      </p>
-      <div class="mt-3 flex flex-wrap items-center gap-2">
-        <form method="post" action="/admin/account/passkeys/{{ passkey.id }}/rename" class="flex min-w-0 flex-1 basis-64 items-center gap-2">
-          <label for="label-{{ passkey.id }}" class="sr-only">New name for {{ passkey.label }}</label>
-          <input id="label-{{ passkey.id }}" name="label" type="text" maxlength="100" value="{{ passkey.label }}" class="adm-field min-w-0 flex-1">
-          <button type="submit" class="adm-btn adm-btn-navy">Rename</button>
-        </form>
-        <form method="post" action="/admin/account/passkeys/{{ passkey.id }}/delete">
-          <button type="submit" aria-label="Remove {{ passkey.label }}" {% if passkeys.len() == 1 %}disabled aria-describedby="last-passkey"{% endif %} class="adm-btn adm-btn-danger">Remove</button>
+    <section aria-labelledby="add-heading" class="adm-b">
+      <span class="adm-g adm-g-fn" aria-hidden="true">mod</span>
+      <div class="adm-c">
+        <h2 id="add-heading" class="adm-h2">Add a passkey</h2>
+        <p class="adm-lede">Register this device, your phone or a security key as another way to sign in.</p>
+        <form data-passkey-register="/admin/account/passkeys" class="adm-inline adm-sec">
+          <div>
+            <label for="new-label" class="adm-label">Name <span class="adm-opt">(optional)</span></label>
+            <input id="new-label" name="label" type="text" maxlength="100" placeholder="e.g. iPhone" class="adm-field">
+          </div>
+          <button type="submit" class="adm-btn adm-btn-primary">Add passkey</button>
+          <p data-passkey-status role="status" aria-live="polite" class="adm-status adm-full"></p>
         </form>
       </div>
-    </li>
-    {% endfor %}
-  </ul>
-  {% if passkeys.len() == 1 %}
-  <p id="last-passkey" class="adm-hint">Your only passkey cannot be removed; add another one first.</p>
-  {% endif %}
-</section>
+    </section>
+  </div>
 
-<section aria-labelledby="add-heading" class="adm-section">
-  <h2 id="add-heading" class="adm-h2">Add a passkey</h2>
-  <p class="adm-lede">Register this device, your phone or a security key as another way to sign in.</p>
-  <form data-passkey-register="/admin/account/passkeys" class="mt-4 flex flex-wrap items-end gap-3">
-    <div class="min-w-0 flex-1 basis-56">
-      <label for="new-label" class="adm-label">Name <span class="adm-opt">(optional)</span></label>
-      <input id="new-label" name="label" type="text" maxlength="100" placeholder="e.g. iPhone" class="adm-field">
-    </div>
-    <button type="submit" class="adm-btn adm-btn-primary">{% call ui::icon("key", "") %}Add passkey</button>
-    <p data-passkey-status role="status" aria-live="polite" class="adm-status w-full"></p>
-  </form>
-</section>
-</div>
-  <aside class="adm-board adm-record" aria-label="Your account">
-    <div class="adm-record-in">
-      <div class="adm-record-num"><b>{{ passkeys.len() }}</b><span>Passkey{% if passkeys.len() != 1 %}s{% endif %}</span></div>
-      <dl>
-        <div><dt>Name</dt><dd><strong>{{ shell.display_name }}</strong></dd></div>
-        <div><dt>Role</dt><dd><strong>{{ shell.role.as_str()|capitalize }}</strong>{% if shell.role == crate::model::admin::Role::Editor %} · posts and asset uploads{% else %} · every section{% endif %}</dd></div>
-        <div><dt>Last sign-in</dt><dd>{% if let Some(at) = self.last_sign_in() %}{{ at.format("%Y-%m-%d %H:%M UTC") }}{% else %}Not yet with a passkey listed here{% endif %}</dd></div>
+  <div class="adm-gap adm-gap-lg adm-stack-gap" aria-hidden="true"></div>
+  <aside aria-label="Your account" class="adm-b">
+    <span class="adm-g" aria-hidden="true">=</span>
+    <div class="adm-c">
+      <dl class="adm-notes adm-notes-long">
+        <div><dt>name</dt><dd><b>{{ shell.display_name }}</b></dd></div>
+        <div><dt>role</dt><dd><b>{{ shell.role.as_str() }}</b>{% if shell.role == crate::model::admin::Role::Editor %} · posts and asset uploads{% else %} · every section{% endif %}</dd></div>
+        <div><dt>passkeys</dt><dd><b>{{ passkeys.len() }}</b></dd></div>
+        <div><dt>last sign-in</dt><dd>{% if let Some(at) = self.last_sign_in() %}{{ at.format("%Y-%m-%d %H:%M UTC") }}{% else %}Not yet with a passkey listed here{% endif %}</dd></div>
       </dl>
     </div>
   </aside>

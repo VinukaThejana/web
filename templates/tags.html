@@ -5,27 +5,37 @@
 {% set path = "/tags/" ~ tag|urlencode_strict %}
 {% set json_ld = "" %}
 {% include "components/seo/seo.html" %}
+
+{% include "components/scripts/htmx.html" %}
+{% include "components/scripts/turnstile.html" %}
+{% include "components/scripts/actions.html" %}
 {% endblock %}
 {% block nav_blog %}aria-current="true"{% endblock %}
 {% block content %}
-<div class="pub-band">
-  <div class="pub-in pub-band-in">
-    <h1 class="pub-h1 pub-h1-mono">
-      <span class="sr-only">Posts tagged </span><span aria-hidden="true" class="pub-attr">#[derive(</span><span class="pub-tag-name">{{ tag }}</span><span aria-hidden="true" class="pub-attr">)]</span>
-    </h1>
-    {#- How many posts carry the tag, as a pit-board slab. #}
-    <div class="pub-minis" aria-hidden="true">
-      <div class="pub-mini"><b>{{ posts.len() }}</b><span>{% if posts.len() == 1 %}Post{% else %}Posts{% endif %}</span></div>
+<div class="pub-in">
+  <header class="src-b">
+    <span class="src-g" aria-hidden="true">--&gt;</span>
+    <div class="src-c pub-hero-row pub-hero-row-short">
+      <div>
+      <p class="src-loc"><span class="src-path">tags/{{ tag|lower }}</span><span>{{ posts.len() }} {% if posts.len() == 1 %}post{% else %}posts{% endif %}</span></p>
+      <h1 class="pub-h1 pub-mono-h">
+        <span class="sr-only">Posts tagged </span><span aria-hidden="true" class="pub-attr">#[derive(</span><span class="pub-tag-name">{{ tag }}</span><span aria-hidden="true" class="pub-attr">)]</span>
+      </h1>
+      </div>
+      {% include "components/newsletter/signup.html" %}
     </div>
-  </div>
-</div>
+  </header>
 
-<div class="pub-in pub-body">
-  <section class="pub-rows">
-    {% for post in posts %}
-    {% include "components/article/index.html" %}
-    {% endfor %}
-  </section>
+  <div class="src-gap" aria-hidden="true"></div>
+
+  {#- The posts on the rail, full width, as on home. #}
+  <div>
+    <section class="pub-rows" aria-label="Articles">
+      {% for post in posts %}
+      {% include "components/article/index.html" %}
+      {% endfor %}
+    </section>
+  </div>
 </div>
 {% call super() %}
 {% endblock %}

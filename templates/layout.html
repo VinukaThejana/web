@@ -6,14 +6,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
 
-  <meta name="theme-color" content="#1e2939">
+  <meta name="theme-color" content="#1c1c1c">
   {% include "components/icons.html" %}
   <link rel="alternate" type="application/atom+xml" title="{{ crate::util::AUTHOR }}" href="/feed.xml">
 
-  {#- Both faces paint the first viewport (body copy; the bar and the band heading).
+  {#- Both faces paint the first viewport (prose and headings; the top row, locators and notes).
       Must match the @font-face URLs in public/assets/css/global.css. #}
   <link rel="preload" href="/assets/fonts/roboto-flex-latin.woff2?v=31" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/assets/fonts/roboto-flex-cond-public.woff2?v=1" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/jetbrains-mono-latin.woff2?v=24" as="font" type="font/woff2" crossorigin>
   <link href="/assets/css/styles.css?v={{ crate::util::ASSET_VERSION }}" rel="stylesheet">
 
   {#- Pages add their own scripts here (all deferred), e.g. components/scripts/htmx.html. #}
@@ -27,33 +27,32 @@
   {% endblock %}
 </head>
 
-{#- The public site's "night livery" (`.pub` in global.css): a card-navy bar
-    with the green stripe, then each page's band and body. Pages mark their
-    nav item by overriding `nav_home`, `nav_blog` or `nav_about` with an
-    `aria-current` attribute. #}
+{#- The public site, "Annotated source" (`.pub` in global.css): a mono top
+    row, then each page's blocks on one gutter rail (`.src-b`), ending with the
+    footer's note. Pages mark their nav item by overriding `nav_home`,
+    `nav_blog` or `nav_about` with an `aria-current` attribute. #}
 <body class="pub">
   <a href="#main" class="pub-skip">Skip to content</a>
-
-  <header class="pub-bar">
-    <div class="pub-in pub-bar-in">
-      <a href="/" class="pub-brand">vinuka.dev</a>
-      <nav aria-label="Main" class="pub-tabs">
-        <a href="/" class="pub-tab" {% block nav_home %}{% endblock %}>Home</a>
-        <a href="/blog/1" class="pub-tab" {% block nav_blog %}{% endblock %}>Blog</a>
-        <a href="/about" class="pub-tab" {% block nav_about %}{% endblock %}>About</a>
-      </nav>
-    </div>
+  <header class="pub-in pub-top">
+    <a href="/" class="pub-brand">vinuka.dev</a>
+    <nav aria-label="Main" class="pub-tabs">
+      <a href="/" class="pub-tab" {% block nav_home %}{% endblock %}>home</a>
+      <a href="/blog/1" class="pub-tab" {% block nav_blog %}{% endblock %}>blog</a>
+      <a href="/about" class="pub-tab" {% block nav_about %}{% endblock %}>about</a>
+    </nav>
   </header>
-
   {#- The page content area (a flex column); pages must not add another <main>. #}
   <main id="main" class="pub-main">
     {% block content %}
     {% endblock %}
   </main>
-
-  <footer class="pub-foot">
-    <div class="pub-in">
-      © {{ crate::util::get_year() }} <a href="/">{{ crate::util::AUTHOR }}</a>. All rights reserved.
+  <footer class="pub-in pub-foot">
+    <div class="src-b">
+      <span class="src-g" aria-hidden="true">=</span>
+      <div class="src-c">
+        <p class="src-eq"><span class="src-k">note:</span> built with Rust, Axum and HTMX · source <a href="https://github.com/VinukaThejana/web" rel="noopener noreferrer">github.com/VinukaThejana/web</a></p>
+        <p class="src-eq">© {{ crate::util::get_year() }} <a href="/">{{ crate::util::AUTHOR }}</a>. All rights reserved.</p>
+      </div>
     </div>
   </footer>
   {% block scripts %}{% endblock %}
