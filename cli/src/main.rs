@@ -77,13 +77,15 @@ enum Command {
 #[tokio::main]
 async fn main() -> Result<()> {
     let cli = Cli::parse();
-    if let Command::Login = cli.command {
-        return login(&cli.origin).await;
+    match cli.command {
+        Command::Login => return login(&cli.origin).await,
+        Command::Mcp => return mcp::serve(cli.origin).await,
+        _ => {}
     }
     let api = Api::new(&cli.origin, config::token()?)?;
 
     match cli.command {
-        Command::Login => unreachable!("handled above"),
+        Command::Login | Command::Mcp => unreachable!("handled above"),
         Command::Whoami => {
             let me = actions::whoami(&api).await?;
             println!("{} ({})", me.name, me.role);
@@ -127,7 +129,6 @@ async fn main() -> Result<()> {
                 println!("guest: {guest}");
             }
         }
-        Command::Mcp => mcp::serve(api).await?,
     }
     Ok(())
 }

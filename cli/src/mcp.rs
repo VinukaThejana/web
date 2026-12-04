@@ -2,10 +2,14 @@
 //! stdio. Tools take file paths rather than file contents, so a file (an
 //! `.env`, say) is read and encrypted here and never enters the agent's
 //! conversation; only the links come back.
+//!
+//! The token is read on every call, so the server starts before `vk login`
+//! (its tools then say to run it) and picks up a new token without a restart.
 
 use crate::{
     actions::{self, SecretOptions},
     api::Api,
+    config,
 };
 use rmcp::{
     ServiceExt, handler::server::wrapper::Parameters, schemars, tool, tool_router, transport::stdio,
@@ -13,16 +17,24 @@ use rmcp::{
 use serde::Deserialize;
 use std::path::PathBuf;
 
-/// Serves the tools on stdin and stdout until the client disconnects.
-pub async fn serve(api: Api) -> anyhow::Result<()> {
-    let server = Tools { api: api.into() }.serve(stdio()).await?;
+/// Serves the tools for the site at `origin` on stdin and stdout until the
+/// client disconnects.
+pub async fn serve(origin: String) -> anyhow::Result<()> {
+    let server = Tools { origin }.serve(stdio()).await?;
     server.waiting().await?;
     Ok(())
 }
 
 #[derive(Clone)]
 struct Tools {
-    api: std::sync::Arc<Api>,
+    origin: String,
+}
+
+impl Tools {
+    /// The site, with the token saved now.
+    fn api(&self) -> Result<Api, String> {
+        Api::new(&self.origin, config::token().map_err(failed)?).map_err(failed)
+    }
 }
 
 /// An error as the tool's result, so the agent sees the reason.
@@ -78,7 +90,7 @@ impl Tools {
         description = "Who the configured vinuka.dev API token acts as, and which sections (links, assets, secrets, chat, ...) it may use."
     )]
     async fn whoami(&self) -> Result<String, String> {
-        let me = actions::whoami(&self.api).await.map_err(failed)?;
+        let me = actions::whoami(&self.api()?).await.map_err(failed)?;
         Ok(format!(
             "{} ({}); sections: {}",
             me.name,
@@ -90,7 +102,7 @@ impl Tools {
     #[tool(description = "Create a vinuka.dev short link to a URL and return the short URL.")]
     async fn shorten_url(&self, Parameters(p): Parameters<ShortenUrl>) -> Result<String, String> {
         actions::shorten(
-            &self.api,
+            &self.api()?,
             &p.url,
             p.key.as_deref(),
             p.description.as_deref(),
@@ -103,7 +115,7 @@ impl Tools {
         description = "Upload a local file to vinuka.dev storage and return its public URL. The file is read from disk by this tool. Never overwrites an existing file."
     )]
     async fn upload_file(&self, Parameters(p): Parameters<UploadFile>) -> Result<String, String> {
-        actions::upload(&self.api, &p.path, p.key.as_deref())
+        actions::upload(&self.api()?, &p.path, p.key.as_deref())
             .await
             .map_err(failed)
     }
@@ -122,7 +134,7 @@ impl Tools {
             reads: p.reads.unwrap_or(1),
             passphrase: p.passphrase.as_deref().filter(|s| !s.is_empty()),
         };
-        actions::share_secret(&self.api, &text, options)
+        actions::share_secret(&self.api()?, &text, options)
             .await
             .map_err(failed)
     }
@@ -134,7 +146,7 @@ impl Tools {
         &self,
         Parameters(p): Parameters<OpenChatRoom>,
     ) -> Result<String, String> {
-        let links = actions::open_chat(&self.api, p.guest_link.unwrap_or(true))
+        let links = actions::open_chat(&self.api()?, p.guest_link.unwrap_or(true))
             .await
             .map_err(failed)?;
         Ok(match links.guest {
