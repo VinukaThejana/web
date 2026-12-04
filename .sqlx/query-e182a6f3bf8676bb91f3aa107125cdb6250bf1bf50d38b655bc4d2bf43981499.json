@@ -1,0 +1,58 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH used AS (\n            UPDATE api_token SET last_used_at = now()\n            WHERE token_hash = $1 AND (expires_at IS NULL OR expires_at > now())\n            RETURNING id, user_id, scopes\n        )\n        SELECT used.id AS token_id, used.scopes, u.id, u.display_name,\n            u.role AS \"role: Role\", u.created_at, u.disabled_at\n        FROM used JOIN admin_user u ON u.id = used.user_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "token_id",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 1,
+        "name": "scopes",
+        "type_info": "TextArray"
+      },
+      {
+        "ordinal": 2,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 3,
+        "name": "display_name",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 4,
+        "name": "role: Role",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "created_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 6,
+        "name": "disabled_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Bytea"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "e182a6f3bf8676bb91f3aa107125cdb6250bf1bf50d38b655bc4d2bf43981499"
+}

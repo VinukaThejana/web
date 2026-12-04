@@ -17,7 +17,8 @@ pub enum Role {
     Editor,
 }
 
-/// An area of the admin shell, used to decide what a [`Role`] may open.
+/// An area of the admin shell, used to decide what a [`Role`] may open and
+/// what an API token is scoped to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Section {
     Posts,
@@ -31,6 +32,47 @@ pub enum Section {
     Chat,
     /// One-time secret links.
     Secrets,
+}
+
+impl Section {
+    /// Every section.
+    pub const ALL: [Self; 9] = [
+        Self::Posts,
+        Self::Assets,
+        Self::Links,
+        Self::Projects,
+        Self::Experience,
+        Self::Users,
+        Self::Cache,
+        Self::Chat,
+        Self::Secrets,
+    ];
+
+    /// The sections an API token may be scoped to: all but [`Section::Users`],
+    /// so no token can invite, disable or enable people.
+    pub fn token_scopes() -> impl Iterator<Item = Self> {
+        Self::ALL.into_iter().filter(|&s| s != Self::Users)
+    }
+
+    /// The section's name as stored in `api_token.scopes` and shown, e.g. `"posts"`.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Posts => "posts",
+            Self::Assets => "assets",
+            Self::Links => "links",
+            Self::Projects => "projects",
+            Self::Experience => "experience",
+            Self::Users => "users",
+            Self::Cache => "cache",
+            Self::Chat => "chat",
+            Self::Secrets => "secrets",
+        }
+    }
+
+    /// The section named `name` (see [`Section::as_str`]).
+    pub fn from_name(name: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|s| s.as_str() == name)
+    }
 }
 
 impl Role {
@@ -89,6 +131,32 @@ pub struct StoredPasskey {
     pub credential: Json<Passkey>,
 }
 
+/// An API token as listed on the account page. The token itself is never
+/// stored, only its hash, so it cannot be shown again.
+#[derive(Debug, Clone)]
+pub struct ApiTokenSummary {
+    pub id: i32,
+    pub label: String,
+    pub scopes: Vec<Section>,
+    pub created_at: DateTime<Utc>,
+    /// `None`: the token does not expire.
+    pub expires_at: Option<DateTime<Utc>>,
+    pub last_used_at: Option<DateTime<Utc>>,
+}
+
+impl ApiTokenSummary {
+    /// Whether the token has expired and is refused.
+    pub fn is_expired(&self) -> bool {
+        self.expires_at.is_some_and(|at| at <= Utc::now())
+    }
+
+    /// The scopes as shown, e.g. `"posts, links"`.
+    pub fn scope_names(&self) -> String {
+        let names: Vec<_> = self.scopes.iter().map(|s| s.as_str()).collect();
+        names.join(", ")
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -96,12 +164,22 @@ mod tests {
     #[test]
     fn editors_reach_posts_assets_chat_and_secrets() {
         use Section::*;
-        let all = [
-            Posts, Assets, Links, Projects, Experience, Users, Cache, Chat, Secrets,
-        ];
-        assert!(all.iter().all(|&s| Role::Owner.can(s)));
+        assert!(Section::ALL.iter().all(|&s| Role::Owner.can(s)));
 
-        let allowed: Vec<_> = all.into_iter().filter(|&s| Role::Editor.can(s)).collect();
+        let allowed: Vec<_> = Section::ALL
+            .into_iter()
+            .filter(|&s| Role::Editor.can(s))
+            .collect();
         assert_eq!(allowed, [Posts, Assets, Chat, Secrets]);
+    }
+
+    #[test]
+    fn section_names_round_trip_and_tokens_never_reach_users() {
+        for section in Section::ALL {
+            assert_eq!(Section::from_name(section.as_str()), Some(section));
+        }
+        assert_eq!(Section::from_name("Posts"), None);
+        assert!(Section::token_scopes().all(|s| s != Section::Users));
+        assert_eq!(Section::token_scopes().count(), Section::ALL.len() - 1);
     }
 }

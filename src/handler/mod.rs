@@ -1,6 +1,7 @@
 pub mod auth;
 pub mod contact;
 pub mod feed;
+pub mod me;
 pub mod metadata;
 pub mod newsletter;
 pub mod posts;
