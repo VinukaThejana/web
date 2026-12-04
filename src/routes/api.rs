@@ -1,6 +1,6 @@
 use crate::admin::csrf;
 use crate::config::state::AppState;
-use crate::handler::{health, metadata, secret, short, upload};
+use crate::handler::{health, me, metadata, secret, short, upload};
 use axum::Router;
 use axum::extract::DefaultBodyLimit;
 use axum::middleware;
@@ -9,6 +9,7 @@ use axum::routing::{get, post};
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/health", get(health))
+        .route("/me", get(me::run))
         .nest(
             "/upload",
             Router::new()

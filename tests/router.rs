@@ -712,6 +712,124 @@ async fn api_needs_only_the_bearer_token(db: PgPool) {
     assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
 }
 
+/// `GET /api/me` with `Authorization: authorization`, if given.
+async fn me(app: &Router, authorization: Option<&str>) -> (StatusCode, serde_json::Value) {
+    let mut request = Request::get("/api/me");
+    if let Some(value) = authorization {
+        request = request.header(header::AUTHORIZATION, value);
+    }
+    let response = send(app, request).await;
+    let status = response.status();
+    (status, json_of(response).await)
+}
+
+/// API tokens are shown once, act as their user within both the role and the
+/// token's scopes, and stop working when their user is disabled, when they
+/// expire and when they are revoked.
+#[sqlx::test(migrations = "./migrations")]
+#[ignore = "needs Postgres and Redis: see tests/test.env"]
+async fn api_tokens_act_as_their_user_within_their_scopes(db: PgPool) {
+    let state = state(db.clone());
+    let app = router(state.clone());
+    let (owner_id, owner) = signed_in(&state, &db, "owner").await;
+    let (_, editor) = signed_in(&state, &db, "editor").await;
+    let create = |cookie: &str, fields: &[(&str, &str)]| {
+        app.clone()
+            .oneshot(form_as("/admin/account/tokens", cookie, fields))
+    };
+
+    // No section, a section no token may have, a section the role lacks.
+    for (cookie, fields) in [
+        (&owner, &[("lifetime", "30d")][..]),
+        (&owner, &[("scopes", "users"), ("lifetime", "30d")]),
+        (&editor, &[("scopes", "links"), ("lifetime", "30d")]),
+    ] {
+        let response = create(cookie, fields).await.unwrap();
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST, "{fields:?}");
+    }
+
+    let fields = [
+        ("label", "laptop cli"),
+        ("scopes", "links"),
+        ("scopes", "posts"),
+        ("lifetime", "never"),
+    ];
+    let response = create(&owner, &fields).await.unwrap();
+    assert_eq!(response.status(), StatusCode::CREATED);
+    let page = body_text(response).await;
+    let token = regex::Regex::new(r"vkt_[A-Za-z0-9_-]{43}")
+        .unwrap()
+        .find(&page)
+        .expect("the new token is shown")
+        .as_str()
+        .to_owned();
+    let bearer = format!("Bearer {token}");
+
+    let account = send(
+        &app,
+        Request::get("/admin/account").header(header::COOKIE, &owner),
+    )
+    .await;
+    let page = body_text(account).await;
+    assert!(page.contains("laptop cli") && !page.contains(&token));
+
+    let (status, json) = me(&app, Some(&bearer)).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(json["role"], "owner");
+    assert_eq!(json["sections"], serde_json::json!(["posts", "links"]));
+
+    let set_role = |role: &'static str| {
+        sqlx::query("UPDATE admin_user SET role = $2 WHERE id = $1")
+            .bind(owner_id)
+            .bind(role)
+            .execute(&db)
+    };
+    // A demoted user's token keeps only what the new role allows.
+    set_role("editor").await.unwrap();
+    let (_, json) = me(&app, Some(&bearer)).await;
+    assert_eq!(json["role"], "editor");
+    assert_eq!(json["sections"], serde_json::json!(["posts"]));
+    set_role("owner").await.unwrap();
+
+    let unknown = format!("Bearer {}", portfolio::admin::token::generate().token);
+    for refused in [None, Some("Bearer wrong"), Some(&unknown), Some(&token)] {
+        let (status, _) = me(&app, refused).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "{refused:?}");
+    }
+
+    database::admin::set_disabled(&db, owner_id, true)
+        .await
+        .unwrap();
+    assert_eq!(me(&app, Some(&bearer)).await.0, StatusCode::UNAUTHORIZED);
+    database::admin::set_disabled(&db, owner_id, false)
+        .await
+        .unwrap();
+
+    let set_expiry = |sql: &'static str| sqlx::query(sql).execute(&db);
+    set_expiry("UPDATE api_token SET expires_at = now() - interval '1 second'")
+        .await
+        .unwrap();
+    assert_eq!(me(&app, Some(&bearer)).await.0, StatusCode::UNAUTHORIZED);
+    set_expiry("UPDATE api_token SET expires_at = NULL")
+        .await
+        .unwrap();
+    assert_eq!(me(&app, Some(&bearer)).await.0, StatusCode::OK);
+
+    // Only the token's own user can revoke it.
+    let id: i32 = sqlx::query_scalar("SELECT id FROM api_token")
+        .fetch_one(&db)
+        .await
+        .unwrap();
+    let revoke = format!("/admin/account/tokens/{id}/revoke");
+    let response = app.clone().oneshot(form_as(&revoke, &editor, &[])).await;
+    assert_eq!(response.unwrap().status(), StatusCode::NOT_FOUND);
+    assert_eq!(me(&app, Some(&bearer)).await.0, StatusCode::OK);
+
+    let response = app.clone().oneshot(form_as(&revoke, &owner, &[])).await;
+    assert_eq!(response.unwrap().status(), StatusCode::SEE_OTHER);
+    assert_eq!(me(&app, Some(&bearer)).await.0, StatusCode::UNAUTHORIZED);
+}
+
 /// A same-origin JSON `POST path` with no session.
 fn post_json(path: &str, body: serde_json::Value) -> Request<Body> {
     Request::post(path)

@@ -40,6 +40,8 @@ pub fn routes(state: AppState) -> Router<AppState> {
         .route("/account/passkeys/finish", post(account::finish))
         .route("/account/passkeys/{id}/rename", post(account::rename))
         .route("/account/passkeys/{id}/delete", post(account::remove))
+        .route("/account/tokens", post(account::create_token))
+        .route("/account/tokens/{id}/revoke", post(account::revoke_token))
         .route("/posts", get(posts::list).post(posts::create))
         .route("/posts/new", get(posts::new))
         .route("/posts/preview", post(posts::preview))
