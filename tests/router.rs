@@ -7,12 +7,19 @@ use axum::{
     http::{Request, Response, StatusCode, header},
 };
 use portfolio::{
-    admin::{invite, session},
+    admin::{invite, session, token},
     app::router,
     cache,
     config::{ENV, state::AppState},
-    database::{self, post},
-    model::{admin::Role, post::PostModel},
+    database::{
+        self,
+        api_token::{self, NewToken},
+        post,
+    },
+    model::{
+        admin::{Role, Section},
+        post::PostModel,
+    },
     util::parser::cmark,
 };
 use sqlx::PgPool;
@@ -828,6 +835,141 @@ async fn api_tokens_act_as_their_user_within_their_scopes(db: PgPool) {
     let response = app.clone().oneshot(form_as(&revoke, &owner, &[])).await;
     assert_eq!(response.unwrap().status(), StatusCode::SEE_OTHER);
     assert_eq!(me(&app, Some(&bearer)).await.0, StatusCode::UNAUTHORIZED);
+}
+
+/// An API token for a new `role` user, scoped to `scopes`; returns the
+/// `Authorization` header value.
+async fn token_for(db: &PgPool, role: &str, scopes: &[Section]) -> String {
+    let user_id = Uuid::new_v4();
+    sqlx::query("INSERT INTO admin_user (id, display_name, role) VALUES ($1, 'Agent', $2)")
+        .bind(user_id)
+        .bind(role)
+        .execute(db)
+        .await
+        .unwrap();
+    let generated = token::generate();
+    let new = NewToken {
+        user_id,
+        label: "test",
+        hash: &generated.hash,
+        scopes,
+        expires_at: None,
+    };
+    api_token::create(db, &new).await.unwrap();
+    format!("Bearer {}", generated.token)
+}
+
+/// A JSON `POST path` with `Authorization: bearer`, as a script sends it:
+/// no browser headers (the client IP stands in for the proxy's).
+async fn post_with(
+    app: &Router,
+    path: &str,
+    bearer: &str,
+    body: serde_json::Value,
+) -> (StatusCode, serde_json::Value) {
+    let request = Request::post(path)
+        .header("cf-connecting-ip", "192.0.2.1")
+        .header(header::AUTHORIZATION, bearer)
+        .header(header::CONTENT_TYPE, "application/json")
+        .body(Body::from(body.to_string()))
+        .unwrap();
+    let response = app.clone().oneshot(request).await.unwrap();
+    let status = response.status();
+    (status, json_of(response).await)
+}
+
+/// Tokens reach `/api/v1` only for the sections they are scoped to; links
+/// get a key when none is given, secrets open with the existing endpoint,
+/// and chat guest links are made for the token's room.
+#[sqlx::test(migrations = "./migrations")]
+#[ignore = "needs Postgres and Redis: see tests/test.env"]
+async fn token_api_follows_scopes(db: PgPool) {
+    let app = router(state(db.clone()));
+    let all = token_for(
+        &db,
+        "owner",
+        &[
+            Section::Links,
+            Section::Assets,
+            Section::Secrets,
+            Section::Chat,
+        ],
+    )
+    .await;
+    let links_only = token_for(&db, "owner", &[Section::Links]).await;
+
+    let link = serde_json::json!({ "url": "https://example.com/a", "key": "docs" });
+    let (status, json) = post_with(&app, "/api/v1/links", &all, link.clone()).await;
+    assert_eq!(
+        (status, &json["path"]),
+        (StatusCode::CREATED, &"/docs".into())
+    );
+    assert_eq!(
+        post_with(&app, "/api/v1/links", &all, link).await.0,
+        StatusCode::CONFLICT
+    );
+    let (status, json) = post_with(
+        &app,
+        "/api/v1/links",
+        &links_only,
+        serde_json::json!({ "url": "https://example.com/b" }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED);
+    let key = json["key"].as_str().unwrap();
+    assert_eq!(
+        database::short::get(&db, key).await.unwrap().long_url,
+        "https://example.com/b"
+    );
+
+    let upload = serde_json::json!({
+        "path": "files/a.txt", "content_type": "text/plain", "content_length": 3,
+    });
+    let secret = serde_json::json!({
+        "ct": "AAAAAAAAAAAAAAAAAAAAAAA=", "iv": "AAAAAAAAAAAAAAAA",
+        "salt": null, "ttl_secs": 3600, "reads": 1,
+    });
+    let room = "AAAAAAAAAAAAAAAAAAAAAA";
+    let guests = "/api/v1/chat/AAAAAAAAAAAAAAAAAAAAAA/guests";
+    for (path, body) in [
+        ("/api/v1/assets/presign", &upload),
+        ("/api/v1/secrets", &secret),
+        (guests, &serde_json::json!({})),
+    ] {
+        let (status, json) = post_with(&app, path, &links_only, body.clone()).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "{path}");
+        assert_eq!(json["status"], "forbidden");
+    }
+
+    let (status, json) = post_with(&app, "/api/v1/assets/presign", &all, upload).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(json["public_url"], "https://blob.vinuka.dev/files/a.txt");
+
+    let (status, json) = post_with(&app, "/api/v1/secrets", &all, secret).await;
+    assert_eq!(status, StatusCode::CREATED);
+    let id = json["id"].as_str().unwrap();
+    assert_eq!(json["path"], format!("/s/{id}"));
+    let open = post_json(&format!("/api/secrets/{id}/open"), serde_json::json!({}));
+    assert_eq!(
+        app.clone().oneshot(open).await.unwrap().status(),
+        StatusCode::OK
+    );
+
+    let (status, json) = post_with(&app, guests, &all, serde_json::json!({})).await;
+    assert_eq!(status, StatusCode::CREATED);
+    let token = json["token"].as_str().unwrap();
+    assert_eq!(json["path"], format!("/chat/{room}/join/{token}"));
+    let (status, _) = post_with(
+        &app,
+        "/api/v1/chat/not-a-room/guests",
+        &all,
+        serde_json::json!({}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+
+    let (status, _) = post_with(&app, "/api/v1/links", "Bearer wrong", serde_json::json!({})).await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
 }
 
 /// A same-origin JSON `POST path` with no session.
