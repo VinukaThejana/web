@@ -19,6 +19,8 @@ pub enum ErrorKind {
     BadRequest,
     Conflict,
     Unauthorized,
+    /// Authenticated, but not allowed to do this.
+    Forbidden,
     /// A feature whose configuration (e.g. an API key) is missing.
     Unavailable,
 }
@@ -30,6 +32,7 @@ impl ErrorKind {
             Self::BadRequest => "bad_request",
             Self::Conflict => "conflict",
             Self::Unauthorized => "unauthorized",
+            Self::Forbidden => "forbidden",
             Self::Unavailable => "unavailable",
         }
     }
@@ -39,6 +42,7 @@ impl ErrorKind {
             Self::NotFound => StatusCode::NOT_FOUND,
             Self::Conflict => StatusCode::CONFLICT,
             Self::Unauthorized => StatusCode::UNAUTHORIZED,
+            Self::Forbidden => StatusCode::FORBIDDEN,
             Self::BadRequest => StatusCode::BAD_REQUEST,
             Self::Unavailable => StatusCode::SERVICE_UNAVAILABLE,
         }
@@ -97,6 +101,10 @@ impl AppError {
 
     pub fn unauthorized(msg: impl Into<String>) -> Self {
         Self::http(ErrorKind::Unauthorized, msg)
+    }
+
+    pub fn forbidden(msg: impl Into<String>) -> Self {
+        Self::http(ErrorKind::Forbidden, msg)
     }
 
     pub fn conflict(msg: impl Into<String>) -> Self {
