@@ -11,7 +11,7 @@ use webauthn_rs::prelude::Passkey;
 #[serde(rename_all = "lowercase")]
 #[sqlx(type_name = "text", rename_all = "lowercase")]
 pub enum Role {
-    /// Everything, including users and the cache.
+    /// Everything, including users, the cache and analytics.
     Owner,
     /// Posts, asset uploads, chat and secrets.
     Editor,
@@ -32,11 +32,13 @@ pub enum Section {
     Chat,
     /// One-time secret links.
     Secrets,
+    /// The site's visitor analytics (`crate::analytics`).
+    Analytics,
 }
 
 impl Section {
     /// Every section.
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 10] = [
         Self::Posts,
         Self::Assets,
         Self::Links,
@@ -46,6 +48,7 @@ impl Section {
         Self::Cache,
         Self::Chat,
         Self::Secrets,
+        Self::Analytics,
     ];
 
     /// The sections an API token may be scoped to: all but [`Section::Users`],
@@ -66,6 +69,7 @@ impl Section {
             Self::Cache => "cache",
             Self::Chat => "chat",
             Self::Secrets => "secrets",
+            Self::Analytics => "analytics",
         }
     }
 

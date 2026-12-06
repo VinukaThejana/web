@@ -10,9 +10,11 @@
 //!
 //! The iOS app uses every section through it: links, posts, assets,
 //! projects and experience ([`links`], [`posts`], [`assets`], [`about`]),
-//! chat and the cache below, and signs in with [`app`].
+//! the site's analytics ([`analytics`]), chat and the cache below, and signs
+//! in with [`app`].
 
 pub mod about;
+pub mod analytics;
 pub mod app;
 pub mod assets;
 pub mod links;

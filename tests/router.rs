@@ -1542,6 +1542,18 @@ async fn the_token_api_manages_every_section(db: PgPool) {
         StatusCode::FORBIDDEN
     );
 
+    // Analytics: owners only, and off until Cloudflare is configured.
+    assert_eq!(
+        api(&app, "GET", "/api/v1/analytics", owner, None).await.0,
+        StatusCode::SERVICE_UNAVAILABLE
+    );
+    assert_eq!(
+        api(&app, "GET", "/api/v1/analytics?range=30d", editor, None)
+            .await
+            .0,
+        StatusCode::FORBIDDEN
+    );
+
     // Assets: only owners delete; refused before R2 is called.
     assert_eq!(
         api(&app, "DELETE", "/api/v1/assets?key=a.png", editor, None)
