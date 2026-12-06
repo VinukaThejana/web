@@ -9,6 +9,7 @@ pub mod secret;
 pub mod short;
 pub mod sitemap;
 pub mod upload;
+pub mod v1;
 
 use crate::config::state::AppState;
 use axum::{

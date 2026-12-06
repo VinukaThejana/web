@@ -7,7 +7,9 @@
 //! 256 random bits, so a fast hash is enough), and it is shown once. A request
 //! with one is an [`ApiCaller`]: the token's user, re-read on every request so
 //! disabling them or changing their role applies at once, limited to the
-//! token's scopes (see [`ApiCaller::can`]).
+//! token's scopes (see [`ApiCaller::can`]). Handlers that need a section take
+//! [`Authorized`], e.g. `Authorized<scope::Links>`, which answers 403 when
+//! the token may not use it.
 
 use super::{is_token, random_token};
 use crate::{
@@ -21,6 +23,7 @@ use axum::{
     http::{header, request::Parts},
 };
 use sha2::{Digest, Sha256};
+use std::marker::PhantomData;
 
 /// Starts every token, so they are recognisable in logs, configs and secret
 /// scanners.
@@ -99,6 +102,58 @@ impl FromRequestParts<AppState> for ApiCaller {
                 scopes,
             }),
             _ => Err(refused().into()),
+        }
+    }
+}
+
+/// A section as a type, for [`Authorized`].
+pub trait Scope {
+    const SECTION: Section;
+}
+
+/// The sections a token-authenticated handler can require.
+pub mod scope {
+    use super::{Scope, Section};
+
+    macro_rules! scopes {
+        ($($name:ident),*) => {$(
+            #[doc = concat!("[`Section::", stringify!($name), "`].")]
+            #[derive(Debug, Clone, Copy)]
+            pub struct $name;
+
+            impl Scope for $name {
+                const SECTION: Section = Section::$name;
+            }
+        )*};
+    }
+
+    scopes!(
+        Posts, Assets, Links, Projects, Experience, Cache, Chat, Secrets
+    );
+}
+
+/// An [`ApiCaller`] that may use `S`'s section. Extracting it answers 401
+/// without a valid token and 403 when the role or the token's scopes do not
+/// allow the section.
+#[derive(Debug, Clone)]
+pub struct Authorized<S> {
+    pub caller: ApiCaller,
+    scope: PhantomData<S>,
+}
+
+impl<S: Scope + Send + Sync> FromRequestParts<AppState> for Authorized<S> {
+    type Rejection = JsonError;
+
+    async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, JsonError> {
+        let caller = ApiCaller::from_request_parts(parts, state).await?;
+        if caller.can(S::SECTION) {
+            Ok(Self {
+                caller,
+                scope: PhantomData,
+            })
+        } else {
+            let message = format!("this token may not use {}", S::SECTION.as_str());
+            Err(AppError::forbidden(message).into())
         }
     }
 }

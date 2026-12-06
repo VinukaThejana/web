@@ -23,6 +23,8 @@ const ORIGIN_SECRET_HEADER: &str = "x-origin-secret";
 /// `connect-src 'self'` also covers the chat's same-origin WebSocket
 /// (`wss://` on an `https://` page, `ws://` on `http://`): CSP Level 3 lets
 /// `'self'` match the WebSocket scheme of the page's own host.
+/// `form-action vkadmin:` lets the app sign-in page (`pages::admin::app`)
+/// redirect its form to the iOS app's callback.
 pub const CONTENT_SECURITY_POLICY: &str = concat!(
     "default-src 'self'; ",
     "script-src 'self' https://challenges.cloudflare.com https://cdn.jsdelivr.net https://static.cloudflareinsights.com; ",
@@ -33,7 +35,7 @@ pub const CONTENT_SECURITY_POLICY: &str = concat!(
     "frame-src https://challenges.cloudflare.com; ",
     "object-src 'none'; ",
     "base-uri 'self'; ",
-    "form-action 'self'; ",
+    "form-action 'self' vkadmin:; ",
     "frame-ancestors 'none'",
 );
 

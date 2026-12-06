@@ -4,6 +4,7 @@
 //! are in `routes::admin`; access control in `crate::admin`.
 
 pub mod account;
+pub mod app;
 pub mod assets;
 pub mod chat;
 pub mod confirm;

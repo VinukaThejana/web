@@ -7,12 +7,19 @@ use axum::{
     http::{Request, Response, StatusCode, header},
 };
 use portfolio::{
-    admin::{invite, session},
+    admin::{invite, session, token},
     app::router,
     cache,
     config::{ENV, state::AppState},
-    database::{self, post},
-    model::{admin::Role, post::PostModel},
+    database::{
+        self,
+        api_token::{self, NewToken},
+        post,
+    },
+    model::{
+        admin::{Role, Section},
+        post::PostModel,
+    },
     util::parser::cmark,
 };
 use sqlx::PgPool;
@@ -830,6 +837,141 @@ async fn api_tokens_act_as_their_user_within_their_scopes(db: PgPool) {
     assert_eq!(me(&app, Some(&bearer)).await.0, StatusCode::UNAUTHORIZED);
 }
 
+/// An API token for a new `role` user, scoped to `scopes`; returns the
+/// `Authorization` header value.
+async fn token_for(db: &PgPool, role: &str, scopes: &[Section]) -> String {
+    let user_id = Uuid::new_v4();
+    sqlx::query("INSERT INTO admin_user (id, display_name, role) VALUES ($1, 'Agent', $2)")
+        .bind(user_id)
+        .bind(role)
+        .execute(db)
+        .await
+        .unwrap();
+    let generated = token::generate();
+    let new = NewToken {
+        user_id,
+        label: "test",
+        hash: &generated.hash,
+        scopes,
+        expires_at: None,
+    };
+    api_token::create(db, &new).await.unwrap();
+    format!("Bearer {}", generated.token)
+}
+
+/// A JSON `POST path` with `Authorization: bearer`, as a script sends it:
+/// no browser headers (the client IP stands in for the proxy's).
+async fn post_with(
+    app: &Router,
+    path: &str,
+    bearer: &str,
+    body: serde_json::Value,
+) -> (StatusCode, serde_json::Value) {
+    let request = Request::post(path)
+        .header("cf-connecting-ip", "192.0.2.1")
+        .header(header::AUTHORIZATION, bearer)
+        .header(header::CONTENT_TYPE, "application/json")
+        .body(Body::from(body.to_string()))
+        .unwrap();
+    let response = app.clone().oneshot(request).await.unwrap();
+    let status = response.status();
+    (status, json_of(response).await)
+}
+
+/// Tokens reach `/api/v1` only for the sections they are scoped to; links
+/// get a key when none is given, secrets open with the existing endpoint,
+/// and chat guest links are made for the token's room.
+#[sqlx::test(migrations = "./migrations")]
+#[ignore = "needs Postgres and Redis: see tests/test.env"]
+async fn token_api_follows_scopes(db: PgPool) {
+    let app = router(state(db.clone()));
+    let all = token_for(
+        &db,
+        "owner",
+        &[
+            Section::Links,
+            Section::Assets,
+            Section::Secrets,
+            Section::Chat,
+        ],
+    )
+    .await;
+    let links_only = token_for(&db, "owner", &[Section::Links]).await;
+
+    let link = serde_json::json!({ "url": "https://example.com/a", "key": "docs" });
+    let (status, json) = post_with(&app, "/api/v1/links", &all, link.clone()).await;
+    assert_eq!(
+        (status, &json["path"]),
+        (StatusCode::CREATED, &"/docs".into())
+    );
+    assert_eq!(
+        post_with(&app, "/api/v1/links", &all, link).await.0,
+        StatusCode::CONFLICT
+    );
+    let (status, json) = post_with(
+        &app,
+        "/api/v1/links",
+        &links_only,
+        serde_json::json!({ "url": "https://example.com/b" }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED);
+    let key = json["key"].as_str().unwrap();
+    assert_eq!(
+        database::short::get(&db, key).await.unwrap().long_url,
+        "https://example.com/b"
+    );
+
+    let upload = serde_json::json!({
+        "path": "files/a.txt", "content_type": "text/plain", "content_length": 3,
+    });
+    let secret = serde_json::json!({
+        "ct": "AAAAAAAAAAAAAAAAAAAAAAA=", "iv": "AAAAAAAAAAAAAAAA",
+        "salt": null, "ttl_secs": 3600, "reads": 1,
+    });
+    let room = "AAAAAAAAAAAAAAAAAAAAAA";
+    let guests = "/api/v1/chat/AAAAAAAAAAAAAAAAAAAAAA/guests";
+    for (path, body) in [
+        ("/api/v1/assets/presign", &upload),
+        ("/api/v1/secrets", &secret),
+        (guests, &serde_json::json!({})),
+    ] {
+        let (status, json) = post_with(&app, path, &links_only, body.clone()).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "{path}");
+        assert_eq!(json["status"], "forbidden");
+    }
+
+    let (status, json) = post_with(&app, "/api/v1/assets/presign", &all, upload).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(json["public_url"], "https://blob.vinuka.dev/files/a.txt");
+
+    let (status, json) = post_with(&app, "/api/v1/secrets", &all, secret).await;
+    assert_eq!(status, StatusCode::CREATED);
+    let id = json["id"].as_str().unwrap();
+    assert_eq!(json["path"], format!("/s/{id}"));
+    let open = post_json(&format!("/api/secrets/{id}/open"), serde_json::json!({}));
+    assert_eq!(
+        app.clone().oneshot(open).await.unwrap().status(),
+        StatusCode::OK
+    );
+
+    let (status, json) = post_with(&app, guests, &all, serde_json::json!({})).await;
+    assert_eq!(status, StatusCode::CREATED);
+    let token = json["token"].as_str().unwrap();
+    assert_eq!(json["path"], format!("/chat/{room}/join/{token}"));
+    let (status, _) = post_with(
+        &app,
+        "/api/v1/chat/not-a-room/guests",
+        &all,
+        serde_json::json!({}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+
+    let (status, _) = post_with(&app, "/api/v1/links", "Bearer wrong", serde_json::json!({})).await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+}
+
 /// A same-origin JSON `POST path` with no session.
 fn post_json(path: &str, body: serde_json::Value) -> Request<Body> {
     Request::post(path)
@@ -1063,4 +1205,400 @@ async fn secret_opens_count_down_and_page_loads_do_not(db: PgPool) {
     let gone = send(&app, Request::get(&page)).await;
     assert_eq!(gone.status(), StatusCode::NOT_FOUND);
     assert_eq!(header_of(&gone, "cache-control"), "no-store");
+}
+
+/// A request as the iOS app sends it: `method path` with `Authorization:
+/// bearer` when given and a JSON body when given. Empty bodies (204) come
+/// back as `null`.
+async fn api(
+    app: &Router,
+    method: &str,
+    path: &str,
+    bearer: Option<&str>,
+    body: Option<serde_json::Value>,
+) -> (StatusCode, serde_json::Value) {
+    let mut request = Request::builder()
+        .method(method)
+        .uri(path)
+        .header("cf-connecting-ip", "192.0.2.1");
+    if let Some(bearer) = bearer {
+        request = request.header(header::AUTHORIZATION, bearer);
+    }
+    let body = match body {
+        Some(json) => {
+            request = request.header(header::CONTENT_TYPE, "application/json");
+            Body::from(json.to_string())
+        }
+        None => Body::empty(),
+    };
+    let response = app
+        .clone()
+        .oneshot(request.body(body).unwrap())
+        .await
+        .unwrap();
+    let status = response.status();
+    let text = body_text(response).await;
+    let json = if text.is_empty() {
+        serde_json::Value::Null
+    } else {
+        serde_json::from_str(&text).unwrap()
+    };
+    (status, json)
+}
+
+/// The iOS app signs in through the browser: a signed-in user allows it,
+/// which redirects to the app with a code that, once and only with the
+/// verifier of the app's challenge, becomes a token acting as that user
+/// within their role. The token can revoke itself.
+#[sqlx::test(migrations = "./migrations")]
+#[ignore = "needs Postgres and Redis: see tests/test.env"]
+async fn the_app_trades_a_one_time_code_and_its_verifier_for_a_token(db: PgPool) {
+    let state = state(db.clone());
+    let app = router(state.clone());
+    // RFC 7636, appendix B.
+    let verifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
+    let challenge = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM";
+    let app_state = "c3RhdGVzdGF0ZXN0YXRlc3RhdGVzdGF0ZXN0YXRlc3Q";
+    let page = format!("/admin/app/authorize?challenge={challenge}&state={app_state}");
+
+    let response = send(&app, Request::get(&page)).await;
+    assert_eq!(response.status(), StatusCode::SEE_OTHER);
+    let login = header_of(&response, "location");
+    assert!(
+        login.starts_with("/admin/login?next=%2Fadmin%2Fapp%2Fauthorize%3Fchallenge%3D"),
+        "{login}"
+    );
+
+    let (user_id, cookie) = signed_in(&state, &db, "editor").await;
+    let response = send(&app, Request::get(&page).header(header::COOKIE, &cookie)).await;
+    assert_eq!(response.status(), StatusCode::OK);
+    assert!(body_text(response).await.contains(">Allow</button>"));
+    let malformed = Request::get("/admin/app/authorize?challenge=short&state=short")
+        .header(header::COOKIE, &cookie);
+    assert_eq!(
+        send(&app, malformed).await.status(),
+        StatusCode::BAD_REQUEST
+    );
+
+    let allow = || async {
+        let fields = [("challenge", challenge), ("state", app_state)];
+        let request = form_as("/admin/app/authorize", &cookie, &fields);
+        let response = app.clone().oneshot(request).await.unwrap();
+        assert_eq!(response.status(), StatusCode::SEE_OTHER);
+        let location = header_of(&response, "location").to_owned();
+        let query = location
+            .strip_prefix("vkadmin://auth?code=")
+            .expect(&location);
+        let (code, returned_state) = query.split_once("&state=").unwrap();
+        assert_eq!(returned_state, app_state);
+        code.to_owned()
+    };
+    let exchange = |code: String, verifier: &str| {
+        let body = serde_json::json!({ "code": code, "verifier": verifier, "device": "iPhone" });
+        api(&app, "POST", "/api/v1/app/token", None, Some(body))
+    };
+
+    // A wrong verifier uses the code up.
+    let code = allow().await;
+    let other_verifier = "x".repeat(43);
+    assert_eq!(
+        exchange(code.clone(), &other_verifier).await.0,
+        StatusCode::BAD_REQUEST
+    );
+    assert_eq!(exchange(code, verifier).await.0, StatusCode::BAD_REQUEST);
+
+    let code = allow().await;
+    let (status, json) = exchange(code.clone(), verifier).await;
+    assert_eq!(status, StatusCode::CREATED);
+    assert_eq!(exchange(code, verifier).await.0, StatusCode::BAD_REQUEST);
+    let bearer = format!("Bearer {}", json["token"].as_str().unwrap());
+
+    let (status, caller) = me(&app, Some(&bearer)).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(caller["role"], "editor");
+    assert_eq!(
+        caller["sections"],
+        serde_json::json!(["posts", "assets", "chat", "secrets"])
+    );
+    let tokens = api_token::list(&db, user_id).await.unwrap();
+    assert_eq!(tokens[0].label, "iOS app (iPhone)");
+    assert!(tokens[0].expires_at.is_some());
+
+    let (status, _) = api(&app, "DELETE", "/api/v1/token", Some(&bearer), None).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    assert_eq!(me(&app, Some(&bearer)).await.0, StatusCode::UNAUTHORIZED);
+}
+
+/// Through `/api/v1` a token lists, reads, saves and deletes links, posts,
+/// projects and experience, previews posts, purges the cache and runs chat
+/// tickets and guest links, each within its user's role.
+#[sqlx::test(migrations = "./migrations")]
+#[ignore = "needs Postgres and Redis: see tests/test.env"]
+async fn the_token_api_manages_every_section(db: PgPool) {
+    let _generation = CACHE_GENERATION.lock().await;
+    let app = router(state(db.clone()));
+    let all: Vec<Section> = Section::token_scopes().collect();
+    let owner = token_for(&db, "owner", &all).await;
+    let editor = token_for(&db, "editor", &all).await;
+    let (owner, editor) = (Some(owner.as_str()), Some(editor.as_str()));
+    let json = |value: serde_json::Value| Some(value);
+
+    // Links: owners only.
+    let link = serde_json::json!({ "url": "https://example.com/a", "key": "docs" });
+    assert_eq!(
+        api(&app, "POST", "/api/v1/links", owner, json(link))
+            .await
+            .0,
+        StatusCode::CREATED
+    );
+    let (status, links) = api(&app, "GET", "/api/v1/links?q=doc", owner, None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(links[0]["key"], "docs");
+    assert_eq!(links[0]["views"], 0);
+    assert!(links[0]["created_at"].as_str().unwrap().ends_with('Z'));
+    let target = serde_json::json!({ "url": "https://example.com/b" });
+    let (status, link) = api(
+        &app,
+        "PATCH",
+        "/api/v1/links/docs",
+        owner,
+        json(target.clone()),
+    )
+    .await;
+    assert_eq!(
+        (status, &link["url"]),
+        (StatusCode::OK, &"https://example.com/b".into())
+    );
+    let bad = serde_json::json!({ "url": "nope" });
+    assert_eq!(
+        api(&app, "PATCH", "/api/v1/links/docs", owner, json(bad))
+            .await
+            .0,
+        StatusCode::UNPROCESSABLE_ENTITY
+    );
+    assert_eq!(
+        api(&app, "PATCH", "/api/v1/links/missing", owner, json(target))
+            .await
+            .0,
+        StatusCode::NOT_FOUND
+    );
+    assert_eq!(
+        api(&app, "GET", "/api/v1/links", editor, None).await.0,
+        StatusCode::FORBIDDEN
+    );
+    assert_eq!(
+        api(&app, "DELETE", "/api/v1/links/docs", owner, None)
+            .await
+            .0,
+        StatusCode::NO_CONTENT
+    );
+    assert_eq!(
+        api(&app, "GET", "/api/v1/links/docs", owner, None).await.0,
+        StatusCode::NOT_FOUND
+    );
+
+    // Posts: a draft stays off the site until it is published.
+    let mut post = serde_json::json!({
+        "title": "Hello world",
+        "seo_title": "Hello world, at length",
+        "slug": "Hello-World",
+        "summary": "A summary that is long enough for the editor's fifty character rule.",
+        "content": "# Hi",
+        "date": 1_700_000_000,
+        "published": false,
+    });
+    let (status, created) = api(&app, "POST", "/api/v1/posts", editor, json(post.clone())).await;
+    assert_eq!(status, StatusCode::CREATED);
+    assert_eq!(
+        (&created["slug"], &created["published"]),
+        (&"hello-world".into(), &false.into())
+    );
+    assert_eq!(created["date"], 1_700_000_000);
+    let id = created["id"].as_i64().unwrap();
+    assert_eq!(
+        get(&app, "/posts/hello-world").await.0,
+        StatusCode::NOT_FOUND
+    );
+    assert_eq!(
+        api(&app, "POST", "/api/v1/posts", editor, json(post.clone()))
+            .await
+            .0,
+        StatusCode::CONFLICT
+    );
+
+    post["published"] = true.into();
+    let path = format!("/api/v1/posts/{id}");
+    let (status, saved) = api(&app, "PUT", &path, editor, json(post.clone())).await;
+    assert_eq!(
+        (status, &saved["published"]),
+        (StatusCode::OK, &true.into())
+    );
+    assert_eq!(get(&app, "/posts/hello-world").await.0, StatusCode::OK);
+    let (_, page) = api(&app, "GET", "/api/v1/posts?q=hello", editor, None).await;
+    assert_eq!(
+        (page["posts"][0]["id"].as_i64(), &page["has_more"]),
+        (Some(id), &false.into())
+    );
+
+    post["date"] = (-1).into();
+    assert_eq!(
+        api(&app, "PUT", &path, editor, json(post.clone())).await.0,
+        StatusCode::BAD_REQUEST
+    );
+    post["summary"] = "too short".into();
+    assert_eq!(
+        api(&app, "PUT", &path, editor, json(post)).await.0,
+        StatusCode::UNPROCESSABLE_ENTITY
+    );
+
+    let content = "**b** <script>alert(1)</script>";
+    let preview = serde_json::json!({ "content": content });
+    let (status, rendered) =
+        api(&app, "POST", "/api/v1/posts/preview", editor, json(preview)).await;
+    assert_eq!(
+        (status, rendered["html"].as_str().unwrap()),
+        (StatusCode::OK, cmark(content).unwrap().html.as_str())
+    );
+
+    assert_eq!(
+        api(&app, "DELETE", &path, editor, None).await.0,
+        StatusCode::NO_CONTENT
+    );
+    assert_eq!(
+        api(&app, "GET", &path, editor, None).await.0,
+        StatusCode::NOT_FOUND
+    );
+
+    // Projects and experience: owners only, and the about page follows.
+    let project = serde_json::json!({
+        "title": "  Relay  ", "url": "https://github.com/x/relay", "date": "2026",
+        "tags": "rust", "description": "A relay.",
+    });
+    assert_eq!(
+        api(
+            &app,
+            "POST",
+            "/api/v1/projects",
+            editor,
+            json(project.clone())
+        )
+        .await
+        .0,
+        StatusCode::FORBIDDEN
+    );
+    let (status, created) = api(&app, "POST", "/api/v1/projects", owner, json(project)).await;
+    assert_eq!(
+        (status, &created["title"]),
+        (StatusCode::CREATED, &"Relay".into())
+    );
+    let path = format!("/api/v1/projects/{}", created["id"]);
+    let renamed = serde_json::json!({
+        "title": "Relay two", "url": "https://github.com/x/relay", "date": "2026",
+        "tags": "rust", "description": "A relay.",
+    });
+    assert_eq!(
+        api(&app, "PUT", &path, owner, json(renamed)).await.0,
+        StatusCode::OK
+    );
+    assert!(get(&app, "/about").await.1.contains("Relay two"));
+    let (_, projects) = api(&app, "GET", "/api/v1/projects", owner, None).await;
+    assert_eq!(projects.as_array().unwrap().len(), 1);
+    assert_eq!(
+        api(&app, "DELETE", &path, owner, None).await.0,
+        StatusCode::NO_CONTENT
+    );
+
+    let entry = serde_json::json!({
+        "title": "Engineer", "company": "Acme", "date": "2025 - now",
+        "tags": "Distributed systems", "description": "Built things.",
+    });
+    let (status, created) = api(&app, "POST", "/api/v1/experience", owner, json(entry)).await;
+    assert_eq!(status, StatusCode::CREATED);
+    let path = format!("/api/v1/experience/{}", created["id"]);
+    assert_eq!(
+        api(&app, "GET", &path, owner, None).await.1["company"],
+        "Acme"
+    );
+    assert_eq!(
+        api(&app, "DELETE", &path, owner, None).await.0,
+        StatusCode::NO_CONTENT
+    );
+    assert_eq!(
+        api(&app, "GET", &path, owner, None).await.0,
+        StatusCode::NOT_FOUND
+    );
+
+    // Cache: owners only.
+    assert_eq!(
+        api(&app, "POST", "/api/v1/cache/purge", owner, None)
+            .await
+            .0,
+        StatusCode::NO_CONTENT
+    );
+    assert_eq!(
+        api(&app, "POST", "/api/v1/cache/purge", editor, None)
+            .await
+            .0,
+        StatusCode::FORBIDDEN
+    );
+
+    // Assets: only owners delete; refused before R2 is called.
+    assert_eq!(
+        api(&app, "DELETE", "/api/v1/assets?key=a.png", editor, None)
+            .await
+            .0,
+        StatusCode::FORBIDDEN
+    );
+
+    // Chat: member tickets, and guests joining with a link until it is revoked.
+    let room = "AAAAAAAAAAAAAAAAAAAAAA";
+    let (status, issued) = api(
+        &app,
+        "POST",
+        &format!("/api/v1/chat/{room}/ticket"),
+        editor,
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let payload = ticket_payload(issued["ticket"].as_str().unwrap());
+    assert_eq!(
+        (&payload["kind"], &payload["name"]),
+        (&"member".into(), &"Agent".into())
+    );
+
+    let (_, link) = api(
+        &app,
+        "POST",
+        &format!("/api/v1/chat/{room}/guests"),
+        editor,
+        json(serde_json::json!({})),
+    )
+    .await;
+    let token = link["token"].as_str().unwrap();
+    let join = format!("/api/v1/chat/{room}/join/{token}/ticket");
+    let guest = serde_json::json!({ "name": "Guest" });
+    let (status, issued) = api(&app, "POST", &join, None, json(guest.clone())).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        ticket_payload(issued["ticket"].as_str().unwrap())["kind"],
+        "guest"
+    );
+    let other_room = format!("/api/v1/chat/BBBBBBBBBBBBBBBBBBBBBB/join/{token}/ticket");
+    assert_eq!(
+        api(&app, "POST", &other_room, None, json(guest.clone()))
+            .await
+            .0,
+        StatusCode::NOT_FOUND
+    );
+
+    let revoke = format!("/api/v1/chat/{room}/guests/{token}");
+    assert_eq!(
+        api(&app, "DELETE", &revoke, editor, None).await.0,
+        StatusCode::NO_CONTENT
+    );
+    assert_eq!(
+        api(&app, "POST", &join, None, json(guest)).await.0,
+        StatusCode::NOT_FOUND
+    );
 }

@@ -104,7 +104,7 @@ impl ExperienceForm {
     }
 
     /// The validated entry with id `id`.
-    fn to_model(&self, id: i32) -> Result<ExperienceModel, AppError> {
+    pub(crate) fn to_model(&self, id: i32) -> Result<ExperienceModel, AppError> {
         self.validate()?;
         Ok(ExperienceModel {
             id,

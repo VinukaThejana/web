@@ -10,7 +10,7 @@ publish = false
 ignored = ["openssl"]
 
 [workspace]
-members = ["."]
+members = [".", "cli"]
 
 [profile.release.package."*"]
 strip = false
