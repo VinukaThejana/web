@@ -21,16 +21,18 @@ locals {
   # The app treats a set-but-empty variable differently from an unset one, so optional
   # variables left at "" are dropped from the environment instead of being passed empty.
   optional_env = {
-    ORIGIN_SECRET            = var.origin_secret
-    ADMIN_SETUP_TOKEN        = var.admin_setup_token
-    CHAT_TICKET_KEY          = var.chat_ticket_key
-    CLOUDFLARE_ZONE_ID       = var.cloudflare_zone_id
-    CLOUDFLARE_PURGE_TOKEN   = var.cloudflare_purge_token
-    CLOUDINARY_CLOUD_NAME    = var.cloudinary_cloud_name
-    CLOUDINARY_API_KEY       = var.cloudinary_api_key
-    CLOUDINARY_API_SECRET    = var.cloudinary_api_secret
-    GEMINI_API_KEY           = var.gemini_api_key
-    GCLOUD_GEOCODING_API_KEY = var.gcloud_geocoding_api_key
+    ORIGIN_SECRET                 = var.origin_secret
+    ADMIN_SETUP_TOKEN             = var.admin_setup_token
+    CHAT_TICKET_KEY               = var.chat_ticket_key
+    CLOUDFLARE_ZONE_ID            = var.cloudflare_zone_id
+    CLOUDFLARE_API_TOKEN          = var.cloudflare_api_token
+    CLOUDFLARE_ACCOUNT_ID         = var.cloudflare_account_id
+    CLOUDFLARE_ANALYTICS_SITE_TAG = var.cloudflare_analytics_site_tag
+    CLOUDINARY_CLOUD_NAME         = var.cloudinary_cloud_name
+    CLOUDINARY_API_KEY            = var.cloudinary_api_key
+    CLOUDINARY_API_SECRET         = var.cloudinary_api_secret
+    GEMINI_API_KEY                = var.gemini_api_key
+    GCLOUD_GEOCODING_API_KEY      = var.gcloud_geocoding_api_key
   }
 
   env_vars = merge(local.required_env, { for k, v in local.optional_env : k => v if v != "" })

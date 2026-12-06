@@ -1,6 +1,6 @@
 use crate::admin::csrf;
 use crate::config::state::AppState;
-use crate::handler::v1::{about, app, assets, links, posts};
+use crate::handler::v1::{about, analytics, app, assets, links, posts};
 use crate::handler::{health, me, metadata, secret, short, upload, v1};
 use crate::pages::chat;
 use axum::Router;
@@ -85,6 +85,7 @@ fn token_api() -> Router<AppState> {
                 .delete(about::delete_experience),
         )
         .route("/cache/purge", post(v1::purge_cache))
+        .route("/analytics", get(analytics::report))
         .route("/secrets", post(v1::create_secret))
         .route("/chat/{room}/ticket", post(v1::chat_ticket))
         .route("/chat/{room}/guests", post(v1::create_guest))

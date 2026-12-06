@@ -91,10 +91,23 @@ variable "cloudflare_zone_id" {
   default     = ""
 }
 
-variable "cloudflare_purge_token" {
-  type      = string
-  sensitive = true
-  default   = ""
+variable "cloudflare_api_token" {
+  description = "Cache Purge on the zone and Account Analytics: Read on the account. Unset skips purging and analytics."
+  type        = string
+  sensitive   = true
+  default     = ""
+}
+
+variable "cloudflare_account_id" {
+  description = "Account whose Web Analytics /api/v1/analytics reports. Unset turns analytics off."
+  type        = string
+  default     = ""
+}
+
+variable "cloudflare_analytics_site_tag" {
+  description = "Web Analytics site tag (as the GraphQL API filters by, not the beacon token)."
+  type        = string
+  default     = ""
 }
 
 variable "cloudinary_cloud_name" {

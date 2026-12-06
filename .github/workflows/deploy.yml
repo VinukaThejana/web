@@ -47,7 +47,9 @@ jobs:
       # Optional: a missing secret becomes "", which leaves the variable unset on Lambda.
       TF_VAR_origin_secret: ${{ secrets.ORIGIN_SECRET }}
       TF_VAR_cloudflare_zone_id: ${{ vars.CLOUDFLARE_ZONE_ID }}
-      TF_VAR_cloudflare_purge_token: ${{ secrets.CLOUDFLARE_PURGE_TOKEN }}
+      TF_VAR_cloudflare_api_token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      TF_VAR_cloudflare_account_id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      TF_VAR_cloudflare_analytics_site_tag: ${{ vars.CLOUDFLARE_ANALYTICS_SITE_TAG }}
       TF_VAR_cloudinary_cloud_name: ${{ vars.CLOUDINARY_CLOUD_NAME }}
       TF_VAR_cloudinary_api_key: ${{ secrets.CLOUDINARY_API_KEY }}
       TF_VAR_cloudinary_api_secret: ${{ secrets.CLOUDINARY_API_SECRET }}

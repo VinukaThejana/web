@@ -52,12 +52,23 @@ pub struct Env {
     #[serde(default, deserialize_with = "non_empty")]
     pub origin_secret: Option<Arc<str>>,
 
-    /// Zone and token used to purge the Cloudflare cache; purging is skipped when unset.
+    /// Zone whose Cloudflare cache is purged with `cloudflare_api_token`;
+    /// purging is skipped unless both are set.
     #[serde(default, deserialize_with = "non_empty")]
     pub cloudflare_zone_id: Option<Arc<str>>,
 
+    /// A Cloudflare API token with *Cache Purge* on the zone and *Account
+    /// Analytics: Read* on the account, for purging and for `crate::analytics`.
     #[serde(default, deserialize_with = "non_empty")]
-    pub cloudflare_purge_token: Option<Arc<str>>,
+    pub cloudflare_api_token: Option<Arc<str>>,
+
+    /// The account and Web Analytics site tag `crate::analytics` reports on;
+    /// `GET /api/v1/analytics` answers 503 without them.
+    #[serde(default, deserialize_with = "non_empty")]
+    pub cloudflare_account_id: Option<Arc<str>>,
+
+    #[serde(default, deserialize_with = "non_empty")]
+    pub cloudflare_analytics_site_tag: Option<Arc<str>>,
 
     #[validate(length(min = 1, message = "must not be empty"))]
     pub cloudflare_access_key_id: Arc<str>,

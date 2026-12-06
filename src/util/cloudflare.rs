@@ -6,11 +6,11 @@ use serde_json::json;
 const API_BASE: &str = "https://api.cloudflare.com/client/v4";
 
 /// Purges everything Cloudflare has cached for the zone, so edited content is
-/// served fresh. A no-op unless `CLOUDFLARE_ZONE_ID` and `CLOUDFLARE_PURGE_TOKEN`
+/// served fresh. A no-op unless `CLOUDFLARE_ZONE_ID` and `CLOUDFLARE_API_TOKEN`
 /// are both set. Failures are logged, never returned.
 pub async fn purge_everything(http: &reqwest::Client) {
-    let (Some(zone), Some(token)) = (&ENV.cloudflare_zone_id, &ENV.cloudflare_purge_token) else {
-        log::debug!("cloudflare purge skipped: zone id or purge token not set");
+    let (Some(zone), Some(token)) = (&ENV.cloudflare_zone_id, &ENV.cloudflare_api_token) else {
+        log::debug!("cloudflare purge skipped: zone id or API token not set");
         return;
     };
 

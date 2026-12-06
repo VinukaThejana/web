@@ -128,7 +128,7 @@ pub mod scope {
     }
 
     scopes!(
-        Posts, Assets, Links, Projects, Experience, Cache, Chat, Secrets
+        Posts, Assets, Links, Projects, Experience, Cache, Chat, Secrets, Analytics
     );
 }
 
