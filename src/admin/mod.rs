@@ -1,11 +1,12 @@
 //! The admin area's access control: passkey (WebAuthn) ceremonies, sessions,
-//! invites, API tokens and the cross-site request check. Pages live in
-//! `pages::admin`, routes in `routes::admin`.
+//! invites, API tokens, signing in the iOS app and the cross-site request
+//! check. Pages live in `pages::admin`, routes in `routes::admin`.
 //!
 //! Everything but API tokens (in Postgres) keeps its state in Redis and fails
 //! closed: when Redis is unreachable the admin area answers 503, while public
 //! pages keep working.
 
+pub mod app;
 pub mod csrf;
 pub mod invite;
 pub mod passkey;

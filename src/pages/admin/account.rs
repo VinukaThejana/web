@@ -179,7 +179,7 @@ pub async fn remove(
 }
 
 /// The sections a token of a `role` user may be scoped to.
-fn offered_scopes(role: Role) -> impl Iterator<Item = Section> {
+pub(crate) fn offered_scopes(role: Role) -> impl Iterator<Item = Section> {
     Section::token_scopes().filter(move |&s| role.can(s))
 }
 

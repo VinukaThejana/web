@@ -58,7 +58,7 @@ pub struct AdminPost {
 }
 
 /// A row of the admin post list.
-#[derive(FromRow, Debug)]
+#[derive(FromRow, Debug, Serialize)]
 pub struct AdminPostRow {
     pub id: i32,
     pub title: String,

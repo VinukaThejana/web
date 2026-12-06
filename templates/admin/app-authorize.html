@@ -1,0 +1,29 @@
+{#- Allowing the iOS app: see `pages::admin::app`. Opened by the app in a
+    browser sheet; Allow posts back here, which redirects to the app. #}
+{% extends "admin/layout.html" %}
+
+{% block title %}Sign in the app{% endblock %}
+
+{% block band %}
+<p class="adm-loc"><span class="adm-path">admin/app</span><span>authorize</span></p>
+<div>
+  <h1 class="adm-h1">Sign in the app</h1>
+</div>
+{% endblock %}
+
+{% block content %}
+<section class="adm-b" aria-label="Allow the app">
+  <span class="adm-g" aria-hidden="true">+</span>
+  <div class="adm-c">
+    <p class="adm-confirm-name">vinuka.dev for iOS</p>
+    <p class="adm-eq"><span class="adm-k" aria-hidden="true">= </span>acts as {{ shell.display_name }} ({{ shell.role.as_str() }}) with every section your role can use, except people</p>
+    <p class="adm-eq adm-mt">It gets an API token that lasts 90 days. Revoke it any time under Account.</p>
+    <form method="post" action="/admin/app/authorize" class="adm-form-acts">
+      <input type="hidden" name="challenge" value="{{ request.challenge }}">
+      <input type="hidden" name="state" value="{{ request.state }}">
+      <button type="submit" class="adm-btn adm-btn-primary">Allow</button>
+      <a href="/admin" class="adm-btn">Cancel</a>
+    </form>
+  </div>
+</section>
+{% endblock %}

@@ -7,8 +7,8 @@
 use crate::admin::{csrf, session};
 use crate::config::state::AppState;
 use crate::pages::admin::{
-    account, assets, chat, dashboard, experience, invite, links, login, posts, projects, secrets,
-    setup, users,
+    account, app, assets, chat, dashboard, experience, invite, links, login, posts, projects,
+    secrets, setup, users,
 };
 use axum::Router;
 use axum::middleware;
@@ -42,6 +42,7 @@ pub fn routes(state: AppState) -> Router<AppState> {
         .route("/account/passkeys/{id}/delete", post(account::remove))
         .route("/account/tokens", post(account::create_token))
         .route("/account/tokens/{id}/revoke", post(account::revoke_token))
+        .route("/app/authorize", get(app::page).post(app::allow))
         .route("/posts", get(posts::list).post(posts::create))
         .route("/posts/new", get(posts::new))
         .route("/posts/preview", post(posts::preview))
