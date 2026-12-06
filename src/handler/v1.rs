@@ -7,10 +7,21 @@
 //! ciphertext and room ids arrive here. Responses give site paths (`/s/…`,
 //! `/docs`), which the client puts after the origin it called; keys go in
 //! the fragment it adds.
+//!
+//! The iOS app uses every section through it: links, posts, assets,
+//! projects and experience ([`links`], [`posts`], [`assets`], [`about`]),
+//! chat and the cache below, and signs in with [`app`].
+
+pub mod about;
+pub mod app;
+pub mod assets;
+pub mod links;
+pub mod posts;
 
 use crate::{
     admin::token::{Authorized, scope},
-    chat::{self, GUEST_TTL_SECS},
+    cache,
+    chat::{self, GUEST_TTL_SECS, Issued, Kind},
     config::{ENV, state::AppState},
     database,
     error::{AppError, ErrorKind, JsonError, ResultExt},
@@ -201,6 +212,45 @@ pub async fn create_guest(
         expires_at: Utc::now().timestamp() + GUEST_TTL_SECS as i64,
     };
     Ok((StatusCode::CREATED, Json(link)))
+}
+
+/// `POST /api/v1/chat/{room}/ticket` (chat): a member ticket to `room` in
+/// the token's user's name, as `POST /admin/chat/{room}/ticket` gives.
+pub async fn chat_ticket(
+    Authorized { caller, .. }: Authorized<scope::Chat>,
+    Path(room): Path<String>,
+) -> Result<Json<Issued>, JsonError> {
+    if !chat::is_room(&room) {
+        return Err(AppError::not_found("no such room").into());
+    }
+    let name = chat::member_name(&caller.user.display_name);
+    Ok(Json(chat::issue(
+        &room,
+        &name,
+        Kind::Member,
+        Utc::now().timestamp(),
+    )?))
+}
+
+/// `DELETE /api/v1/chat/{room}/guests/{token}` (chat): nobody new can join
+/// with the guest link; people already in the room stay until they leave.
+pub async fn revoke_guest(
+    State(state): State<AppState>,
+    _caller: Authorized<scope::Chat>,
+    Path((room, token)): Path<(String, String)>,
+) -> Result<StatusCode, JsonError> {
+    chat::revoke_guest(&state, &room, &token).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// `POST /api/v1/cache/purge` (cache): makes all cached content stale, as
+/// the admin's "Purge cache" does.
+pub async fn purge_cache(
+    State(state): State<AppState>,
+    _caller: Authorized<scope::Cache>,
+) -> StatusCode {
+    cache::invalidate(&state).await;
+    StatusCode::NO_CONTENT
 }
 
 #[cfg(test)]

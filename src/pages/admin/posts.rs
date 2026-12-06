@@ -141,12 +141,23 @@ impl PostForm {
         }
     }
 
-    /// The validated post with id `id`. Slugs are stored lowercase, as the
-    /// public pages look them up.
+    /// The validated post with id `id`, dated by the form's `date` field.
     fn to_post(&self, id: i32) -> Result<PostModel, AppError> {
         self.validate()?;
         let date = parse_date(&self.date)
             .ok_or_else(|| AppError::bad_request("date must be a valid date and time"))?;
+        self.to_post_at(id, date)
+    }
+
+    /// The validated post with id `id` published at `date` (Unix seconds,
+    /// not negative); the `date` field is ignored. Slugs are stored
+    /// lowercase, as the public pages look them up. The JSON API, which
+    /// sends Unix seconds, calls this directly.
+    pub(crate) fn to_post_at(&self, id: i32, date: i32) -> Result<PostModel, AppError> {
+        self.validate()?;
+        if date < 0 {
+            return Err(AppError::bad_request("date must not be before 1970"));
+        }
         Ok(PostModel {
             id,
             title: self.title.trim().to_owned(),

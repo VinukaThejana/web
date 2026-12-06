@@ -103,7 +103,7 @@ impl ProjectForm {
     }
 
     /// The validated project with id `id`.
-    fn to_model(&self, id: i32) -> Result<ProjectModel, AppError> {
+    pub(crate) fn to_model(&self, id: i32) -> Result<ProjectModel, AppError> {
         self.validate()?;
         Ok(ProjectModel {
             id,

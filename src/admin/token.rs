@@ -127,7 +127,9 @@ pub mod scope {
         )*};
     }
 
-    scopes!(Posts, Assets, Links, Cache, Chat, Secrets);
+    scopes!(
+        Posts, Assets, Links, Projects, Experience, Cache, Chat, Secrets
+    );
 }
 
 /// An [`ApiCaller`] that may use `S`'s section. Extracting it answers 401
