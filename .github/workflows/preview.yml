@@ -78,8 +78,10 @@ jobs:
         with:
           tool: cargo-lambda,sqlx-cli
 
+      # Bundles public/: nothing sits in front of a preview's URL to serve static files,
+      # so the app does (SERVE_STATIC, set by preview.sh).
       - name: Build
-        run: cargo lambda build --release --arm64 --output-format zip --bin portfolio
+        run: cargo lambda build --release --arm64 --output-format zip --bin portfolio --include public
 
       - uses: aws-actions/configure-aws-credentials@v5
         with:

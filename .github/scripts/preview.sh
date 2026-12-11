@@ -57,7 +57,7 @@ lambda_env() { # db url, domain
     | with_entries(select((.key | startswith("APP_")) and .value != ""))
     | with_entries(.key |= ltrimstr("APP_"))
     + { ENVIRONMENT: "stg", DB_URL: $db, DOMAIN: $domain, REDIS_SCHEMA: $schema,
-        REDIS_URL: env.PREVIEW_REDIS_URL }
+        REDIS_URL: env.PREVIEW_REDIS_URL, SERVE_STATIC: "true" }
     | { Variables: . }'
 }
 
