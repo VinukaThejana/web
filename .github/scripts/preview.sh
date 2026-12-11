@@ -33,13 +33,14 @@ branch_id() {
   neon "${NEON_API}/branches" | jq -r --arg n "$ALIAS" '.branches[] | select(.name == $n) | .id' | head -n1
 }
 
-# Direct, not pooled, like production: the app sets `search_path` as a startup option,
-# which a pooled connection may not accept.
+# Direct, like production: the app sets `search_path` as a startup option, which Neon's
+# pooler rejects. The API returns a pooled URI unless asked not to.
 connection_uri() { # branch id
   neon -G "${NEON_API}/connection_uri" \
     --data-urlencode "branch_id=$1" \
     --data-urlencode "database_name=${NEON_DATABASE:?}" \
-    --data-urlencode "role_name=${NEON_ROLE:?}" | jq -r '.uri'
+    --data-urlencode "role_name=${NEON_ROLE:?}" \
+    --data-urlencode "pooled=false" | jq -r '.uri'
 }
 
 # The Lambda environment, as `update-function-configuration --environment` JSON.
@@ -56,7 +57,7 @@ lambda_env() { # db url, domain
     | with_entries(select((.key | startswith("APP_")) and .value != ""))
     | with_entries(.key |= ltrimstr("APP_"))
     + { ENVIRONMENT: "stg", DB_URL: $db, DOMAIN: $domain, REDIS_SCHEMA: $schema,
-        REDIS_URL: env.PREVIEW_REDIS_URL }
+        REDIS_URL: env.PREVIEW_REDIS_URL, SERVE_STATIC: "true" }
     | { Variables: . }'
 }
 
@@ -133,7 +134,16 @@ deploy() {
     sleep 2
   done
 
-  sqlx migrate run --database-url "$direct"
+  # Migrate the schema the app uses (the role's default is `public`). sqlx keeps its
+  # history in that schema's _sqlx_migrations; without one, every migration would run
+  # again on tables that already exist, so they're skipped with a warning instead.
+  local schema="${APP_DB_SCHEMA:?}" sep='?'
+  case "$direct" in *\?*) sep='&' ;; esac
+  if [ "$(psql "$direct" -qtAc "select to_regclass('\"${schema}\"._sqlx_migrations') is not null")" = t ]; then
+    sqlx migrate run --database-url "${direct}${sep}options=-c%20search_path%3D${schema}"
+  else
+    echo "::warning::${schema}._sqlx_migrations doesn't exist, so this preview skipped migrations."
+  fi
 
   # Production's admins, passkeys and API tokens must not work on a preview. With no
   # admins left, /admin/setup?token=<ADMIN_SETUP_TOKEN> can register one for this preview.

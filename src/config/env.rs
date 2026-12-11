@@ -118,6 +118,12 @@ pub struct Env {
     #[serde(default, deserialize_with = "non_empty")]
     pub chat_ticket_key: Option<Arc<str>>,
 
+    /// Serve `public/` from the app on Lambda too (`SERVE_STATIC=true`). Off in
+    /// production, where Cloudflare serves static files; PR previews turn it on
+    /// because nothing sits in front of their function URL.
+    #[serde(default)]
+    pub serve_static: bool,
+
     /// Local bind port (default 8080); unused on Lambda.
     #[serde(default = "default_port")]
     #[validate(range(min = 1, message = "must be a valid port"))]

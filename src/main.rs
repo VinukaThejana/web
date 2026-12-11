@@ -9,8 +9,9 @@ use std::net::SocketAddr;
 use tower_http::services::{ServeDir, ServeFile};
 
 /// Runs on AWS Lambda when `AWS_LAMBDA_RUNTIME_API` is set; otherwise serves
-/// on `0.0.0.0:$PORT` (default 8080) and also serves `public/` (Lambda leaves
-/// static files to the CDN).
+/// on `0.0.0.0:$PORT` (default 8080). Locally it also serves `public/`; on
+/// Lambda only with `SERVE_STATIC=true`, since production leaves static files
+/// to the CDN.
 #[tokio::main]
 async fn main() -> Result<(), lambda_http::Error> {
     rustls::crypto::ring::default_provider()
@@ -22,16 +23,15 @@ async fn main() -> Result<(), lambda_http::Error> {
     let app = router(state.clone());
 
     if on_lambda() {
+        let app = if ENV.serve_static {
+            with_static(app, state)
+        } else {
+            app
+        };
         return lambda_http::run(app).await;
     }
 
-    let public = ServeDir::new("public")
-        .not_found_service(pages::status::notfound::render.with_state(state));
-    let assets = Router::new()
-        .fallback_service(ServeDir::new("public/assets"))
-        .layer(middleware::from_fn(cache_control::assets));
-    let app = root_files(app.nest_service("/assets", assets)).fallback_service(public);
-
+    let app = with_static(app, state);
     let addr = SocketAddr::from(([0, 0, 0, 0], ENV.port));
     let listener = tokio::net::TcpListener::bind(&addr).await?;
     ::log::info!("listening on http://{}", addr);
@@ -47,7 +47,18 @@ async fn main() -> Result<(), lambda_http::Error> {
     Ok(())
 }
 
-/// Local mode: routes each file directly in `public/` (`/robots.txt`,
+/// Adds `public/` (relative to the working directory): `/assets/*` with asset
+/// cache headers, the files at its root, and a 404 page for anything else.
+fn with_static(app: Router, state: AppState) -> Router {
+    let public = ServeDir::new("public")
+        .not_found_service(pages::status::notfound::render.with_state(state));
+    let assets = Router::new()
+        .fallback_service(ServeDir::new("public/assets"))
+        .layer(middleware::from_fn(cache_control::assets));
+    root_files(app.nest_service("/assets", assets)).fallback_service(public)
+}
+
+/// Routes each file directly in `public/` (`/robots.txt`,
 /// `/favicon.ico`, ...) explicitly, since the `/{key}` short-link route would
 /// otherwise catch them before the `public/` fallback. A file named like an
 /// existing route (e.g. `public/feed.xml`) makes startup panic.
