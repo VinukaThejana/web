@@ -24,6 +24,7 @@ jobs:
       # Must match what the owner uses locally, or plans will flip between the two.
       TF_VAR_github_repo: ${{ github.repository }}
       TF_VAR_tf_state_bucket: ${{ vars.TF_STATE_BUCKET }}
+      TF_VAR_preview_enabled: ${{ vars.PREVIEW_ENABLED || 'false' }}
 
       # Required
       TF_VAR_environment: ${{ vars.ENVIRONMENT }}
@@ -56,7 +57,7 @@ jobs:
       TF_VAR_gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
       TF_VAR_gcloud_geocoding_api_key: ${{ secrets.GCLOUD_GEOCODING_API_KEY }}
       TF_VAR_chat_ticket_key: ${{ secrets.CHAT_TICKET_KEY }}
-      TF_VAR_admin_setup_token: ${{ secrets.ADMIN_SETUP_TOKEN }}
+      TF_VAR_admin_setup_token: ${{ secrets.ADMIN_SETUP_TOKEN || '' }}
       TF_VAR_lambda_reserved_concurrency: ${{ vars.LAMBDA_RESERVED_CONCURRENCY || '10' }}
 
     steps:

@@ -1,0 +1,39 @@
+# Settings for the GitHub `preview` environment (PR previews). Copy to preview.tfvars
+# (git-ignored), fill in, then: python3 infra/github-env.py --env preview --apply
+#
+# Use preview-only values, never production's: previews run unreviewed PR code on a public URL.
+
+# Neon: an API key, and the project, database and role the branches copy from.
+# New branches are made from the project's default branch (production).
+neon_api_key    = ""
+neon_project_id = ""
+neon_database   = ""
+neon_role       = ""
+
+# A separate Redis database for previews (keys are prefixed `pr-<n>`).
+preview_redis_url = ""
+
+# Same schema name as production: each Neon branch is a copy of it.
+db_schema = ""
+
+# A Resend test audience, so preview sign-ups don't reach the real list.
+resend_api_key     = ""
+resend_audience_id = ""
+
+# Fresh random values (e.g. `openssl rand -hex 32`), not production's.
+api_token          = ""
+client_ip_hmac_key = ""
+admin_setup_token  = ""
+
+# A separate R2 bucket for preview uploads, with keys limited to it.
+cloudflare_access_key_id     = ""
+cloudflare_access_key_secret = ""
+cloudflare_endpoint          = ""
+cloudflare_bucket_name       = ""
+
+# Optional: leave out to turn these features off in previews.
+# cloudinary_cloud_name    = ""
+# cloudinary_api_key       = ""
+# cloudinary_api_secret    = ""
+# gemini_api_key           = ""
+# gcloud_geocoding_api_key = ""

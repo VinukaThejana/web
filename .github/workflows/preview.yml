@@ -1,0 +1,125 @@
+name: Preview
+
+# One live preview per open PR, removed when the PR closes. The work is in
+# .github/scripts/preview.sh; the AWS side is in infra/preview.tf.
+#
+# Jobs run in the `preview` environment, the only one the preview role trusts. Its settings
+# are separate from production's: a Neon branch per PR, its own Redis database, R2 bucket,
+# Resend audience and API token. Fork and Dependabot PRs get no secrets, so they're skipped.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+
+permissions:
+  contents: read
+  id-token: write # OIDC token for AWS
+  pull-requests: write # the comment with the preview URL
+
+# One run at a time per PR; a newer push (or closing the PR) cancels a deploy in progress.
+# Different PRs run side by side: preview.sh handles their shared function safely.
+concurrency:
+  group: preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  PR_NUMBER: ${{ github.event.pull_request.number }}
+  NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+  NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
+  NEON_DATABASE: ${{ vars.NEON_DATABASE }}
+  NEON_ROLE: ${{ vars.NEON_ROLE }}
+  PREVIEW_REDIS_URL: ${{ secrets.PREVIEW_REDIS_URL }}
+
+jobs:
+  deploy:
+    if: >-
+      github.event.action != 'closed'
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    environment: preview
+    env:
+      SQLX_OFFLINE: "true"
+
+      # The app's settings. preview.sh passes every non-empty APP_<NAME> to Lambda as <NAME>
+      # and adds ENVIRONMENT, DB_URL, DOMAIN, REDIS_URL and REDIS_SCHEMA itself.
+      APP_DB_SCHEMA: ${{ vars.DB_SCHEMA }}
+      APP_RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+      APP_RESEND_AUDIENCE_ID: ${{ vars.RESEND_AUDIENCE_ID }}
+      APP_API_TOKEN: ${{ secrets.API_TOKEN }}
+      APP_CLIENT_IP_HMAC_KEY: ${{ secrets.CLIENT_IP_HMAC_KEY }}
+      APP_CLOUDFLARE_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_ACCESS_KEY_ID }}
+      APP_CLOUDFLARE_ACCESS_KEY_SECRET: ${{ secrets.CLOUDFLARE_ACCESS_KEY_SECRET }}
+      APP_CLOUDFLARE_ENDPOINT: ${{ vars.CLOUDFLARE_ENDPOINT }}
+      APP_CLOUDFLARE_BUCKET_NAME: ${{ vars.CLOUDFLARE_BUCKET_NAME }}
+      APP_ADMIN_SETUP_TOKEN: ${{ secrets.ADMIN_SETUP_TOKEN }}
+      # Optional extras.
+      APP_CLOUDINARY_CLOUD_NAME: ${{ vars.CLOUDINARY_CLOUD_NAME || '' }}
+      APP_CLOUDINARY_API_KEY: ${{ secrets.CLOUDINARY_API_KEY || '' }}
+      APP_CLOUDINARY_API_SECRET: ${{ secrets.CLOUDINARY_API_SECRET || '' }}
+      APP_GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY || '' }}
+      APP_GCLOUD_GEOCODING_API_KEY: ${{ secrets.GCLOUD_GEOCODING_API_KEY || '' }}
+      # Cloudflare's public always-pass test keys: real keys reject the Lambda hostname.
+      APP_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
+      APP_TURNSTILE_SITE_SECRET: 1x0000000000000000000000000000000AA
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-unknown-linux-gnu
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: lambda-arm64
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: 0.13.0
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-lambda,sqlx-cli
+
+      - name: Build
+        run: cargo lambda build --release --arm64 --output-format zip --bin portfolio
+
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ secrets.AWS_PREVIEW_ROLE_ARN }}
+          aws-region: ap-southeast-1
+
+      - name: Deploy preview
+        id: preview
+        run: .github/scripts/preview.sh deploy
+
+      - name: Comment the preview URL
+        env:
+          GH_TOKEN: ${{ github.token }}
+          URL: ${{ steps.preview.outputs.url }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          gh pr comment "$PR_NUMBER" --edit-last --create-if-none --body "$(cat <<EOF
+          **Preview:** $URL
+
+          Deployed from \`${SHA:0:7}\`. Its database is a copy of production made when this PR opened; production data isn't touched. Register an admin passkey at \`$URL/admin/setup?token=…\` with the preview setup token.
+          EOF
+          )"
+
+  cleanup:
+    if: >-
+      github.event.action == 'closed'
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    environment: preview
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ secrets.AWS_PREVIEW_ROLE_ARN }}
+          aws-region: ap-southeast-1
+
+      - name: Install redis-cli
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends redis-tools
+
+      - name: Remove preview
+        run: .github/scripts/preview.sh cleanup

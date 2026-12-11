@@ -2,8 +2,9 @@
 # `github_repo` is set. The role's trust policy accepts only tokens for jobs that run in the
 # repo's `production` environment, so required reviewers on that environment gate every deploy.
 #
-# The role can deploy the existing stack but cannot change IAM or delete the function, so
-# changes to this file or to the Lambda role are applied by the owner, not by CI.
+# The role can deploy the existing stack but cannot change IAM or create or delete a
+# function, so changes to this file, to the Lambda role, or turning on `preview_enabled`
+# are applied by the owner, not by CI.
 
 variable "github_repo" {
   description = "Repository allowed to deploy, as `owner/name`. Empty creates nothing."
@@ -86,10 +87,11 @@ data "aws_iam_policy_document" "github_deploy" {
       "lambda:TagResource",
       "lambda:UntagResource",
     ]
-    resources = [
+    # The preview function too, so CI can plan and update its settings (see preview.tf).
+    resources = concat([
       "arn:aws:lambda:*:${local.account_id}:function:portfolio",
       "arn:aws:lambda:*:${local.account_id}:function:portfolio:*",
-    ]
+    ], var.preview_enabled ? local.preview_arns : [])
   }
 
   statement {
@@ -114,11 +116,11 @@ data "aws_iam_policy_document" "github_deploy" {
       "iam:ListAttachedRolePolicies",
       "iam:GetOpenIDConnectProvider",
     ]
-    resources = [
+    resources = concat([
       aws_iam_role.lambda_global.arn,
       aws_iam_role.github_deploy[0].arn,
       aws_iam_openid_connect_provider.github[0].arn,
-    ]
+    ], aws_iam_role.github_preview[*].arn)
   }
 
   statement {
@@ -130,10 +132,13 @@ data "aws_iam_policy_document" "github_deploy" {
       "logs:ListTagsLogGroup",
       "logs:TagResource",
     ]
-    resources = [
+    resources = concat([
       "arn:aws:logs:*:${local.account_id}:log-group:/aws/lambda/portfolio",
       "arn:aws:logs:*:${local.account_id}:log-group:/aws/lambda/portfolio:*",
-    ]
+      ], var.preview_enabled ? [
+      "arn:aws:logs:*:${local.account_id}:log-group:/aws/lambda/${local.preview_name}",
+      "arn:aws:logs:*:${local.account_id}:log-group:/aws/lambda/${local.preview_name}:*",
+    ] : [])
   }
 
   statement {
