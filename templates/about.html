@@ -101,7 +101,7 @@
     </p>
 
     <p>
-      If you've worked with FFmpeg from Rust before, I'd genuinely love to hear how you approached it.
+      If you've built something like this, whether live transcoding or keeping renditions in sync, I'd love to hear your ideas.
     </p>
         </div>
         <dl class="pub-notes" aria-label="Project at a glance">
@@ -130,11 +130,11 @@
           <dt>Distributed Messaging</dt>
           <dd>I've built services that talk over gRPC, Kafka, GCP Pub/Sub and Redis Pub/Sub. A lot of that work comes down to getting the concurrency and the failure cases right: what happens when a consumer dies halfway, when a provider keeps failing, or when urgent messages share a pipe with bulk ones.</dd>
           <dt>System Design</dt>
-          <dd>Most of my work now starts before the code. I like taking a messy, high-stakes system, like an order and payment flow handling real money, and redesigning it so it's simple to reason about: pure business logic with no side effects, checks that refuse invalid states, and a rollout plan (shadow mode first, then a guarded migration) that makes launch day boring.</dd>
+          <dd>I like to sit with a problem before I write any code. I want to understand it properly first: what the system must guarantee, what can go wrong, and why the current approach isn't working. Then I think through the options and their trade-offs, and look for the simplest design that solves it. Complex problems don't need complex systems, and finding a way to remove complexity is the part I enjoy most. Once I have a plan, I write it down, including how it will be released and rolled back, so the team can question it before anyone builds it.</dd>
           <dt>Security & Identity</dt>
-          <dd>I've built IAM systems from scratch. OAuth2, WebAuthn, TOTP-based MFA, JWT rotation with Redis-backed session invalidation. I've read enough about how these go wrong to take it seriously.</dd>
-          <dt>Unix Environment & Tooling</dt>
-          <dd>I live in the terminal. Neovim, tmux, a tiling WM, and a <a href="https://github.com/VinukaThejana/dotfiles" target="_blank" class="pub-link">dotfiles repo</a> that keeps everything reproducible across machines. If I'm doing something more than twice it gets a script.</dd>
+          <dd>I've built IAM systems from scratch, including OAuth2, WebAuthn, TOTP-based MFA, and JWT rotation with Redis-backed session invalidation. That work taught me that security problems usually hide in the edge cases: a session that stays valid after its token is revoked, a refresh token that can be reused, a recovery flow that skips the second factor. So when I design anything that handles identity, I think through those cases first and build them in from the start.</dd>
+          <dt>Terminal &amp; AI Tooling</dt>
+          <dd>I work in the terminal, with Neovim as my editor, a tiling WM and a <a href="https://github.com/VinukaThejana/dotfiles" target="_blank" class="pub-link">dotfiles repo</a> that keeps every machine set up the same way. Most of my coding now happens with AI agents. My main setup is Claude Code running in Rex, a terminal that agents can control directly: they open their own panes, run commands, read the output, and use my other machines, so a heavy build can run on my MacBook while I keep working. I also try other harnesses, like pi, to see what each one does better. The planning stays with me; the agents speed up work I've already thought through. If I'm doing something more than twice, I turn it into a script or a skill.</dd>
         </dl>
       </div>
 
@@ -144,7 +144,7 @@
           <dt>Database Engineering</dt>
           <dd>I mostly work with PostgreSQL. Most of the interesting work is in the schema design, access patterns and migrations: getting those right early saves a lot of pain later, and moving live data from an old schema to a new one safely is a skill of its own. I use Redis on top for caching, sessions, locks and rate limiting.</dd>
           <dt>Cloud-Native Tooling</dt>
-          <dd>At work I'm on GCP: Cloud Run, Cloud Build and Pub/Sub. My own projects run on AWS (Lambda, S3) behind Cloudflare. Docker for containers, Terraform for infrastructure, and GitHub Actions for CI/CD, deploying over OIDC so no cloud keys sit in CI. Nothing exotic, just making sure things actually ship and stay running.</dd>
+          <dd>I've shipped on both GCP and AWS, with Cloudflare in front, and I choose the cloud that fits the project. What stays the same is how I run things: infrastructure written in Terraform so every change is reviewed and repeatable, containers or small functions instead of servers I have to look after, and CI/CD in GitHub Actions that deploys over OIDC so no cloud keys are stored in CI. I also make sure every deploy can be rolled back with one command. I want shipping to be routine, and the system to stay easy to change.</dd>
         </dl>
       </div>
 
