@@ -49,7 +49,11 @@
     </p>
 
     <p>
-      Through <a href="https://kernel70.com" target="_blank" class="pub-link">Kernel70</a>, a startup I co-founded, we've shipped production software for real clients, from real-time tracking platforms running in the UK to backend systems for organizations here in Sri Lanka.
+      Right now I'm a software engineer at Pandyt, where I work on the core platform of a delivery marketplace. I led the redesign of its order and payment system, the part that caused most of its production issues, and launched it with no incidents. Most of my days there are spent on system design: working out how a change should behave before anyone writes the code.
+    </p>
+
+    <p>
+      Through <a href="https://kernel70.com" target="_blank" class="pub-link">Kernel70</a>, a studio I co-founded in 2024, we've shipped production software for real clients, from a real-time driver tracking platform running in the UK to backend systems for organizations here in Sri Lanka.
     </p>
 
     <p>
@@ -61,9 +65,10 @@
     </p>
         </div>
         <dl class="pub-notes" aria-label="At a glance">
-          <div><dt>= based in:</dt><dd>Sri Lanka</dd></div>
+          <div><dt>= based in:</dt><dd>Sri Lanka<small>Open to remote</small></dd></div>
+          <div><dt>= working at:</dt><dd>Pandyt<small>Software Engineer</small></dd></div>
           <div><dt>= co-founder:</dt><dd><a href="https://kernel70.com" target="_blank" class="pub-link">Kernel70</a></dd></div>
-          <div><dt>= studying:</dt><dd>BSc (Hons) Computer Science<small>NSBM Green University · 2023–2027</small></dd></div>
+          <div><dt>= studying:</dt><dd>BSc (Hons) Computer Science<small>NSBM Green University · GPA 3.72</small></dd></div>
           <div><dt>= writes about:</dt><dd>Backend systems and system design</dd></div>
         </dl>
       </div>
@@ -80,11 +85,15 @@
         <div class="pub-copy">
 <h3 class="pub-h3">Real-Time Adaptive Bitrate (ABR) Transcoding Engine</h3>
     <p>
-      My final year project is a real-time adaptive bitrate streaming engine written in Rust. The idea is simple: ingest a high frame rate source and transcode it on the fly into multiple bitrate formats so the client always gets the best stream their connection can handle.
+      My final year research project is a real-time adaptive bitrate streaming engine written in Rust. The idea is simple: ingest one high frame rate source and transcode it on the fly into several bitrates, so every viewer gets the best stream their connection can handle.
     </p>
 
     <p>
-      The interesting problems are in the transcoding pipeline. Keeping up with a live source in real time, managing memory without falling behind, and making the bitrate switching decisions fast enough that the viewer never notices. That's what I'm currently working through.
+      The pipeline has four stages: ingest, segmenting, transcoding and the manifest players read. Ingest comes in over SRT, which I'm implementing from its spec rather than wrapping a C library, so the hot path stays in safe Rust: bounds-checked packet parsing, the connection handshake as a state machine, and SYN cookies so spoofed connections can't use up server memory.
+    </p>
+
+    <p>
+      The research question is frame synchronization. Every bitrate has to cut its segments on the same keyframes, so a player can switch quality mid-stream without a jump, a repeated frame or a glitch. Doing that while keeping up with a live source, without memory growing as the stream runs, is the heart of the research. The SRT ingest works in tests; segmenting, transcoding and frame sync are the stages I'm building next.
     </p>
 
     <p>
@@ -97,7 +106,8 @@
         </div>
         <dl class="pub-notes" aria-label="Project at a glance">
           <div><dt>= language:</dt><dd>Rust</dd></div>
-          <div><dt>= media:</dt><dd>FFmpeg</dd></div>
+          <div><dt>= media:</dt><dd>FFmpeg · SRT</dd></div>
+          <div><dt>= code:</dt><dd><a href="https://github.com/VinukaThejana/abr_rs" target="_blank" class="pub-link">abr_rs</a></dd></div>
           <div><dt>= use case:</dt><dd>Live sports broadcasting</dd></div>
           <div><dt>= stage:</dt><dd>Final year project<small>In progress</small></dd></div>
         </dl>
@@ -118,7 +128,9 @@
           <dt>Systems Programming</dt>
           <dd>I write performance-critical code in Rust and Go. That means thinking about allocations, understanding what the compiler is actually doing, and not reaching for an abstraction when the problem is fundamentally a low-level one.</dd>
           <dt>Distributed Messaging</dt>
-          <dd>I've built services that talk over gRPC, Kafka, and Redis Pub/Sub. A lot of that work in Go comes down to getting the concurrency right: channels and mutexes, making sure shared state stays consistent.</dd>
+          <dd>I've built services that talk over gRPC, Kafka, GCP Pub/Sub and Redis Pub/Sub. A lot of that work comes down to getting the concurrency and the failure cases right: what happens when a consumer dies halfway, when a provider keeps failing, or when urgent messages share a pipe with bulk ones.</dd>
+          <dt>System Design</dt>
+          <dd>Most of my work now starts before the code. I like taking a messy, high-stakes system, like an order and payment flow handling real money, and redesigning it so it's simple to reason about: pure business logic with no side effects, checks that refuse invalid states, and a rollout plan (shadow mode first, then a guarded migration) that makes launch day boring.</dd>
           <dt>Security & Identity</dt>
           <dd>I've built IAM systems from scratch. OAuth2, WebAuthn, TOTP-based MFA, JWT rotation with Redis-backed session invalidation. I've read enough about how these go wrong to take it seriously.</dd>
           <dt>Unix Environment & Tooling</dt>
@@ -130,15 +142,15 @@
         <h3 class="pub-group-h">Data &amp; Infrastructure</h3>
         <dl class="pub-skills">
           <dt>Database Engineering</dt>
-          <dd>I work with PostgreSQL and MySQL. Most of the interesting work is in the schema design and access patterns, getting those right early saves a lot of pain later. I use Redis on top for caching and session management to keep the database load reasonable.</dd>
+          <dd>I mostly work with PostgreSQL. Most of the interesting work is in the schema design, access patterns and migrations: getting those right early saves a lot of pain later, and moving live data from an old schema to a new one safely is a skill of its own. I use Redis on top for caching, sessions, locks and rate limiting.</dd>
           <dt>Cloud-Native Tooling</dt>
-          <dd>I deploy on AWS mostly, ECS, Lambda, S3, and some GCP. Docker for containerization, Terraform for infrastructure, and GitHub Actions for CI/CD. Nothing exotic, just making sure things actually ship and stay running.</dd>
+          <dd>At work I'm on GCP: Cloud Run, Cloud Build and Pub/Sub. My own projects run on AWS (Lambda, S3) behind Cloudflare. Docker for containers, Terraform for infrastructure, and GitHub Actions for CI/CD, deploying over OIDC so no cloud keys sit in CI. Nothing exotic, just making sure things actually ship and stay running.</dd>
         </dl>
       </div>
 
       <div class="pub-group">
         <h3 class="pub-group-h">Primary Tech Stack</h3>
-        <p class="src-eq"><span class="src-k">= stack:</span> Go (Fiber, CHI) · Rust (Axum, Tonic) · TypeScript (Express) · Java · PHP</p>
+        <p class="src-eq"><span class="src-k">= stack:</span> TypeScript (Node.js, NestJS, TypeORM) · Go · Rust (Axum, Tokio, Tonic) · PostgreSQL · Redis · Kafka</p>
       </div>
     </div>
   </section>
@@ -203,7 +215,7 @@
           <span class="pub-when">2023–2027</span>
           <h3 class="pub-entry-title">BSc (Hons) Computer Science</h3>
         </div>
-        <p class="pub-entry-org">NSBM Green University, Colombo, Sri Lanka</p>
+        <p class="pub-entry-org">NSBM Green University, Colombo, Sri Lanka · GPA 3.72/4.00 · graduating Sep 2027</p>
       </div>
     </div>
   </section>
