@@ -49,11 +49,11 @@
     </p>
 
     <p>
-      Right now I'm a software engineer at Pandyt, where I work on the core platform of a delivery marketplace. I led the redesign of its order and payment system, the part that caused most of its production issues, and launched it with no incidents. Most of my days there are spent on system design: working out how a change should behave before anyone writes the code.
+      Right now I'm a software engineer at Pandyt, working on the core platform of a delivery marketplace. Most of my days are spent on system design: working out how a change should behave, and how to ship it safely, before anyone writes the code.
     </p>
 
     <p>
-      Through <a href="https://kernel70.com" target="_blank" class="pub-link">Kernel70</a>, a studio I co-founded in 2024, we've shipped production software for real clients, from a real-time driver tracking platform running in the UK to backend systems for organizations here in Sri Lanka.
+      Through <a href="https://kernel70.com" target="_blank" class="pub-link">Kernel70</a>, a studio I co-founded in 2024, we build and run production backends for clients in the UK and here in Sri Lanka.
     </p>
 
     <p>
@@ -157,21 +157,6 @@
 
   <div class="src-gap src-gap-lg" aria-hidden="true"></div>
 
-  <section id="project-showcase" aria-labelledby="projects-h">
-    <div class="src-b">
-      <span class="src-g src-g-fn" aria-hidden="true">mod</span>
-      <div class="src-c pub-sec-hd"><h2 id="projects-h" class="pub-h2">Key projects</h2></div>
-    </div>
-    <div class="src-gap" aria-hidden="true"></div>
-    <div class="pub-entries">
-      {% for project in projects %}
-      {% include "components/project.html" %}
-      {% endfor %}
-    </div>
-  </section>
-
-  <div class="src-gap src-gap-lg" aria-hidden="true"></div>
-
   <section aria-labelledby="experience-h">
     <div class="src-b">
       <span class="src-g src-g-fn" aria-hidden="true">mod</span>
@@ -196,6 +181,21 @@
           {% endif %}
         </div>
       </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <div class="src-gap src-gap-lg" aria-hidden="true"></div>
+
+  <section id="project-showcase" aria-labelledby="projects-h">
+    <div class="src-b">
+      <span class="src-g src-g-fn" aria-hidden="true">mod</span>
+      <div class="src-c pub-sec-hd"><h2 id="projects-h" class="pub-h2">Key projects</h2></div>
+    </div>
+    <div class="src-gap" aria-hidden="true"></div>
+    <div class="pub-entries">
+      {% for project in projects %}
+      {% include "components/project.html" %}
       {% endfor %}
     </div>
   </section>
