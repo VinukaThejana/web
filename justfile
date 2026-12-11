@@ -1,5 +1,8 @@
 set dotenv-load
 
+# AWS profile for Terraform and the aws CLI; set AWS_PROFILE to use another.
+export AWS_PROFILE := env("AWS_PROFILE", "portfolio")
+
 mod db
 mod redis
 mod migrate
