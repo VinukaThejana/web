@@ -21,6 +21,7 @@ resend_api_key     = ""
 resend_audience_id = ""
 
 # Fresh random values (e.g. `openssl rand -hex 32`), not production's.
+# admin_setup_token is what you pass to /admin/setup?token=... on a preview.
 api_token          = ""
 client_ip_hmac_key = ""
 admin_setup_token  = ""
