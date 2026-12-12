@@ -1,9 +1,14 @@
 name: Deploy
 
-# Manual only. The job runs in the `production` environment, so its required reviewers must
-# approve before it starts, and only that environment can assume the AWS deploy role (the
-# role's trust policy matches `repo:<owner>/<name>:environment:production`).
+# Runs on its own after CI passes on a push to `main` (so every merge ships), or by hand.
+# The job runs in the `production` environment: only that environment can assume the AWS
+# deploy role (its trust policy matches `repo:<owner>/<name>:environment:production`), and
+# any required reviewers set on it must approve first.
 on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -16,6 +21,13 @@ concurrency:
 
 jobs:
   deploy:
+    # From CI, deploy only a passing run for a push to this repo's `main`. The `branches`
+    # filter alone matches a fork PR whose branch is also called `main`.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     environment: production
     env:
@@ -61,7 +73,10 @@ jobs:
       TF_VAR_lambda_reserved_concurrency: ${{ vars.LAMBDA_RESERVED_CONCURRENCY || '10' }}
 
     steps:
+      # The commit CI tested, not whatever `main` points at by now.
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -104,3 +119,15 @@ jobs:
       - name: Terraform apply
         working-directory: infra
         run: terraform apply -input=false tfplan
+
+      # Pages are cached at Cloudflare and only content writes purge them, so without this
+      # a template change stays hidden until the cached copies expire. Redis holds data, not
+      # rendered pages, so it needs no reset.
+      - name: Purge Cloudflare cache
+        if: env.TF_VAR_cloudflare_zone_id != '' && env.TF_VAR_cloudflare_api_token != ''
+        run: |
+          curl -fsS -X POST \
+            "https://api.cloudflare.com/client/v4/zones/$TF_VAR_cloudflare_zone_id/purge_cache" \
+            -H "Authorization: Bearer $TF_VAR_cloudflare_api_token" \
+            -H "Content-Type: application/json" \
+            --data '{"purge_everything":true}' | jq -e '.success' > /dev/null
