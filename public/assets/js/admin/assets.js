@@ -75,6 +75,23 @@
 		});
 	}
 
+	// Camera photos say where they were taken, and uploads are public: a JPEG
+	// is drawn again, which keeps the picture, upright, and drops the rest.
+	// At most 4096 px on the long edge, as the apps send them.
+	async function withoutMetadata(file) {
+		if (file.type !== "image/jpeg") return file;
+		const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+		const scale = Math.min(1, 4096 / Math.max(bitmap.width, bitmap.height));
+		const canvas = document.createElement("canvas");
+		canvas.width = Math.round(bitmap.width * scale);
+		canvas.height = Math.round(bitmap.height * scale);
+		canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+		bitmap.close();
+		const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
+		if (!blob) throw new Error("the photo could not be redrawn");
+		return blob;
+	}
+
 	// PUTs `file` to the presigned `url`, reporting progress; resolves with
 	// the HTTP status (0 when the request failed).
 	function put(url, file) {
@@ -104,15 +121,23 @@
 
 	form.addEventListener("submit", async (event) => {
 		event.preventDefault();
-		const file = fileInput.files[0];
+		const picked = fileInput.files[0];
 		const path = pathInput.value.trim();
 		const cdn = form.elements.destination.value === "cdn";
-		if (!file) return finish("Choose a file first.");
+		if (!picked) return finish("Choose a file first.");
 		if (!path) return finish("Enter a path for the file.");
 
 		button.disabled = true;
 		result.hidden = true;
 		status.textContent = "Preparing the upload…";
+
+		// Never send the original when its location couldn't be taken out.
+		let file;
+		try {
+			file = await withoutMetadata(picked);
+		} catch {
+			return finish("Could not remove the photo's location, so nothing was uploaded.");
+		}
 
 		const presign = await postJson("/admin/assets/presign", {
 			path,
