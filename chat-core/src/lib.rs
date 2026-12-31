@@ -147,6 +147,12 @@ struct Saved {
     join: Option<String>,
     /// When this device last replaced its keys.
     updated_at: u64,
+    /// A member took this device out, or turned it down. It doesn't ask
+    /// again by itself: forgetting the room does, as a new device.
+    #[serde(default)]
+    removed: bool,
+    #[serde(default)]
+    denied: bool,
     history: Vec<Item>,
     outbox: Vec<Outgoing>,
     /// OpenMLS's storage, written whole so it never half-updates.
@@ -223,8 +229,6 @@ pub struct Room {
     /// The relay's genesis and epoch, as last told.
     relay: (Option<String>, Option<u64>),
     synced: bool,
-    denied: bool,
-    removed: bool,
     requests: Vec<Request>,
 }
 
@@ -296,7 +300,8 @@ impl Room {
             }
         }
         let group = if saved.joined {
-            MlsGroup::load(provider.storage(), &GroupId::from_slice(room.as_bytes())).map_err(mls)?
+            MlsGroup::load(provider.storage(), &GroupId::from_slice(room.as_bytes()))
+                .map_err(mls)?
         } else {
             None
         };
@@ -307,8 +312,6 @@ impl Room {
             group,
             relay: (None, None),
             synced: false,
-            denied: false,
-            removed: false,
             requests: Vec::new(),
         })
     }
@@ -337,7 +340,6 @@ impl Room {
     /// The frame to send when a socket opens.
     pub fn connected(&mut self) -> Output {
         self.synced = false;
-        self.denied = false;
         self.requests.clear();
         Output::frames(vec![
             json!({"t": "hello", "after": self.saved.cursor}).to_string(),
@@ -374,7 +376,7 @@ impl Room {
             }
             Frame::Stale { id } => self.stale(&id, &mut out)?,
             Frame::Denied => {
-                self.denied = true;
+                self.saved.denied = true;
                 self.saved.join = None;
             }
             Frame::Other => {}
@@ -480,8 +482,8 @@ impl Room {
         let status = match &self.group {
             _ if !self.synced => "connecting",
             Some(_) => "ready",
-            None if self.denied => "denied",
-            None if self.removed => "removed",
+            None if self.saved.denied => "denied",
+            None if self.saved.removed => "removed",
             None => "waiting",
         };
         let devices: Vec<Value> = self
@@ -491,8 +493,10 @@ impl Room {
                 let own = group.own_leaf_index();
                 group.members().filter_map(move |m| {
                     let who = Who::of(&m.credential)?;
-                    Some(json!({"device": code("device", &m.signature_key), "name": who.name,
-                                "role": who.role, "me": m.index == own}))
+                    Some(
+                        json!({"device": code("device", &m.signature_key), "name": who.name,
+                                "role": who.role, "me": m.index == own}),
+                    )
                 })
             })
             .collect();
@@ -565,6 +569,7 @@ impl Room {
 
     fn synced(&mut self, now: u64, out: &mut Output) -> Result<(), Error> {
         self.synced = true;
+        self.trim(now);
         // A creation the relay never took, or a group left behind because its
         // commits expired: start over.
         if self
@@ -586,10 +591,10 @@ impl Room {
                 self.update_keys(now, out)?;
             }
             self.flush(out)?;
-        } else if self.relay.1.is_some() {
-            self.ask(out)?;
-        } else if self.identity.who.role == Role::Member {
+        } else if self.relay.1.is_none() && self.identity.who.role == Role::Member {
             self.create(now, out)?;
+        } else if !self.saved.removed && !self.saved.denied {
+            self.ask(out)?;
         }
         Ok(())
     }
@@ -610,7 +615,7 @@ impl Room {
         .map_err(mls)?;
         let id = random_id();
         self.group = Some(group);
-        self.removed = false;
+        self.saved.removed = false;
         self.saved.joined = true;
         self.saved.genesis = Some(id.clone());
         self.saved.commit = Some(id.clone());
@@ -630,10 +635,7 @@ impl Room {
                     self.credential()?,
                 )
                 .map_err(mls)?;
-            let bytes = bundle
-                .key_package()
-                .tls_serialize_detached()
-                .map_err(mls)?;
+            let bytes = bundle.key_package().tls_serialize_detached().map_err(mls)?;
             self.saved.join = Some(B64.encode(bytes));
         }
         out.send
@@ -747,7 +749,7 @@ impl Room {
                         .map_err(mls)?;
                     if gone {
                         self.leave();
-                        self.removed = true;
+                        self.saved.removed = true;
                         self.saved.outbox.clear();
                     }
                 }
@@ -782,8 +784,8 @@ impl Room {
         self.saved.joined = true;
         self.saved.join = None;
         self.saved.genesis = self.relay.0.clone();
-        self.removed = false;
-        self.denied = false;
+        self.saved.removed = false;
+        self.saved.denied = false;
         self.flush(out)
     }
 

@@ -1,6 +1,6 @@
 {#- The guest join page (`pages::chat::join`) in the public livery: a name
     prompt, then the shared chat client (chat/client.html). Never indexed or
-    cached; no analytics, because the room key is in the URL fragment. When
+    cached; no analytics, because this page holds the chat's keys. When
     the link is unknown, expired or revoked (`chat` is `None`) it says so,
     with status 404. #}
 {% extends "layout.html" %}
@@ -12,6 +12,7 @@
 {% include "components/scripts/actions.html" %}
 <script defer src="/assets/js/e2e.js?v={{ crate::util::ASSET_VERSION }}"></script>
 <script defer src="/assets/js/chat.js?v={{ crate::util::ASSET_VERSION }}"></script>
+<link href="/assets/css/chat.css?v={{ crate::util::ASSET_VERSION }}" rel="stylesheet">
 {% endif %}
 {% endblock %}
 
@@ -23,9 +24,9 @@
   <header class="src-b">
     <span class="src-g" aria-hidden="true">--&gt;</span>
     <div class="src-c">
-      <p class="src-loc"><span class="src-path">chat/</span><span>end-to-end encrypted · nothing stored</span></p>
+      <p class="src-loc"><span class="src-path">chat/</span><span>end-to-end encrypted · kept 30 days</span></p>
       <h1 class="pub-h1">Join the chat</h1>
-      <p class="pub-lede">You were invited to a private, end-to-end encrypted chat. Nothing is stored: you see messages sent while you are here, and they are gone when you leave.</p>
+      <p class="pub-lede">You were invited to a private, end-to-end encrypted chat. A member lets your device in first. You see what is sent from then on, and this browser keeps it for 30 days.</p>
     </div>
   </header>
 

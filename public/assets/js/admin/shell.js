@@ -8,3 +8,21 @@
 	const left = current.getBoundingClientRect().left - tabs.getBoundingClientRect().left;
 	tabs.scrollLeft += left - (tabs.clientWidth - current.offsetWidth) / 2;
 })();
+
+// Signing out also deletes what this browser saved of chat rooms (chat.js).
+(() => {
+	const form = document.querySelector("form[action='/admin/logout']");
+	form?.addEventListener("submit", (event) => {
+		event.preventDefault();
+		let left = false;
+		const leave = () => {
+			if (left) return;
+			left = true;
+			form.submit();
+		};
+		const deleting = indexedDB.deleteDatabase("vinuka-chat");
+		deleting.onsuccess = leave;
+		deleting.onerror = leave;
+		setTimeout(leave, 1500);
+	});
+})();

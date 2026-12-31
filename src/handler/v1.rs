@@ -3,7 +3,7 @@
 //! section, so a token without it gets 403.
 //!
 //! Secrets and chat stay end-to-end encrypted: like the browser, the client
-//! encrypts the secret and makes the room id and key itself, so only
+//! encrypts the secret itself and keeps chat keys on the device, so only
 //! ciphertext and room ids arrive here. Responses give site paths (`/s/…`,
 //! `/docs`), which the client puts after the origin it called; keys go in
 //! the fragment it adds.

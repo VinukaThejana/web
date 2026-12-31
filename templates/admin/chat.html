@@ -1,7 +1,7 @@
-{#- The chat lobby (`pages::admin::chat::lobby`): start a room (its id and
-    key are made in the browser by public/assets/js/chat.js) or open a room
+{#- The chat lobby (`pages::admin::chat::lobby`): start a room (its id is
+    made in the browser by public/assets/js/chat.js) or open a room
     link someone sent; how rooms work as numbered lines on the rail, and what
-    is kept as `= note:` lines. Nothing is listed because nothing is stored. #}
+    is kept as `= note:` lines. Rooms aren't listed: the server keeps no list. #}
 {% extends "admin/layout.html" %}
 {% import "admin/macros.html" as ui %}
 
@@ -13,10 +13,10 @@
 {% endblock %}
 
 {% block band %}
-<p class="adm-loc"><span class="adm-path">admin/chat</span><span>end-to-end encrypted · nothing stored</span></p>
+<p class="adm-loc"><span class="adm-path">admin/chat</span><span>end-to-end encrypted · kept 30 days</span></p>
 <div>
   <h1 class="adm-h1">Chat</h1>
-  <p class="adm-eq"><span class="adm-k">= note:</span> End-to-end encrypted rooms. Nothing is stored, and a room is gone once everyone leaves.</p>
+  <p class="adm-eq"><span class="adm-k">= note:</span> End-to-end encrypted rooms. Each approved device keeps 30 days of messages; the relay keeps only ciphertext.</p>
 </div>
 <div class="adm-acts">
   <button type="button" data-new-room class="adm-btn adm-btn-primary" {% if !enabled %}disabled{% endif %}>New room <small>Opens a private room</small></button>
@@ -37,11 +37,11 @@
       <span class="adm-g adm-g-fn" aria-hidden="true">mod</span>
       <div class="adm-c">
         <h2 id="join-heading" class="adm-h2">Open a room link</h2>
-        <p class="adm-lede">Paste a room link someone sent you. It has to include the part after <code>#</code>: that is the room's key.</p>
+        <p class="adm-lede">Paste a room link someone sent you. The link holds no key: a member still has to approve your device.</p>
         <form data-open-room class="adm-inline adm-sec">
           <div>
             <label for="room-link" class="adm-label">Room link</label>
-            <input id="room-link" name="link" type="url" required autocomplete="off" spellcheck="false" placeholder="https://vinuka.dev/admin/chat/…#k=…" class="adm-field adm-mono">
+            <input id="room-link" name="link" type="url" required autocomplete="off" spellcheck="false" placeholder="https://vinuka.dev/admin/chat/…" class="adm-field adm-mono">
           </div>
           <button type="submit" class="adm-btn">Open</button>
           <p data-open-status role="status" aria-live="polite" class="adm-status adm-full"></p>
@@ -57,9 +57,9 @@
         <div class="adm-c"><h2 id="how-heading" class="adm-h2">How rooms work</h2></div>
       </div>
       <ol class="adm-list">
-        <li class="adm-b adm-row"><span class="adm-g" aria-hidden="true">1</span><div class="adm-c"><p class="adm-lede adm-how"><b>Your browser makes the room.</b> New room picks a random room name and a key. The key lives only in the link, after <code>#</code>, which browsers never send to a server.</p></div></li>
-        <li class="adm-b adm-row"><span class="adm-g" aria-hidden="true">2</span><div class="adm-c"><p class="adm-lede adm-how"><b>Messages are encrypted before they leave.</b> The relay passes them to whoever is in the room right then and keeps nothing. Someone who joins later sees nothing from before.</p></div></li>
-        <li class="adm-b adm-row"><span class="adm-g" aria-hidden="true">3</span><div class="adm-c"><p class="adm-lede adm-how"><b>Guests get a link for 12 hours.</b> Share guest link in a room lets people without an account join that one room. You can revoke it; anyone already in stays until they leave.</p></div></li>
+        <li class="adm-b adm-row"><span class="adm-g" aria-hidden="true">1</span><div class="adm-c"><p class="adm-lede adm-how"><b>Your device makes the keys.</b> Every browser and phone has its own. They never leave it, and the room link holds none.</p></div></li>
+        <li class="adm-b adm-row"><span class="adm-g" aria-hidden="true">2</span><div class="adm-c"><p class="adm-lede adm-how"><b>A member lets each new device in.</b> Compare the 30 digits on both screens, then approve. It reads nothing sent before that. Removing a device changes the keys.</p></div></li>
+        <li class="adm-b adm-row"><span class="adm-g" aria-hidden="true">3</span><div class="adm-c"><p class="adm-lede adm-how"><b>Guests get a link for 12 hours.</b> Share guest link in a room lets people without an account ask to join that one room. A member still approves them.</p></div></li>
       </ol>
     </section>
   </div>
@@ -69,10 +69,10 @@
     <span class="adm-g" aria-hidden="true">=</span>
     <div class="adm-c">
       <dl class="adm-notes adm-notes-long">
-        <div><dt>messages kept</dt><dd><b>0</b></dd></div>
-        <div><dt>encryption</dt><dd>AES-256-GCM in each browser, with the key from the link</dd></div>
-        <div><dt>server sees</dt><dd>Who is in a room and ciphertext passing through. Never the key.</dd></div>
-        <div><dt>files</dt><dd>Up to 2 MB, sent only to people in the room at that moment</dd></div>
+        <div><dt>messages kept</dt><dd><b>30</b> days, as ciphertext on the relay (500 messages or 50 MB per room) and on each approved device</dd></div>
+        <div><dt>encryption</dt><dd>MLS (RFC 9420) through OpenMLS, with keys made on each device</dd></div>
+        <div><dt>server sees</dt><dd>Names, times, sizes and ciphertext. Never a key.</dd></div>
+        <div><dt>files</dt><dd>Up to 2 MB, encrypted like messages</dd></div>
       </dl>
     </div>
   </aside>
