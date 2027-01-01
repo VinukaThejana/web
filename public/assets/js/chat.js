@@ -16,9 +16,9 @@
 // listed in the Worker's chat.js.
 //
 // What a device saves is encrypted with an AES-GCM key that WebCrypto won't
-// export, in one IndexedDB record, before anything it covers is sent. A Web
+// export, in one IndexedDB transaction, before anything it covers is sent. A Web
 // Lock keeps a room to one tab, so two can't use the same keys at once.
-// Signing out deletes all of it (admin/shell.js).
+// Signing out closes live member rooms. Forgetting removes the saved device.
 //
 // A message decrypts to JSON
 // {"kind":"text"|"code"|"file"|"secret", text?, lang?, name?, mime?, size?, data?, url?}.
@@ -90,13 +90,31 @@
 	let chat = null;
 	let store = null;
 	let identity = null;
+	let account = null;
 	let view = null;
 	// The core is used by one step at a time: run it, save, then send.
 	let work = Promise.resolve();
 
 	setUpCompose();
 	setUpDeviceActions();
-	if (isMember) setUpMemberActions();
+	if (isMember) {
+		setUpMemberActions();
+		if (!window.BroadcastChannel) return stop("This browser cannot receive sign-out notifications.");
+		const logout = new BroadcastChannel("vinuka-logout");
+		logout.onmessage = () => {
+			stop("Signed out.");
+			root.replaceChildren();
+			// The submitting tab must still complete its normal form navigation.
+			if (!leaving) location.replace("/admin/login");
+		};
+		let leaving = false;
+		document.querySelector("form[action='/admin/logout']")?.addEventListener("submit", () => {
+			leaving = true;
+		});
+		window.addEventListener("pageshow", (event) => {
+			if (event.persisted) location.reload();
+		});
+	}
 
 	const join = document.querySelector("[data-chat-join]");
 	if (join) {
@@ -138,8 +156,8 @@
 			request.onerror = () => reject(request.error);
 		});
 
-	// One record for this room and name: {identity, state}, both sealed with a
-	// key that stays in the browser.
+	// The room snapshot and append-only messages share a transaction. Array
+	// keys group the messages separately from the string-keyed snapshot.
 	async function openStore(record) {
 		const opening = indexedDB.open(DB_NAME, 1);
 		opening.onupgradeneeded = () => {
@@ -147,7 +165,7 @@
 			opening.result.createObjectStore("rooms");
 		};
 		const db = await result(opening);
-		// Signing out in another tab deletes the database; let it.
+		// Allow another tab to upgrade or clear the database.
 		db.onversionchange = () => {
 			db.close();
 			stop("This browser's saved chat was deleted. Reload the page to start again.");
@@ -157,7 +175,12 @@
 		const write = (name, change) =>
 			new Promise((resolve, reject) => {
 				const transaction = db.transaction(name, "readwrite", { durability: "strict" });
-				change(transaction.objectStore(name));
+				try {
+					change(transaction.objectStore(name));
+				} catch (error) {
+					transaction.abort();
+					throw error;
+				}
 				transaction.oncomplete = () => resolve();
 				transaction.onabort = () => reject(transaction.error);
 			});
@@ -170,39 +193,102 @@
 			key = await read("keys", "wrap");
 		}
 
+		const range = IDBKeyRange.bound([record], [record, []]);
+		const encoder = new TextEncoder();
+		const decoder = new TextDecoder();
+		let index = [];
+		let sealedIdentity;
+		const age = 30 * 24 * 60 * 60 * 1000;
+
+		// Keep only metadata in memory. The transcript is already rendered.
+		async function save(identity, state, added = []) {
+			sealedIdentity ??= await E2E.seal(key, identity);
+			const snapshot = { identity: sealedIdentity, state: await E2E.seal(key, state) };
+			const rows = [];
+			for (const item of added) {
+				const bytes = encoder.encode(JSON.stringify(item));
+				rows.push({ seq: item.seq, sealed: await E2E.seal(key, bytes) });
+				index.push({ seq: item.seq, at: item.at, size: bytes.length });
+			}
+			const cutoff = Date.now() - age;
+			let bytes = 0;
+			const keep = new Set();
+			for (let i = index.length - 1; i >= 0; i--) {
+				const item = index[i];
+				if (item.at < cutoff) continue;
+				bytes += item.size;
+				if (keep.size >= 1000 || bytes > 30 * 1024 * 1024) break;
+				keep.add(item.seq);
+			}
+			const removed = index.filter((item) => !keep.has(item.seq));
+			await write("rooms", (rooms) => {
+				rooms.put(snapshot, record);
+				for (const row of rows) rooms.put(row.sealed, [record, row.seq]);
+				for (const item of removed) rooms.delete([record, item.seq]);
+			});
+			index = index.filter((item) => keep.has(item.seq));
+			return { keep, removed };
+		}
+
 		return {
 			async load() {
 				const saved = await read("rooms", record);
 				if (!saved) return null;
+				sealedIdentity = saved.identity;
+				const rows = await result(db.transaction("rooms").objectStore("rooms").getAll(range));
+				const history = [];
+				for (const row of rows) {
+					const bytes = await E2E.open(key, row);
+					const item = JSON.parse(decoder.decode(bytes));
+					index.push({ seq: item.seq, at: item.at, size: bytes.length });
+					history.push(item);
+				}
 				return {
 					identity: await E2E.open(key, saved.identity),
 					state: saved.state ? await E2E.open(key, saved.state) : undefined,
+					history,
 				};
 			},
-			async save(identity, state) {
-				const saved = { identity: await E2E.seal(key, identity), state: state ? await E2E.seal(key, state) : null };
-				await write("rooms", (rooms) => rooms.put(saved, record));
-			},
-			forget: () => write("rooms", (rooms) => rooms.delete(record)),
+			save,
+			expired: () => index.some((item) => item.at < Date.now() - age),
+			forget: () => write("rooms", (rooms) => {
+				rooms.delete(record);
+				rooms.delete(range);
+			}),
 		};
+	}
+
+	function updateLog({ keep, removed }, added) {
+		for (const item of removed) {
+			const node = log.querySelector(`[data-seq="${item.seq}"]`);
+			const link = node?.querySelector("a[download]");
+			if (link) URL.revokeObjectURL(link.href);
+			node?.remove();
+		}
+		for (const item of added) if (keep.has(item.seq)) showMessage(item);
+		empty.hidden = Boolean(log.childElementCount);
 	}
 
 	// Loads the core and this device's room, for the name on the ticket (a
 	// member approves a device only when both say the same).
-	async function openRoom(ticket) {
+	async function openRoom({ ticket, account: owner }) {
 		const [payload] = ticket.split(".");
 		const { name, kind } = JSON.parse(new TextDecoder().decode(E2E.b64url.decode(payload)));
 		const core = await import(`/assets/js/chat-core/chat_core.js${VERSION}`);
 		await core.default({ module_or_path: `/assets/js/chat-core/chat_core_bg.wasm${VERSION}` });
-		store = await openStore(JSON.stringify([roomId, kind, name]));
-		let saved = await store.load();
-		if (!saved) {
-			saved = { identity: core.newIdentity(name, kind === "guest"), state: undefined };
-			await store.save(saved.identity, saved.state);
-		}
-		identity = saved.identity;
-		chat = new core.Chat(identity, roomId, saved.state);
-		for (const item of JSON.parse(chat.history())) showMessage(item);
+		if (isMember && !owner) throw new Error("Missing account.");
+		account = owner;
+		store = await openStore(JSON.stringify([roomId, kind, owner ?? name]));
+		const saved = await store.load();
+		identity = saved?.identity ?? core.newIdentity(name, kind === "guest");
+		chat = new core.Chat(identity, roomId, saved?.state);
+		// Migrate any messages still in an older snapshot, then prune before display.
+		const embedded = JSON.parse(chat.history());
+		const changes = await store.save(identity, chat.save(), embedded);
+		updateLog(changes, [...(saved?.history ?? []), ...embedded]);
+		setInterval(() => {
+			if (!stopped && store.expired()) step(() => "{}").catch(report);
+		}, 60_000);
 		showView(JSON.parse(chat.view()));
 	}
 
@@ -210,7 +296,7 @@
 	// asked for leaves, so the relay never gets ahead of what is kept here.
 	function step(call) {
 		const done = work.then(async () => {
-			if (stopped) return;
+			if (stopped) throw new Error("Chat has stopped.");
 			let output = null;
 			let failure = null;
 			try {
@@ -218,16 +304,18 @@
 			} catch (error) {
 				failure = error;
 			}
+			let changes;
+			const added = output?.added ?? [];
 			try {
-				await store.save(identity, chat.save());
+				changes = await store.save(identity, chat.save(), added);
 			} catch {
 				stop("This browser couldn't save the room's keys, so the chat stopped. Check its storage, then reload.");
-				return;
+				throw new Error("Could not save the room. Your draft is still here.");
 			}
 			for (const frame of output?.send ?? []) {
 				if (socket?.readyState === WebSocket.OPEN) socket.send(frame);
 			}
-			for (const item of output?.added ?? []) showMessage(item);
+			updateLog(changes, added);
 			showView(JSON.parse(chat.view()));
 			if (failure) throw failure;
 		});
@@ -274,13 +362,16 @@
 			if (error instanceof Fatal) return stop(error.message);
 			return retry();
 		}
+		if (stopped) return;
+		if (chat && issued.account !== account) return location.reload();
 		if (!chat) {
 			try {
-				await openRoom(issued.ticket);
+				await openRoom(issued);
 			} catch {
 				return stop("The room couldn't be opened on this device. Reload to try again.");
 			}
 		}
+		if (stopped) return;
 		const scheme = location.protocol === "https:" ? "wss" : "ws";
 		const ws = new WebSocket(`${scheme}://${location.host}${issued.ws}?t=${encodeURIComponent(issued.ticket)}`);
 		let opened = false;
@@ -342,11 +433,13 @@
 		composeStatus.textContent =
 			{
 				too_large: "That was too large for the relay.",
-				rate_limited: "Slow down: up to 20 messages every 10 seconds.",
+				rate_limited: view?.status === "waiting"
+					? "The join queue is full. Retrying shortly…"
+					: "Slow down: up to 20 messages every 10 seconds.",
 				bad_frame: "The relay refused that message.",
 			}[code] ?? "The relay refused that message.";
 		// What didn't get through is still queued: a new connection sends it.
-		if (code === "rate_limited" && view?.sending && !resendTimer) {
+		if (code === "rate_limited" && (view?.sending || view?.status === "waiting") && !resendTimer) {
 			resendTimer = setTimeout(() => socket?.close(), 11_000);
 		}
 	}
@@ -356,7 +449,8 @@
 	function showView(next) {
 		view = next;
 		const ready = view.status === "ready";
-		sendButton.disabled = !(ready && socket);
+		forgetButton.disabled = view.status === "connecting";
+		sendButton.disabled = stopped || !(ready && socket);
 		if (socket && !stopped) {
 			const [tone, text] = {
 				ready: ["ok", "Connected"],
@@ -453,10 +547,16 @@
 			step((room) => room[act](value)).catch(report);
 		});
 		forgetButton.addEventListener("click", () => {
+			if (!view || view.status === "connecting") return;
+			if (isMember && view.status === "ready" && !view.devices.some((device) => !device.me && device.role === "member")) {
+				alert("Approve another member device before forgetting this one. Otherwise nobody can approve your return.");
+				return;
+			}
 			if (confirm("Forget this room on this device? Its saved messages here are deleted.")) forget();
 		});
-		// Removed or turned down already: nothing here to lose by asking again.
-		gateAgain.addEventListener("click", forget);
+		gateAgain.addEventListener("click", () => {
+			if (confirm("Asking as a new device deletes this device’s saved messages. Continue?")) forget();
+		});
 	}
 
 	// ---- Presence -------------------------------------------------------------
@@ -544,7 +644,7 @@
 		append(
 			el(
 				"li",
-				{ class: "chat-msg", "data-kind": item.role, "data-mine": item.mine ? "" : null },
+				{ class: "chat-msg", "data-seq": item.seq, "data-kind": item.role, "data-mine": item.mine ? "" : null },
 				el("span", { class: "chat-rn", "aria-hidden": "true" }, initials(from)),
 				el(
 					"div",
@@ -837,7 +937,7 @@
 			} catch (error) {
 				composeStatus.textContent = error.message || "Couldn't send that.";
 			} finally {
-				sendButton.disabled = !(socket && view?.status === "ready");
+				sendButton.disabled = stopped || !(socket && view?.status === "ready");
 			}
 		});
 	}
@@ -845,7 +945,8 @@
 	// Sends the box's message, then each attached file. Whatever was sent is
 	// cleared, so after a failure Send retries only what is left.
 	async function sendCurrent() {
-		const message = classify(form.text.value);
+		const draft = form.text.value;
+		const message = classify(draft);
 		if (!message && !attached.length) return;
 
 		if (message) {
@@ -856,8 +957,10 @@
 			} else {
 				await send(message);
 			}
-			form.text.value = "";
-			secretChosen = false;
+			if (form.text.value === draft) {
+				form.text.value = "";
+				secretChosen = false;
+			}
 			composeStatus.textContent = "";
 			showDetected();
 		}

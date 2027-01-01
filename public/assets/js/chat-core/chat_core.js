@@ -1,3 +1,6 @@
+/**
+ * Browser binding for one room.
+ */
 export class Chat {
     __destroy_into_raw() {
         const ptr = this.__wbg_ptr;
@@ -10,6 +13,7 @@ export class Chat {
         wasm.__wbg_chat_free(ptr, 0);
     }
     /**
+     * Approves a pending device after checking its code.
      * @param {string} rid
      * @returns {string}
      */
@@ -34,6 +38,7 @@ export class Chat {
         }
     }
     /**
+     * Starts replay from the saved cursor.
      * @returns {string}
      */
     connected() {
@@ -55,6 +60,7 @@ export class Chat {
         }
     }
     /**
+     * Declines a pending request.
      * @param {string} rid
      * @returns {string}
      */
@@ -79,6 +85,7 @@ export class Chat {
         }
     }
     /**
+     * Applies a relay frame at the supplied Unix time in milliseconds.
      * @param {string} frame
      * @param {number} now
      * @returns {string}
@@ -105,6 +112,7 @@ export class Chat {
         }
     }
     /**
+     * Returns the locally retained messages as JSON.
      * @returns {string}
      */
     history() {
@@ -126,6 +134,7 @@ export class Chat {
         }
     }
     /**
+     * Opens a new or saved room.
      * @param {Uint8Array | number[]} identity
      * @param {string} room
      * @param {Uint8Array | number[] | null} [state]
@@ -154,6 +163,7 @@ export class Chat {
         return this;
     }
     /**
+     * Removes a device from the group.
      * @param {string} device
      * @returns {string}
      */
@@ -178,6 +188,7 @@ export class Chat {
         }
     }
     /**
+     * Serializes room state for encrypted storage.
      * @returns {Uint8Array}
      */
     save() {
@@ -190,6 +201,7 @@ export class Chat {
         return v1;
     }
     /**
+     * Queues a JSON payload for delivery.
      * @param {string} payload
      * @param {number} now
      * @returns {string}
@@ -216,6 +228,7 @@ export class Chat {
         }
     }
     /**
+     * Returns the room status and devices as JSON.
      * @returns {string}
      */
     view() {
@@ -234,6 +247,7 @@ export class Chat {
 if (Symbol.dispose) Chat.prototype[Symbol.dispose] = Chat.prototype.free;
 
 /**
+ * Creates a device identity for encrypted local storage.
  * @param {string} name
  * @param {boolean} guest
  * @returns {Uint8Array}

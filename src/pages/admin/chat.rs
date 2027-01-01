@@ -81,21 +81,27 @@ fn no_room() -> AppError {
     AppError::not_found("no such room")
 }
 
+/// Scope browser storage to the signed-in account, even for identical display names.
+#[derive(Serialize)]
+pub struct MemberTicket {
+    account: uuid::Uuid,
+    #[serde(flatten)]
+    issued: Issued,
+}
+
 /// `POST /admin/chat/{room}/ticket`: a member ticket in the user's name.
 pub async fn ticket(
     ChatSession(session): ChatSession,
     Path(room): Path<String>,
-) -> Result<Json<Issued>, JsonError> {
+) -> Result<Json<MemberTicket>, JsonError> {
     if !chat::is_room(&room) {
         return Err(no_room().into());
     }
     let name = chat::member_name(&session.user.display_name);
-    Ok(Json(chat::issue(
-        &room,
-        &name,
-        Kind::Member,
-        Utc::now().timestamp(),
-    )?))
+    Ok(Json(MemberTicket {
+        account: session.user.id,
+        issued: chat::issue(&room, &name, Kind::Member, Utc::now().timestamp())?,
+    }))
 }
 
 /// A new guest link. It admits to the room's relay; a member still approves

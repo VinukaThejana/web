@@ -9,20 +9,10 @@
 	tabs.scrollLeft += left - (tabs.clientWidth - current.offsetWidth) / 2;
 })();
 
-// Signing out also deletes what this browser saved of chat rooms (chat.js).
-(() => {
-	const form = document.querySelector("form[action='/admin/logout']");
-	form?.addEventListener("submit", (event) => {
-		event.preventDefault();
-		let left = false;
-		const leave = () => {
-			if (left) return;
-			left = true;
-			form.submit();
-		};
-		const deleting = indexedDB.deleteDatabase("vinuka-chat");
-		deleting.onsuccess = leave;
-		deleting.onerror = leave;
-		setTimeout(leave, 1500);
-	});
-})();
+// Close live member rooms in other tabs without destroying approved devices.
+document.querySelector("form[action='/admin/logout']")?.addEventListener("submit", () => {
+	if (!window.BroadcastChannel) return;
+	const channel = new BroadcastChannel("vinuka-logout");
+	channel.postMessage("logout");
+	channel.close();
+});

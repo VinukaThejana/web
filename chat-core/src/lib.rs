@@ -333,6 +333,7 @@ impl Room {
         serde_json::to_vec(&self.saved).map_err(|_| Error::State)
     }
 
+    /// Messages retained in the local snapshot.
     pub fn history(&self) -> &[Item] {
         &self.saved.history
     }
@@ -839,9 +840,11 @@ impl Room {
             }
             item
         };
-        self.saved.history.push(item.clone());
-        out.added.push(item);
+        self.saved.history.push(item);
         self.trim(now);
+        if let Some(kept) = self.saved.history.last().filter(|i| i.seq == entry.seq) {
+            out.added.push(kept.clone());
+        }
         Ok(())
     }
 
@@ -859,5 +862,52 @@ impl Room {
             })
             .count();
         history.drain(..history.len() - kept);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn restored_member_resumes_without_approval_and_replays_only_once() {
+        let identity = new_identity("Vinuka", Role::Member).unwrap();
+        let mut room = Room::open(&identity, "test-room", None).unwrap();
+        let now = 1_800_000_000_000;
+        let creation = room.handle(r#"{"t":"synced"}"#, now).unwrap();
+        let create: Value = serde_json::from_str(&creation.send[0]).unwrap();
+        let genesis = &create["id"];
+        let created = json!({"t":"created", "id": genesis});
+        room.handle(&created.to_string(), now).unwrap();
+        let sent = room.send(r#"{"kind":"text","text":"hello"}"#, now).unwrap();
+        let msg: Value = serde_json::from_str(&sent.send[0]).unwrap();
+        let snapshot = room.save().unwrap();
+        let mut restored = Room::open(&identity, "test-room", Some(&snapshot)).unwrap();
+        restored.connected();
+        let header = json!({"t":"room","genesis":genesis,"epoch":0});
+        restored.handle(&header.to_string(), now).unwrap();
+        let entry = json!({"t":"entry","seq":1,"kind":"msg","epoch":0,
+            "id":msg["id"],"at":now,"body":msg["body"]})
+        .to_string();
+        assert_eq!(restored.handle(&entry, now).unwrap().added.len(), 1);
+        assert!(restored.handle(&entry, now).unwrap().added.is_empty());
+        let synced = restored.handle(r#"{"t":"synced"}"#, now).unwrap();
+        assert!(synced.send.is_empty());
+        assert_eq!(restored.view()["status"], "ready");
+        assert_eq!(restored.history()[0].payload["text"], "hello");
+        assert_eq!(restored.view()["sending"], 0);
+    }
+
+    #[test]
+    fn expired_message_is_neither_retained_nor_displayed() {
+        let identity = new_identity("Vinuka", Role::Member).unwrap();
+        let mut room = Room::open(&identity, "test-room", None).unwrap();
+        let now = 1_800_000_000_000;
+        room.handle(r#"{"t":"synced"}"#, now).unwrap();
+        let entry = json!({"t":"entry","seq":1,"kind":"msg","epoch":0,
+            "id":"old","at":now-HISTORY_MS-1,"body":""});
+        let result = room.handle(&entry.to_string(), now).unwrap();
+        assert!(result.added.is_empty());
+        assert!(room.history().is_empty());
     }
 }

@@ -13,10 +13,10 @@
 {% endblock %}
 
 {% block band %}
-<p class="adm-loc"><span class="adm-path">admin/chat</span><span>end-to-end encrypted · kept 30 days</span></p>
+<p class="adm-loc"><span class="adm-path">admin/chat</span><span>end-to-end encrypted · kept up to 30 days</span></p>
 <div>
   <h1 class="adm-h1">Chat</h1>
-  <p class="adm-eq"><span class="adm-k">= note:</span> End-to-end encrypted rooms. Each approved device keeps 30 days of messages; the relay keeps only ciphertext.</p>
+  <p class="adm-eq"><span class="adm-k">= note:</span> End-to-end encrypted rooms. Each approved device keeps up to 30 days of messages (1,000 messages or 30 MiB). Signing out leaves this browser approved. Use “Forget on this device” to delete a room locally.</p>
 </div>
 <div class="adm-acts">
   <button type="button" data-new-room class="adm-btn adm-btn-primary" {% if !enabled %}disabled{% endif %}>New room <small>Opens a private room</small></button>
