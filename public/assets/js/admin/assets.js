@@ -75,20 +75,55 @@
 		});
 	}
 
-	// Camera photos say where they were taken, and uploads are public: a JPEG
-	// is drawn again, which keeps the picture, upright, and drops the rest.
-	// At most 4096 px on the long edge, as the apps send them.
+	class PhotoError extends Error {}
+
+	// Avoid flattening animated images or recompressing WebP. Reject embedded
+	// EXIF and XMP instead, keeping enough overlap for split chunk names.
+	async function hasPhotoMetadata(file) {
+		const decoder = new TextDecoder("latin1");
+		let tail = "";
+		for await (const chunk of file.stream()) {
+			const text = tail + decoder.decode(chunk);
+			if (/eXIf|EXIF|XMP |XMP DataXMP|XML:com.adobe.xmp|Raw profile type (exif|xmp)/.test(text)) return true;
+			tail = text.slice(-32);
+		}
+		return false;
+	}
+
+	// File.type can be empty or inferred from a misleading extension.
 	async function withoutMetadata(file) {
-		if (file.type !== "image/jpeg") return file;
+		const header = new Uint8Array(await file.slice(0, 64).arrayBuffer());
+		const signature = String.fromCharCode(...header);
+		const jpeg = header[0] === 0xff && header[1] === 0xd8 && header[2] === 0xff;
+		const cameraFormat = /\.(heic|heif|avif|tiff?|dng|cr[23]|nef|arw|raf|rw2|orf)$/i.test(file.name)
+			|| /^image\/(heic|heif|avif|tiff|x-.*raw)/i.test(file.type)
+			|| /^(II\x2a\x00|MM\x00\x2a|FUJIFILMCCD-RAW)/.test(signature)
+			|| (signature.slice(4, 8) === "ftyp" && /heic|heix|hevc|hevx|mif1|msf1|avif|avis|crx /.test(signature.slice(8)));
+		if (cameraFormat) throw new PhotoError("Export this camera image as a JPEG before uploading.");
+		if (!jpeg) {
+			if (/\.jpe?g$|\.jfif$/i.test(file.name) || file.type === "image/jpeg") {
+				throw new PhotoError("This file is not a readable JPEG.");
+			}
+			const webImage = signature.startsWith("\x89PNG") || signature.startsWith("GIF8") || signature.slice(8, 12) === "WEBP";
+			if (webImage && await hasPhotoMetadata(file)) {
+				throw new PhotoError("Remove EXIF and XMP metadata from this image before uploading.");
+			}
+			return file;
+		}
+
+		// Redrawing removes metadata while retaining the camera orientation.
 		const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-		const scale = Math.min(1, 4096 / Math.max(bitmap.width, bitmap.height));
 		const canvas = document.createElement("canvas");
-		canvas.width = Math.round(bitmap.width * scale);
-		canvas.height = Math.round(bitmap.height * scale);
-		canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-		bitmap.close();
+		try {
+			const scale = Math.min(1, 4096 / Math.max(bitmap.width, bitmap.height));
+			canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+			canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+			canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+		} finally {
+			bitmap.close();
+		}
 		const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
-		if (!blob) throw new Error("the photo could not be redrawn");
+		if (blob?.type !== "image/jpeg") throw new Error("Could not redraw this JPEG.");
 		return blob;
 	}
 
@@ -135,7 +170,8 @@
 		let file;
 		try {
 			file = await withoutMetadata(picked);
-		} catch {
+		} catch (error) {
+			if (error instanceof PhotoError) return finish(error.message);
 			return finish("Could not remove the photo's location, so nothing was uploaded.");
 		}
 
