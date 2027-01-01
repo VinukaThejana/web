@@ -28,7 +28,7 @@ pub enum Section {
     Experience,
     Users,
     Cache,
-    /// Ephemeral chat rooms and their guest links.
+    /// Encrypted chat rooms and their guest links.
     Chat,
     /// One-time secret links.
     Secrets,

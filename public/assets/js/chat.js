@@ -1,21 +1,27 @@
-// Ephemeral, end-to-end encrypted chat (needs e2e.js). Three pages use it:
+// Saved, end-to-end encrypted chat on MLS (needs e2e.js). Three pages use it:
 //
 // - /admin/chat ([data-new-room], [data-open-room]): makes a room id (16
-//   random bytes) and key (32 bytes) here and opens /admin/chat/{room}#k={key},
-//   or opens a pasted room link.
+//   random bytes) and opens /admin/chat/{room}, or opens a pasted room link.
+//   A link carries no key.
 // - /admin/chat/{room} and the guest page /chat/{room}/join/{token}
 //   ([data-chat], templates/chat/client.html): the room itself. Guests first
 //   give a name ([data-chat-join]).
 //
-// The room: POST the page's ticket URL for a 60-second ticket, then open
-// ws(s)://<host>/chat/ws/{room}?t={ticket} on the Cloudflare Worker, which
-// relays frames to whoever is connected and stores nothing:
-//   send     {"t":"msg","id":<uuid>,"body":<base64 iv||ciphertext>} and {"t":"ping"} every 25 s
-//   receive  {"t":"msg","id","from","kind","at","body"} (own messages echo back),
-//            {"t":"presence","members":[{name,kind}]}, {"t":"pong"}, {"t":"error","code"}
-// Each body decrypts (AES-GCM, room key from `#k=`) to JSON
+// The encryption is chat-core (Rust, OpenMLS), built to wasm in chat-core/ by
+// chat-core/build-web.sh. It does no I/O: this file opens the socket, passes it
+// frames, sends what it returns and keeps what it saves. Each device (one per
+// browser, room and name) has its own keys, and a member has to approve it
+// after comparing its safety code. The relay is the Cloudflare Worker: it
+// orders messages and keeps only ciphertext, for 30 days. Its frames are
+// listed in the Worker's chat.js.
+//
+// What a device saves is encrypted with an AES-GCM key that WebCrypto won't
+// export, in one IndexedDB transaction, before anything it covers is sent. A Web
+// Lock keeps a room to one tab, so two can't use the same keys at once.
+// Signing out closes live member rooms. Forgetting removes the saved device.
+//
+// A message decrypts to JSON
 // {"kind":"text"|"code"|"file"|"secret", text?, lang?, name?, mime?, size?, data?, url?}.
-// Dropped connections reconnect with a fresh ticket and exponential backoff.
 //
 // The composer is one box, and the sender never picks a kind: what is typed
 // or pasted goes as "code" when it looks like code (or is fenced in ```) and
@@ -31,17 +37,20 @@
 	const IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/gif", "image/webp", "image/avif"]);
 	// Secrets sent from chat: one open, 24 hours.
 	const SECRET_TTL = 86_400;
+	const DB_NAME = "vinuka-chat";
+	// This script's `?v=`, so the wasm is fetched (and cached) with it.
+	const VERSION = new URL(document.currentScript.src).search;
 
 	setUpLobby();
 
 	const root = document.querySelector("[data-chat]");
 	if (!root) return;
 
+	const roomId = root.dataset.room;
 	const ticketUrl = root.dataset.ticketUrl;
 	const guestsUrl = root.dataset.guestsUrl;
 	const btnClass = root.dataset.kitBtn;
 	const isMember = Boolean(guestsUrl);
-	const raw = E2E.fragmentKey();
 
 	const stateLine = root.querySelector("[data-chat-state]");
 	const scroller = root.querySelector("[data-chat-scroll]");
@@ -58,28 +67,54 @@
 	// Only members have the toggle: guests can't create secrets.
 	const secretToggle = root.querySelector("[data-chat-secret]");
 
-	if (!raw) {
-		root.querySelector("[data-chat-nokey]").hidden = false;
-		setState("bad", "No key");
-		for (const control of form.elements) control.disabled = true;
-		return;
-	}
+	const gate = root.querySelector("[data-chat-gate]");
+	const gateText = root.querySelector("[data-chat-gate-text]");
+	const gateCode = root.querySelector("[data-chat-gate-code]");
+	const gateAgain = root.querySelector("[data-chat-gate-again]");
+	const requestSection = root.querySelector("[data-chat-requests-section]");
+	const requestList = root.querySelector("[data-chat-requests]");
+	const deviceSection = root.querySelector("[data-chat-devices-section]");
+	const deviceList = root.querySelector("[data-chat-devices]");
+	const roomCode = root.querySelector("[data-chat-room-code]");
+	const forgetButton = root.querySelector("[data-chat-forget]");
 
-	let key = null;
 	let socket = null;
 	let pingTimer = 0;
+	let resendTimer = 0;
 	let attempt = 0;
 	let failedOpens = 0;
 	let stopped = false;
 	let guestName = "";
 	let previous = null;
-	const sentIds = new Set();
-	// Frames are handled one at a time, so a large file decrypting cannot let
-	// a later message jump ahead of it.
-	let handled = Promise.resolve();
+	// The MLS room, its saved form, and the last view it gave.
+	let chat = null;
+	let store = null;
+	let identity = null;
+	let account = null;
+	let view = null;
+	// The core is used by one step at a time: run it, save, then send.
+	let work = Promise.resolve();
 
 	setUpCompose();
-	if (isMember) setUpMemberActions();
+	setUpDeviceActions();
+	if (isMember) {
+		setUpMemberActions();
+		if (!window.BroadcastChannel) return stop("This browser cannot receive sign-out notifications.");
+		const logout = new BroadcastChannel("vinuka-logout");
+		logout.onmessage = () => {
+			stop("Signed out.");
+			root.replaceChildren();
+			// The submitting tab must still complete its normal form navigation.
+			if (!leaving) location.replace("/admin/login");
+		};
+		let leaving = false;
+		document.querySelector("form[action='/admin/logout']")?.addEventListener("submit", () => {
+			leaving = true;
+		});
+		window.addEventListener("pageshow", (event) => {
+			if (event.persisted) location.reload();
+		});
+	}
 
 	const join = document.querySelector("[data-chat-join]");
 	if (join) {
@@ -89,9 +124,208 @@
 	}
 
 	async function start() {
-		key = await E2E.aesKey(raw);
+		if (!navigator.locks || !window.indexedDB || !window.WebAssembly) {
+			return stop("This browser is too old for saved, encrypted chat.");
+		}
+		await ownTheRoom();
 		connect();
 	}
+
+	// One tab per room: two using the same saved keys would break the encryption.
+	function ownTheRoom() {
+		const name = `${DB_NAME}:${roomId}`;
+		return new Promise((resolve) => {
+			// Held until the tab closes.
+			const hold = () => {
+				resolve();
+				return new Promise(() => {});
+			};
+			navigator.locks.request(name, { ifAvailable: true }, (lock) => {
+				if (lock) return hold();
+				setState("wait", "Open in another tab. This one takes over when that one closes.");
+				navigator.locks.request(name, hold);
+			});
+		});
+	}
+
+	// ---- What this device keeps ----------------------------------------------
+
+	const result = (request) =>
+		new Promise((resolve, reject) => {
+			request.onsuccess = () => resolve(request.result);
+			request.onerror = () => reject(request.error);
+		});
+
+	// The room snapshot and append-only messages share a transaction. Array
+	// keys group the messages separately from the string-keyed snapshot.
+	async function openStore(record) {
+		const opening = indexedDB.open(DB_NAME, 1);
+		opening.onupgradeneeded = () => {
+			opening.result.createObjectStore("keys");
+			opening.result.createObjectStore("rooms");
+		};
+		const db = await result(opening);
+		// Allow another tab to upgrade or clear the database.
+		db.onversionchange = () => {
+			db.close();
+			stop("This browser's saved chat was deleted. Reload the page to start again.");
+		};
+
+		const read = (name, key) => result(db.transaction(name).objectStore(name).get(key));
+		const write = (name, change) =>
+			new Promise((resolve, reject) => {
+				const transaction = db.transaction(name, "readwrite", { durability: "strict" });
+				try {
+					change(transaction.objectStore(name));
+				} catch (error) {
+					transaction.abort();
+					throw error;
+				}
+				transaction.oncomplete = () => resolve();
+				transaction.onabort = () => reject(transaction.error);
+			});
+
+		let key = await read("keys", "wrap");
+		if (!key) {
+			const fresh = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+			// `add` fails if another tab got there first: theirs is used then.
+			await write("keys", (keys) => keys.add(fresh, "wrap")).catch(() => {});
+			key = await read("keys", "wrap");
+		}
+
+		const range = IDBKeyRange.bound([record], [record, []]);
+		const encoder = new TextEncoder();
+		const decoder = new TextDecoder();
+		let index = [];
+		let sealedIdentity;
+		const age = 30 * 24 * 60 * 60 * 1000;
+
+		// Keep only metadata in memory. The transcript is already rendered.
+		async function save(identity, state, added = []) {
+			sealedIdentity ??= await E2E.seal(key, identity);
+			const snapshot = { identity: sealedIdentity, state: await E2E.seal(key, state) };
+			const rows = [];
+			for (const item of added) {
+				const bytes = encoder.encode(JSON.stringify(item));
+				rows.push({ seq: item.seq, sealed: await E2E.seal(key, bytes) });
+				index.push({ seq: item.seq, at: item.at, size: bytes.length });
+			}
+			const cutoff = Date.now() - age;
+			let bytes = 0;
+			const keep = new Set();
+			for (let i = index.length - 1; i >= 0; i--) {
+				const item = index[i];
+				if (item.at < cutoff) continue;
+				bytes += item.size;
+				if (keep.size >= 1000 || bytes > 30 * 1024 * 1024) break;
+				keep.add(item.seq);
+			}
+			const removed = index.filter((item) => !keep.has(item.seq));
+			await write("rooms", (rooms) => {
+				rooms.put(snapshot, record);
+				for (const row of rows) rooms.put(row.sealed, [record, row.seq]);
+				for (const item of removed) rooms.delete([record, item.seq]);
+			});
+			index = index.filter((item) => keep.has(item.seq));
+			return { keep, removed };
+		}
+
+		return {
+			async load() {
+				const saved = await read("rooms", record);
+				if (!saved) return null;
+				sealedIdentity = saved.identity;
+				const rows = await result(db.transaction("rooms").objectStore("rooms").getAll(range));
+				const history = [];
+				for (const row of rows) {
+					const bytes = await E2E.open(key, row);
+					const item = JSON.parse(decoder.decode(bytes));
+					index.push({ seq: item.seq, at: item.at, size: bytes.length });
+					history.push(item);
+				}
+				return {
+					identity: await E2E.open(key, saved.identity),
+					state: saved.state ? await E2E.open(key, saved.state) : undefined,
+					history,
+				};
+			},
+			save,
+			expired: () => index.some((item) => item.at < Date.now() - age),
+			forget: () => write("rooms", (rooms) => {
+				rooms.delete(record);
+				rooms.delete(range);
+			}),
+		};
+	}
+
+	function updateLog({ keep, removed }, added) {
+		for (const item of removed) {
+			const node = log.querySelector(`[data-seq="${item.seq}"]`);
+			const link = node?.querySelector("a[download]");
+			if (link) URL.revokeObjectURL(link.href);
+			node?.remove();
+		}
+		for (const item of added) if (keep.has(item.seq)) showMessage(item);
+		empty.hidden = Boolean(log.childElementCount);
+	}
+
+	// Loads the core and this device's room, for the name on the ticket (a
+	// member approves a device only when both say the same).
+	async function openRoom({ ticket, account: owner }) {
+		const [payload] = ticket.split(".");
+		const { name, kind } = JSON.parse(new TextDecoder().decode(E2E.b64url.decode(payload)));
+		const core = await import(`/assets/js/chat-core/chat_core.js${VERSION}`);
+		await core.default({ module_or_path: `/assets/js/chat-core/chat_core_bg.wasm${VERSION}` });
+		if (isMember && !owner) throw new Error("Missing account.");
+		account = owner;
+		store = await openStore(JSON.stringify([roomId, kind, owner ?? name]));
+		const saved = await store.load();
+		identity = saved?.identity ?? core.newIdentity(name, kind === "guest");
+		chat = new core.Chat(identity, roomId, saved?.state);
+		// Migrate any messages still in an older snapshot, then prune before display.
+		const embedded = JSON.parse(chat.history());
+		const changes = await store.save(identity, chat.save(), embedded);
+		updateLog(changes, [...(saved?.history ?? []), ...embedded]);
+		setInterval(() => {
+			if (!stopped && store.expired()) step(() => "{}").catch(report);
+		}, 60_000);
+		showView(JSON.parse(chat.view()));
+	}
+
+	// Runs one step of the core. What it changed is saved before any frame it
+	// asked for leaves, so the relay never gets ahead of what is kept here.
+	function step(call) {
+		const done = work.then(async () => {
+			if (stopped) throw new Error("Chat has stopped.");
+			let output = null;
+			let failure = null;
+			try {
+				output = JSON.parse(call(chat));
+			} catch (error) {
+				failure = error;
+			}
+			let changes;
+			const added = output?.added ?? [];
+			try {
+				changes = await store.save(identity, chat.save(), added);
+			} catch {
+				stop("This browser couldn't save the room's keys, so the chat stopped. Check its storage, then reload.");
+				throw new Error("Could not save the room. Your draft is still here.");
+			}
+			for (const frame of output?.send ?? []) {
+				if (socket?.readyState === WebSocket.OPEN) socket.send(frame);
+			}
+			updateLog(changes, added);
+			showView(JSON.parse(chat.view()));
+			if (failure) throw failure;
+		});
+		work = done.catch(() => {});
+		return done;
+	}
+
+	const report = (error) => {
+		composeStatus.textContent = error?.message || "Something went wrong with that.";
+	};
 
 	// ---- Connection -----------------------------------------------------------
 
@@ -119,6 +353,7 @@
 	}
 
 	async function connect() {
+		if (stopped) return;
 		setState("wait", attempt ? "Reconnecting…" : "Connecting…");
 		let issued;
 		try {
@@ -127,6 +362,16 @@
 			if (error instanceof Fatal) return stop(error.message);
 			return retry();
 		}
+		if (stopped) return;
+		if (chat && issued.account !== account) return location.reload();
+		if (!chat) {
+			try {
+				await openRoom(issued);
+			} catch {
+				return stop("The room couldn't be opened on this device. Reload to try again.");
+			}
+		}
+		if (stopped) return;
 		const scheme = location.protocol === "https:" ? "wss" : "ws";
 		const ws = new WebSocket(`${scheme}://${location.host}${issued.ws}?t=${encodeURIComponent(issued.ticket)}`);
 		let opened = false;
@@ -135,15 +380,14 @@
 			attempt = 0;
 			failedOpens = 0;
 			socket = ws;
-			setState("ok", "Connected");
-			sendButton.disabled = false;
+			step((room) => room.connected()).catch(report);
 			pingTimer = setInterval(() => ws.send('{"t":"ping"}'), PING_MS);
 		});
-		ws.addEventListener("message", (event) => {
-			handled = handled.then(() => receive(event.data));
-		});
+		ws.addEventListener("message", (event) => receive(event.data));
 		ws.addEventListener("close", () => {
 			clearInterval(pingTimer);
+			clearTimeout(resendTimer);
+			resendTimer = 0;
 			if (socket === ws) socket = null;
 			sendButton.disabled = true;
 			if (!opened) failedOpens++;
@@ -173,7 +417,7 @@
 		sendButton.disabled = true;
 	}
 
-	async function receive(data) {
+	function receive(data) {
 		let frame;
 		try {
 			frame = JSON.parse(data);
@@ -181,17 +425,138 @@
 			return;
 		}
 		if (frame.t === "presence") showPresence(frame.members ?? []);
-		else if (frame.t === "msg") showMessage(frame);
 		else if (frame.t === "error") showRelayError(frame.code);
+		else if (frame.t !== "pong") step((room) => room.handle(data, Date.now())).catch(report);
 	}
 
 	function showRelayError(code) {
 		composeStatus.textContent =
 			{
 				too_large: "That was too large for the relay.",
-				rate_limited: "Slow down: up to 20 messages every 10 seconds.",
+				rate_limited: view?.status === "waiting"
+					? "The join queue is full. Retrying shortly…"
+					: "Slow down: up to 20 messages every 10 seconds.",
 				bad_frame: "The relay refused that message.",
 			}[code] ?? "The relay refused that message.";
+		// What didn't get through is still queued: a new connection sends it.
+		if (code === "rate_limited" && (view?.sending || view?.status === "waiting") && !resendTimer) {
+			resendTimer = setTimeout(() => socket?.close(), 11_000);
+		}
+	}
+
+	// ---- This device and the others -------------------------------------------
+
+	function showView(next) {
+		view = next;
+		const ready = view.status === "ready";
+		forgetButton.disabled = view.status === "connecting";
+		sendButton.disabled = stopped || !(ready && socket);
+		if (socket && !stopped) {
+			const [tone, text] = {
+				ready: ["ok", "Connected"],
+				waiting: ["wait", "Waiting for approval"],
+				denied: ["bad", "Turned down"],
+				removed: ["bad", "Removed from the room"],
+				connecting: ["wait", "Catching up…"],
+			}[view.status];
+			setState(tone, text);
+		}
+
+		const gates = {
+			waiting:
+				"A signed-in member has to let this device in. Ask them to check that they see these digits, then approve.",
+			denied: "A member turned this device down.",
+			removed: "A member removed this device. What you already read is still below.",
+		};
+		gate.hidden = !gates[view.status];
+		gateText.textContent = gates[view.status] ?? "";
+		gateCode.textContent = view.status === "waiting" ? view.my_code : "";
+		gateAgain.hidden = view.status !== "denied" && view.status !== "removed";
+
+		showRequests(view.requests);
+		showDevices(view.devices);
+		roomCode.textContent = view.room_code ?? "";
+		if (view.sending && ready) composeStatus.textContent = `Sending ${view.sending}…`;
+		else if (composeStatus.textContent.startsWith("Sending ")) composeStatus.textContent = "";
+	}
+
+	// Rebuilt only when something changed, so a button isn't replaced mid-click.
+	function fill(list, items, render) {
+		const next = JSON.stringify(items);
+		if (list.dataset.shown === next) return;
+		list.dataset.shown = next;
+		list.replaceChildren(...items.map(render));
+	}
+
+	function actionButton(text, action, value) {
+		return el("button", { type: "button", class: btnClass, "data-act": action, "data-value": value }, text);
+	}
+
+	function deviceItem(device, tag, ...buttons) {
+		return el(
+			"li",
+			{ class: "chat-device" },
+			el(
+				"p",
+				{ class: "chat-device-name" },
+				el("b", null, device.name),
+				device.role === "guest" ? el("span", { class: "chat-tag" }, "Guest") : null,
+				tag ? el("span", { class: "chat-tag" }, tag) : null,
+			),
+			el("p", { class: "chat-digits" }, device.device),
+			buttons.length ? el("div", { class: "chat-device-acts" }, ...buttons) : null,
+		);
+	}
+
+	function showRequests(requests) {
+		requestSection.hidden = requests.length === 0;
+		fill(requestList, requests, (request) =>
+			deviceItem(request, null, actionButton("Approve", "approve", request.rid), actionButton("Deny", "deny", request.rid)),
+		);
+		for (const button of requestList.querySelectorAll("[data-act='approve']")) button.disabled = view.busy;
+	}
+
+	function showDevices(devices) {
+		deviceSection.hidden = devices.length === 0;
+		fill(deviceList, devices, (device) =>
+			deviceItem(
+				device,
+				device.me ? "This device" : null,
+				...(isMember && !device.me ? [actionButton("Remove", "remove", device.device)] : []),
+			),
+		);
+	}
+
+	async function forget() {
+		stop("Forgetting this room…");
+		await work;
+		await store?.forget();
+		location.reload();
+	}
+
+	function setUpDeviceActions() {
+		root.addEventListener("click", (event) => {
+			const button = event.target.closest("[data-act]");
+			if (!button) return;
+			const { act, value } = button.dataset;
+			if (act === "remove") {
+				const device = view.devices.find((d) => d.device === value);
+				if (!device || !confirm(`Remove ${device.name}'s device? It can't read anything sent from now on.`)) return;
+			}
+			composeStatus.textContent = "";
+			step((room) => room[act](value)).catch(report);
+		});
+		forgetButton.addEventListener("click", () => {
+			if (!view || view.status === "connecting") return;
+			if (isMember && view.status === "ready" && !view.devices.some((device) => !device.me && device.role === "member")) {
+				alert("Approve another member device before forgetting this one. Otherwise nobody can approve your return.");
+				return;
+			}
+			if (confirm("Forget this room on this device? Its saved messages here are deleted.")) forget();
+		});
+		gateAgain.addEventListener("click", () => {
+			if (confirm("Asking as a new device deletes this device’s saved messages. Continue?")) forget();
+		});
 	}
 
 	// ---- Presence -------------------------------------------------------------
@@ -264,21 +629,22 @@
 		append(el("li", { class: "chat-sys" }, text));
 	}
 
-	async function showMessage(frame) {
-		let payload;
-		try {
-			const plain = await E2E.open(key, E2E.b64.decode(frame.body));
-			payload = JSON.parse(new TextDecoder().decode(plain));
-		} catch {
-			payload = null;
-		}
-		const at = new Date(typeof frame.at === "number" ? frame.at : Date.now());
-		const mine = sentIds.delete(frame.id);
-		const from = String(frame.from ?? "");
+	const clock = { hour: "2-digit", minute: "2-digit" };
+
+	function when(at) {
+		return at.toDateString() === new Date().toDateString()
+			? at.toLocaleTimeString(undefined, clock)
+			: at.toLocaleString(undefined, { month: "short", day: "numeric", ...clock });
+	}
+
+	// An item from the core: {from, role, at, payload, mine}.
+	function showMessage(item) {
+		const at = new Date(item.at);
+		const from = String(item.from);
 		append(
 			el(
 				"li",
-				{ class: "chat-msg", "data-kind": frame.kind, "data-mine": mine ? "" : null },
+				{ class: "chat-msg", "data-seq": item.seq, "data-kind": item.role, "data-mine": item.mine ? "" : null },
 				el("span", { class: "chat-rn", "aria-hidden": "true" }, initials(from)),
 				el(
 					"div",
@@ -287,15 +653,11 @@
 						"p",
 						{ class: "chat-msg-hd" },
 						el("b", null, from),
-						frame.kind === "guest" ? el("span", { class: "chat-tag" }, "Guest") : null,
-						mine ? el("span", { class: "chat-tag" }, "You") : null,
-						el(
-							"time",
-							{ datetime: at.toISOString() },
-							at.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }),
-						),
+						item.role === "guest" ? el("span", { class: "chat-tag" }, "Guest") : null,
+						item.mine ? el("span", { class: "chat-tag" }, "You") : null,
+						el("time", { datetime: at.toISOString() }, when(at)),
 					),
-					payload ? body(payload) : el("p", { class: "chat-bad" }, "Couldn't decrypt this message: it was sent with a different key."),
+					item.payload ? body(item.payload) : el("p", { class: "chat-bad" }, "Couldn't decrypt this message."),
 				),
 			),
 		);
@@ -383,14 +745,14 @@
 
 	// ---- Sending --------------------------------------------------------------
 
+	// Queues and encrypts `payload`. It shows up in the log once the relay has
+	// put it in order; until then it is kept here and sent again.
 	async function send(payload) {
-		if (!socket || socket.readyState !== WebSocket.OPEN) throw new Error("Not connected yet.");
-		const sealed = await E2E.seal(key, new TextEncoder().encode(JSON.stringify(payload)));
-		const id = crypto.randomUUID();
-		const frame = JSON.stringify({ t: "msg", id, body: E2E.b64.encode(sealed) });
-		if (frame.length > MAX_FRAME) throw new Error("That is too large to send.");
-		sentIds.add(id);
-		socket.send(frame);
+		if (!socket || view?.status !== "ready") throw new Error("Not connected yet.");
+		const json = JSON.stringify(payload);
+		// Encrypted and base64 once more, the frame is about 1.34 times this.
+		if (json.length * 1.4 > MAX_FRAME) throw new Error("That is too large to send.");
+		await step((room) => room.send(json, Date.now()));
 	}
 
 	// ---- What a message is ---------------------------------------------------
@@ -575,7 +937,7 @@
 			} catch (error) {
 				composeStatus.textContent = error.message || "Couldn't send that.";
 			} finally {
-				sendButton.disabled = !socket;
+				sendButton.disabled = stopped || !(socket && view?.status === "ready");
 			}
 		});
 	}
@@ -583,7 +945,8 @@
 	// Sends the box's message, then each attached file. Whatever was sent is
 	// cleared, so after a failure Send retries only what is left.
 	async function sendCurrent() {
-		const message = classify(form.text.value);
+		const draft = form.text.value;
+		const message = classify(draft);
 		if (!message && !attached.length) return;
 
 		if (message) {
@@ -594,8 +957,10 @@
 			} else {
 				await send(message);
 			}
-			form.text.value = "";
-			secretChosen = false;
+			if (form.text.value === draft) {
+				form.text.value = "";
+				secretChosen = false;
+			}
 			composeStatus.textContent = "";
 			showDetected();
 		}
@@ -628,7 +993,7 @@
 				if (!response.ok) throw new Error(await E2E.errorMessage(response, "Couldn't make a guest link."));
 				const link = await response.json();
 				token = link.token;
-				field.value = `${location.origin}${link.path}#k=${E2E.b64url.encode(raw)}`;
+				field.value = `${location.origin}${link.path}`;
 				status.textContent = "New link made. Earlier guest links still work until they expire or you revoke them.";
 				revoke.disabled = false;
 				panel.hidden = false;
@@ -648,7 +1013,8 @@
 			if (response.ok) {
 				token = null;
 				field.value = "";
-				status.textContent = "Revoked. Nobody new can join with that link.";
+				status.textContent =
+					"Revoked. Nobody new can join with that link. Remove any device it already let in under Devices.";
 			} else {
 				revoke.disabled = false;
 				status.textContent = await E2E.errorMessage(response, "Couldn't revoke the link. Try again.");
@@ -657,7 +1023,7 @@
 
 		const copyRoom = document.querySelector("[data-copy-room]");
 		copyRoom?.addEventListener("click", async () => {
-			await navigator.clipboard.writeText(location.href);
+			await navigator.clipboard.writeText(location.origin + location.pathname);
 			const label = copyRoom.querySelector("b");
 			const original = label.textContent;
 			label.textContent = copyRoom.dataset.copied;
@@ -693,8 +1059,7 @@
 	function setUpLobby() {
 		document.querySelector("[data-new-room]")?.addEventListener("click", () => {
 			const id = E2E.b64url.encode(E2E.randomBytes(16));
-			const roomKey = E2E.b64url.encode(E2E.randomBytes(32));
-			location.assign(`/admin/chat/${id}#k=${roomKey}`);
+			location.assign(`/admin/chat/${id}`);
 		});
 
 		const opener = document.querySelector("[data-open-room]");
@@ -710,11 +1075,7 @@
 				status.textContent = "That isn't a room link from this site.";
 				return;
 			}
-			if (!/^#k=[A-Za-z0-9_-]{43}$/.test(url.hash)) {
-				status.textContent = "That link is missing its key (the part after #k=). Ask for the full link.";
-				return;
-			}
-			location.assign(url.pathname + url.hash);
+			location.assign(url.pathname);
 		});
 	}
 })();

@@ -7,12 +7,13 @@ use crate::{
     chat::{self, Issued, Kind},
     config::{ENV, state::AppState},
     error::{AppError, HtmlError, JsonError},
+    util::security::CHAT_CONTENT_SECURITY_POLICY,
 };
 use askama::Template;
 use axum::{
     Json,
     extract::{Path, State},
-    http::StatusCode,
+    http::{StatusCode, header},
     response::{Html, IntoResponse, Response},
 };
 use chrono::Utc;
@@ -93,7 +94,11 @@ pub async fn join(
         chat,
         enabled: ENV.chat_ticket_key.is_some(),
     };
-    Ok((status, Html(page.render()?)).into_response())
+    let policy = [(
+        header::CONTENT_SECURITY_POLICY,
+        CHAT_CONTENT_SECURITY_POLICY,
+    )];
+    Ok((status, policy, Html(page.render()?)).into_response())
 }
 
 /// The guest's chosen display name.

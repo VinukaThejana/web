@@ -8,3 +8,11 @@
 	const left = current.getBoundingClientRect().left - tabs.getBoundingClientRect().left;
 	tabs.scrollLeft += left - (tabs.clientWidth - current.offsetWidth) / 2;
 })();
+
+// Close live member rooms in other tabs without destroying approved devices.
+document.querySelector("form[action='/admin/logout']")?.addEventListener("submit", () => {
+	if (!window.BroadcastChannel) return;
+	const channel = new BroadcastChannel("vinuka-logout");
+	channel.postMessage("logout");
+	channel.close();
+});

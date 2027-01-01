@@ -1,6 +1,6 @@
-//! `/admin/chat`: ephemeral, end-to-end encrypted rooms. The lobby makes a
-//! room id and key in the browser and opens `/admin/chat/{room}#k={key}`; the
-//! room page runs the shared client (`public/assets/js/chat.js`). The
+//! `/admin/chat`: saved, end-to-end encrypted rooms. The lobby makes a room
+//! id in the browser and opens `/admin/chat/{room}`; the room page runs the
+//! shared client (`public/assets/js/chat.js`, MLS from `chat-core/`). The
 //! endpoints here issue member tickets and guest links; nothing about a
 //! room's messages ever reaches the app. See `crate::chat`.
 
@@ -11,13 +11,13 @@ use crate::{
     config::{ENV, state::AppState},
     error::{AppError, HtmlError, JsonError},
     pages::chat::{ADMIN_KIT, ChatView},
-    util::html,
+    util::{html, security::CHAT_CONTENT_SECURITY_POLICY},
 };
 use askama::Template;
 use axum::{
     Json,
     extract::{Path, State},
-    http::StatusCode,
+    http::{StatusCode, header},
     response::{Html, IntoResponse, Response},
 };
 use chrono::Utc;
@@ -70,31 +70,42 @@ pub async fn room(
         enabled: ENV.chat_ticket_key.is_some(),
         chat,
     };
-    Ok(html::render(page)?.into_response())
+    let policy = [(
+        header::CONTENT_SECURITY_POLICY,
+        CHAT_CONTENT_SECURITY_POLICY,
+    )];
+    Ok((policy, html::render(page)?).into_response())
 }
 
 fn no_room() -> AppError {
     AppError::not_found("no such room")
 }
 
+/// Scope browser storage to the signed-in account, even for identical display names.
+#[derive(Serialize)]
+pub struct MemberTicket {
+    account: uuid::Uuid,
+    #[serde(flatten)]
+    issued: Issued,
+}
+
 /// `POST /admin/chat/{room}/ticket`: a member ticket in the user's name.
 pub async fn ticket(
     ChatSession(session): ChatSession,
     Path(room): Path<String>,
-) -> Result<Json<Issued>, JsonError> {
+) -> Result<Json<MemberTicket>, JsonError> {
     if !chat::is_room(&room) {
         return Err(no_room().into());
     }
     let name = chat::member_name(&session.user.display_name);
-    Ok(Json(chat::issue(
-        &room,
-        &name,
-        Kind::Member,
-        Utc::now().timestamp(),
-    )?))
+    Ok(Json(MemberTicket {
+        account: session.user.id,
+        issued: chat::issue(&room, &name, Kind::Member, Utc::now().timestamp())?,
+    }))
 }
 
-/// A new guest link. The page adds the room key (`#k=…`) to `path` itself.
+/// A new guest link. It admits to the room's relay; a member still approves
+/// the guest's device before it can read anything.
 #[derive(Debug, Serialize)]
 pub struct GuestLink {
     pub token: String,

@@ -1,0 +1,75 @@
+/*
+ * Saved chat: approval, devices and safety codes (templates/chat/client.html).
+ * Plain CSS beside the built styles.css, loaded only on the two room pages.
+ * Uses the custom properties both the admin and public worlds define.
+ */
+.chat-digits {
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  color: var(--soft);
+}
+
+.chat-gate {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  margin: 1rem 0;
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--edge);
+  border-radius: 6px;
+}
+
+.chat-gate-code {
+  font-size: 1.25rem;
+  color: var(--ink);
+}
+
+.chat-gate-code:empty {
+  display: none;
+}
+
+.chat-gate[hidden] {
+  display: none;
+}
+
+.chat-group {
+  margin-top: 1.5rem;
+}
+
+.chat-main > .chat-group {
+  margin: 1rem 0;
+}
+
+.chat-device {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.625rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.chat-device-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.chat-device-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.chat-forget {
+  margin-top: 1.5rem;
+}
+
+/* The device list is long: on phones it sits under the messages. */
+@media (max-width: 63.999rem) {
+  .chat .chat-side {
+    order: 0;
+  }
+}

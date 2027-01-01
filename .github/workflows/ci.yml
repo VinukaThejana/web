@@ -19,6 +19,20 @@ env:
   SQLX_OFFLINE: "true"
 
 jobs:
+  chat:
+    name: Chat core and browser bindings
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: chat-core
+      - run: cargo test --locked --manifest-path chat-core/Cargo.toml
+      - run: cargo check --locked --manifest-path chat-core/Cargo.toml --target wasm32-unknown-unknown
+
   rust:
     name: fmt, clippy, test
     runs-on: ubuntu-latest

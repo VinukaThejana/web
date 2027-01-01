@@ -27,7 +27,7 @@ const ORIGIN_SECRET_HEADER: &str = "x-origin-secret";
 /// redirect its form to the iOS app's callback.
 pub const CONTENT_SECURITY_POLICY: &str = concat!(
     "default-src 'self'; ",
-    "script-src 'self' https://challenges.cloudflare.com https://cdn.jsdelivr.net https://static.cloudflareinsights.com; ",
+    "script-src 'self' 'wasm-unsafe-eval' https://challenges.cloudflare.com https://cdn.jsdelivr.net https://static.cloudflareinsights.com; ",
     "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; ",
     "font-src 'self' https://cdn.jsdelivr.net; ",
     "img-src 'self' data: https://res.cloudinary.com https://blob.vinuka.dev; ",
@@ -36,6 +36,22 @@ pub const CONTENT_SECURITY_POLICY: &str = concat!(
     "object-src 'none'; ",
     "base-uri 'self'; ",
     "form-action 'self' vkadmin:; ",
+    "frame-ancestors 'none'",
+);
+
+/// Enforced (`Content-Security-Policy`) on the two chat room pages, which hold
+/// a device's chat keys: only this site's own scripts and wasm run there, and
+/// nothing is sent anywhere else. It guards against injected and third-party
+/// scripts, not against this server, which serves the client itself.
+pub const CHAT_CONTENT_SECURITY_POLICY: &str = concat!(
+    "default-src 'self'; ",
+    "script-src 'self' 'wasm-unsafe-eval'; ",
+    "style-src 'self' 'unsafe-inline'; ",
+    "img-src 'self' data:; ",
+    "connect-src 'self'; ",
+    "object-src 'none'; ",
+    "base-uri 'none'; ",
+    "form-action 'self'; ",
     "frame-ancestors 'none'",
 );
 

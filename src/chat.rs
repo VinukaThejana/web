@@ -1,6 +1,6 @@
-//! Ephemeral chat: the app's side. The relay itself is the Cloudflare
-//! Worker's `ChatRoom` Durable Object (`GET /chat/ws/{room}`), which holds
-//! nothing once the last socket leaves. The app only
+//! Chat: the app's side. The relay itself is the Cloudflare Worker's
+//! `ChatRoom` Durable Object (`GET /chat/ws/{room}`), which orders messages
+//! and keeps their ciphertext for 30 days. The app only
 //!
 //! - issues short-lived [tickets](sign_ticket) that the Worker verifies before
 //!   it upgrades a socket, and
@@ -8,8 +8,8 @@
 //!   `{REDIS_SCHEMA}:chat-guest:{token}` that admit people without an account
 //!   to one room for [`GUEST_TTL_SECS`].
 //!
-//! Room ids and room keys are made in the browser; the key stays in the URL
-//! fragment and never reaches the server, so nothing here can read messages.
+//! Messages are encrypted with MLS on each device (`chat-core/`). Its keys
+//! never reach the app or the relay, and a member approves every new device.
 
 use crate::{
     admin::{is_token, random_token},

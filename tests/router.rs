@@ -1022,7 +1022,7 @@ async fn chat_tickets_need_a_session_or_a_room_bound_guest_link(db: PgPool) {
     .await;
     assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
 
-    let (_, cookie) = signed_in(&state, &db, "editor").await;
+    let (account, cookie) = signed_in(&state, &db, "editor").await;
     let response = app
         .clone()
         .oneshot(post_as(
@@ -1036,6 +1036,7 @@ async fn chat_tickets_need_a_session_or_a_room_bound_guest_link(db: PgPool) {
     assert_eq!(response.status(), StatusCode::OK);
     assert_eq!(header_of(&response, "cache-control"), "no-store");
     let issued = json_of(response).await;
+    assert_eq!(issued["account"], account.to_string());
     assert_eq!(issued["ws"], format!("/chat/ws/{room}"));
     let payload = ticket_payload(issued["ticket"].as_str().unwrap());
     assert_eq!(payload["room"], room);
